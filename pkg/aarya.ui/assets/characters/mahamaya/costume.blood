@@ -161,7 +161,7 @@ priv fn maya_neck<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk) {
     let line = t.along(t.all(false), collar, 0.0)
     paint(mut v, MAYA_GOLD.deep, t.ribbon(line, 4.6, 2.0, false))
     paint(mut v, MAYA_GOLD.fill, t.ribbon(line, 3.8, 2.0, false))
-    pearls(mut v, t, [(p.round, p.up) for p in t.along(Span { from: -96.0, to: 96.0 }, collar, 0.0)], 13, 1.8, 2.4, false, MAYA_PEARL, MAYA_GOLD.deep)
+    pearls(mut v, t, [(p.round, p.up) for p in t.along(Span { from: -96.0, to: 96.0, below: false }, collar, 0.0)], 13, 1.8, 2.4, false, MAYA_PEARL, MAYA_GOLD.deep)
     brooch(mut v, t, 0.0, 86.0, 0.44, 3.4, false, MAYA_GOLD)
 }
 
@@ -170,7 +170,7 @@ priv fn maya_shawl<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, near: bool
     let s = if near {
         let .Some(s) = t.span(78.0, 284.0, true) else { return }
         let turn: f32 = if s.from < -20.0 { 360.0 } else { 0.0 }
-        let s = Span { from: s.from + turn, to: s.to + turn }
+        let s = Span { from: s.from + turn, to: s.to + turn, ..s }
         // A sliver would show as a stray line.
         if s.to - s.from < 8.0 { return }
         s
@@ -178,7 +178,7 @@ priv fn maya_shawl<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, near: bool
         // The rest of it, behind the body.
         let back = t.behind(true)
         let turn: f32 = if back.from > 78.0 + 180.0 { -360.0 } else { 0.0 }
-        Span { from: std.f32.max(78.0, back.from + turn), to: std.f32.min(284.0, back.to + turn) }
+        Span { from: std.f32.max(78.0, back.from + turn), to: std.f32.min(284.0, back.to + turn), ..back }
     }
     let top: Vec<Pt> = []
     let left: Vec<Pt> = []

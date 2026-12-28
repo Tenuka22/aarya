@@ -17,7 +17,7 @@ pub fn siddhartha_moves() -> aarya.rig.Moves {
 /// Draws him inside an SVG whose origin is the ground under his feet.
 pub fn siddhartha<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     let b = shot.bones
-    let t = Trunk { bones: b, body: SIDDHARTHA, girths: sid_girths(), top: 110.0, hem: shot.hem, breath: shot.pose.v[aarya.rig.BREATH] }
+    let t = Trunk.new(shot, SIDDHARTHA, sid_girths(), 110.0)
     shadow(mut v, b, shot.pose.v[aarya.rig.HOP])
     group(mut v, "hair") { v => sid_hair(mut v, shot) }
     arms(mut v, b, false) { mut v, side, part => sid_arm(mut v, shot, side, part) }
