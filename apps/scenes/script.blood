@@ -1,0 +1,24 @@
+/// The lines shown under a scene, one after another.
+namespace aarya.scenes
+
+/// A line in Sinhala letters, in Pali in Roman letters, and in English.
+pub struct Line { pub sinhala: str, pub pali: str, pub english: str }
+
+pub struct Script {
+    pub lines: Vec<Line>
+    /// When the first line begins, and the seconds given to each.
+    pub from: f32
+    pub each: f32
+    /// He says the lines himself, so his lips move.
+    pub aloud: bool
+    /// The language of the lines in Sinhala letters: `si`, or `pi-Sinh` for Pali.
+    pub lang: str
+}
+
+pub fn Script.begins(s: Script, i: u64) -> f32 { s.from + s.each * i.to_f32() }
+pub fn Script.ends(s: Script) -> f32 { s.begins(s.lines.len()) }
+
+/// The line at `time`, or `.None` before the first and after the last.
+pub fn Script.line_at(s: Script, time: f32) -> Option<u64> {
+    if time < s.from || time >= s.ends() { .None } else { .Some(((time - s.from) / s.each).to_u64()) }
+}

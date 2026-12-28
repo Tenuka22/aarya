@@ -1,0 +1,141 @@
+/// The face: round eyes, brows, a small nose, a mouth and warm cheeks.
+namespace aarya.figure
+
+/// A face's colours and layout. Heights are angles from the middle of the head.
+@derive(Copy)
+pub struct FaceLook {
+    pub skin: Tint
+    pub ink: u32
+    pub brow: u32
+    pub blush: u32
+    pub lip: u32
+    /// How far the lids rest over the eyes, and the length of a lash at the outer corner.
+    pub lowered: f32 = 0.0
+    pub lash: f32 = 0.0
+    pub brow_width: f32 = 5.0
+    pub mouth: f32 = 14.0
+}
+
+priv const EYE_ROUND: f32 = 25.0
+priv const EYE_UP: f32 = -7.0
+
+pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Pose, mouth: aarya.rig.Mouth, look: FaceLook) {
+    paint(mut v, look.skin.fill, skull(SKULL))
+    for side in [-1.0f32, 1.0] {
+        let s = h.spot(side * 43.0, -25.0, SKULL)
+        let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
+        let cheek = ""
+        oval(mut cheek, s.at, 11.0 * std.f32.max(s.narrow, 0.0) * k, 8.0 * k)
+        paint(mut v, look.blush, cheek)
+    }
+    group(mut v, "nose") { v =>
+        let s = h.spot(0.0, -17.0, SKULL + 1.0)
+        let k = std.f32.smoothstep(-0.1, 0.2, s.narrow)
+        let d = ""
+        oval(mut d, s.at, 6.5 * k, 5.0 * k)
+        // In profile the nose stands out from the face, so it takes the colour of the skin.
+        paint(mut v, blend_colour(look.skin.fill, look.skin.shade, std.f32.smoothstep(0.3, 0.7, s.narrow)), d)
+    }
+    group(mut v, "lips") { v => lips(mut v, h, pose.v[aarya.rig.SMILE], mouth, look) }
+    for side in [-1.0f32, 1.0] { group(mut v, if side < 0.0 { "eye-r" } else { "eye-l" }) { v => eye(mut v, h, side, pose, look) } }
+}
+
+priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, side: f32, pose: aarya.rig.Pose, look: FaceLook) {
+    let s = h.spot(side * EYE_ROUND + pose.v[aarya.rig.LOOK_X] * 3.5, EYE_UP - pose.v[aarya.rig.LOOK_Y] * 3.0, SKULL)
+    // The far eye thins out as it goes round the edge, so it never blinks in and out.
+    let near = std.f32.smoothstep(0.02, 0.3, s.narrow)
+    if near < 0.02 { return }
+    let lids = pose.v[aarya.rig.LIDS]
+    let smile = pose.v[aarya.rig.SMILE]
+    let shut = std.f32.max(lids, look.lowered * (1.0 - lids) + lids)
+    let w = 10.0 * std.f32.min(s.narrow + 0.12, 1.0) * near
+    if shut < 0.84 {
+        let tall = 13.5 * (1.0 - shut)
+        let ball = ""
+        oval(mut ball, pt(s.at.x, s.at.y + 13.5 * std.f32.max(shut, 0.0) * 0.5), w * (1.0 + std.f32.max(-shut, 0.0) * 0.4), tall)
+        paint(mut v, look.ink, ball)
+        let spark = ""
+        let k = near * std.f32.smoothstep(0.7, 0.3, shut)
+        oval(mut spark, pt(s.at.x + w * 0.3, s.at.y - tall * 0.32 + 4.0 * std.f32.max(shut, 0.0)), w * 0.36 * k, 4.2 * k)
+        oval(mut spark, pt(s.at.x - w * 0.34, s.at.y + tall * 0.42 + 4.0 * std.f32.max(shut, 0.0)), w * 0.17 * k, 1.9 * k)
+        paint(mut v, 0xffffff, spark)
+    } else {
+        // Shut eyes hang down at rest and arch up in a wide smile.
+        let bow = std.f32.lerp(9.0, -13.0, std.f32.smoothstep(1.2, 1.5, smile))
+        let d = ""
+        place(mut d, "M", pt(s.at.x - w * 1.15, s.at.y + 5.0 - bow * 0.3))
+        place(mut d, "Q", pt(s.at.x, s.at.y + 5.0 + bow))
+        place(mut d, " ", pt(s.at.x + w * 1.15, s.at.y + 5.0 - bow * 0.3))
+        stroke(mut v, look.ink, 5.0 * std.f32.max(near, 0.5), d)
+    }
+    if look.lash > 0.0 {
+        let out = side * w
+        let y = s.at.y + std.f32.lerp(-3.0, 3.0, aarya.rig.clamp01(shut))
+        let d = ""
+        place(mut d, "M", pt(s.at.x + out * 0.75, y))
+        place(mut d, "Q", pt(s.at.x + out * 1.2, y - 1.0))
+        place(mut d, " ", pt(s.at.x + out * (1.2 + look.lash * 0.08), y - look.lash * near))
+        stroke(mut v, look.ink, 3.6 * near, d)
+    }
+    let up = 15.0 + pose.v[aarya.rig.BROWS] * 5.0
+    let sad = pose.v[aarya.rig.SAD]
+    let inner = h.spot(side * 13.0, up + sad * 6.0, SKULL).at
+    let middle = h.spot(side * 25.0, up + 6.0, SKULL).at
+    let outer = h.spot(side * 38.0, up - 1.0 - sad * 5.0, SKULL).at
+    let brow = ""
+    place(mut brow, "M", inner)
+    place(mut brow, "Q", middle)
+    place(mut brow, " ", outer)
+    stroke(mut v, look.brow, look.brow_width * near, brow)
+}
+
+/// One shape for every mouth: shut, its two edges meet in a line.
+priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, smile: f32, mouth: aarya.rig.Mouth, look: FaceLook) {
+    let s = h.spot(0.0, -36.0, SKULL)
+    let near = std.f32.smoothstep(-0.05, 0.3, s.narrow)
+    if near < 0.02 { return }
+    let half = look.mouth * std.f32.max(s.narrow, 0.25) * (1.0 + mouth.wide * 0.5 + smile * 0.16) * near
+    // From the side only the near half shows, so it moves in from the edge.
+    let c = pt(s.at.x - half * 0.9 * (1.0 - std.f32.max(s.narrow, 0.0)), s.at.y)
+    let corner = c.y - smile * 3.4
+    let top = c.y + smile * 5.0 * (1.0 - mouth.open * 0.8) - mouth.open * 4.0
+    let low = c.y + smile * 5.0 + mouth.open * 25.0
+    let d = ""
+    place(mut d, "M", pt(c.x - half, corner))
+    place(mut d, "Q", pt(c.x, top))
+    place(mut d, " ", pt(c.x + half, corner))
+    place(mut d, "C", pt(c.x + half * 0.8, low))
+    place(mut d, " ", pt(c.x - half * 0.8, low))
+    place(mut d, " ", pt(c.x - half, corner))
+    d.push("Z")
+    paint(mut v, 0x7a2430, d)
+    let tongue = ""
+    if mouth.open > 0.3 { oval(mut tongue, pt(c.x, std.f32.lerp(corner, low, 0.6)), half * 0.46, (low - corner) * 0.13) }
+    paint(mut v, 0xf0857d, tongue)
+    stroke(mut v, look.lip, 4.2 * near, d)
+}
+
+/// Both ears, each with what hangs from it. Call it once `behind` the head and once over the hair: seen from
+/// the back the hair covers the ears, and only their rims stand out past it. `swing` turns what hangs.
+pub fn ears<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, skin: Tint, behind: bool, swing: f32, ring: (mut web.View<Msg>) -> ()) {
+    for side in [0u64, 1] {
+        group(mut v, if behind { "ear-behind-$side" } else { "ear-$side" }) { v =>
+            let s = h.spot(if side == 0 { -92.0 } else { 92.0 }, -10.0, SKULL + 1.0)
+            let shown = std.f32.smoothstep(-0.55, -0.15, s.depth)
+            let k = if behind { shown } else { shown * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
+            if k > 0.03 {
+                let d = ""
+                oval(mut d, s.at, 11.5 * k, 14.0 * k)
+                paint(mut v, skin.fill, d)
+                if !behind {
+                    let bowl = ""
+                    oval(mut bowl, s.at, 5.5 * k, 7.5 * k)
+                    paint(mut v, skin.shade, bowl)
+                }
+                at(mut v, pt(s.at.x, s.at.y + 14.0 * k), swing - h.turn, k, k)
+                ring(mut v)
+                v.close()
+            }
+        }
+    }
+}

@@ -1,0 +1,60 @@
+/// The scenes, each at a location from `aarya.backgrounds` and with its own address:
+/// `/design/scenes/<place>/<scene>/`. To add a scene, name it here, give it a line in each match below and a
+/// file in its place's folder.
+namespace aarya.scenes
+
+@derive(Copy, Eq, Show)
+pub enum Scene { FiveObservations, SevenSteps }
+
+/// In the order of the story.
+pub const SCENES: [Scene; 2] = [.FiveObservations, .SevenSteps]
+
+pub fn Scene.location(s: Scene) -> aarya.backgrounds.Location { match s { .FiveObservations => .Mansion, .SevenSteps => .Meadow } }
+pub fn Scene.place(s: Scene) -> aarya.backgrounds.Place { s.location().place() }
+pub fn Scene.slug(s: Scene) -> str { match s { .FiveObservations => "five-observations", .SevenSteps => "seven-steps" } }
+pub fn Scene.name(s: Scene) -> str { match s { .FiveObservations => "The five great observations", .SevenSteps => "The seven steps" } }
+pub fn Scene.sinhala(s: Scene) -> str { match s { .FiveObservations => "පඤ්ච මහා විලෝකනය", .SevenSteps => "සත් පියවර" } }
+
+pub fn Scene.about(s: Scene) -> str {
+    match s {
+        .FiveObservations => "Setaketu looks at the time, the continent, the country, the family and the mother of his last birth."
+        .SevenSteps => "The newborn Siddhartha takes seven steps. A lotus opens under each step."
+    }
+}
+
+pub fn Scene.path(s: Scene) -> str { "/design/scenes/${s.place().slug()}/${s.slug()}" }
+
+/// The address of a place's list of scenes.
+pub fn scenes_of(p: aarya.backgrounds.Place) -> str { "/design/scenes/${p.slug()}" }
+
+pub fn Scene.from_slug(slug: str) -> Option<Scene> {
+    for s in SCENES { if s.slug() == slug { return .Some(s) } }
+    .None
+}
+
+/// A place and links to its scenes, for the lists of scenes.
+pub fn place_card<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.backgrounds.Place) {
+    v.section { v =>
+        v.class("place")
+        v.h2 { v => v.a("${scenes_of(p)}/") { v => v.text(p.name()) } }
+        v.p { v =>
+            v.class("place-sinhala")
+            v.attr("lang", "si")
+            v.text(p.sinhala())
+        }
+        v.p { v => v.text(p.about()) }
+        v.ul { v =>
+            for s in SCENES {
+                if s.place() != p { continue }
+                v.li { v =>
+                    v.a("${s.path()}/") { v => v.text(s.name()) }
+                    let _ = v.open("span")
+                    v.attr("lang", "si")
+                    v.text(s.sinhala())
+                    v.close()
+                    v.p { v => v.text(s.about()) }
+                }
+            }
+        }
+    }
+}

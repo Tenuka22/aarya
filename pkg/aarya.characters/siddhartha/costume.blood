@@ -1,0 +1,75 @@
+/// His clothes: a cream cloth across the chest, a red shawl over the left shoulder and round the hips, and gold.
+namespace aarya.characters.siddhartha
+
+priv const SHOULDERS: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 48.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -4.0 }]
+
+/// The cream cloth's upper edge, from under the right arm to the left shoulder.
+priv const SASH: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: 34.0 }, .{ round: -110.0, up: 20.0 }, .{ round: -60.0, up: 20.0 }, .{ round: -10.0, up: 34.0 }, .{ round: 30.0, up: 48.0 }, .{ round: 120.0, up: 48.0 },
+]
+
+/// The red shawl's upper edge over it.
+priv const SHAWL: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: 22.0 }, .{ round: -110.0, up: 4.0 }, .{ round: -60.0, up: 5.0 }, .{ round: -5.0, up: 20.0 }, .{ round: 35.0, up: 45.0 }, .{ round: 100.0, up: 48.0 },
+]
+
+priv const WRAP_TOP: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 0.0 }]
+
+/// The right half of the wrap, swept up to the buckle.
+priv const RIGHT: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: -70.0 }, .{ round: -120.0, up: -70.0 }, .{ round: -80.0, up: -62.0 }, .{ round: -45.0, up: -44.0 }, .{ round: -15.0, up: -18.0 }, .{ round: 6.0, up: 0.0 },
+]
+
+/// The left half, lower toward his left side.
+priv const LEFT: [aarya.figure.Stop; 6] = [
+    .{ round: -8.0, up: -44.0 }, .{ round: 25.0, up: -62.0 }, .{ round: 60.0, up: -80.0 }, .{ round: 95.0, up: -86.0 }, .{ round: 135.0, up: -78.0 }, .{ round: 180.0, up: -70.0 },
+]
+
+priv const PLEATS: [[(f32, f32); 4]; 4] = [
+    [(24.0, -8.0), (30.0, -24.0), (34.0, -38.0), (36.0, -52.0)], [(50.0, -8.0), (60.0, -28.0), (66.0, -48.0), (70.0, -68.0)],
+    [(-30.0, -8.0), (-48.0, -20.0), (-64.0, -34.0), (-78.0, -50.0)], [(180.0, -8.0), (180.0, -24.0), (180.0, -42.0), (180.0, -58.0)],
+]
+
+/// The far inside of the wrap, behind the legs.
+priv fn inside<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    aarya.figure.paint(mut v, RED.shade, t.cut(t.behind(true), [aarya.figure.stop(0.0, -60.0)], WRAP_TOP, 0.0))
+}
+
+/// The red shawl round the hips.
+priv fn wrap<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    aarya.figure.group(mut v, "seat") { v => aarya.figure.paint(mut v, CREAM.fill, t.cut(t.all(true), [aarya.figure.stop(0.0, -34.0)], WRAP_TOP, 0.0)) }
+    aarya.figure.group(mut v, "right") { v =>
+        if t.span(-180.0, 6.0, true) is .Some(s) {
+            aarya.figure.paint(mut v, RED.fill, t.cut(s, RIGHT, WRAP_TOP, 2.0))
+            aarya.figure.trim(mut v, t, t.along(s, RIGHT, 3.0), 3.0, 2.2, true, GOLD.fill)
+        }
+    }
+    aarya.figure.group(mut v, "left") { v =>
+        if t.span(-8.0, 180.0, true) is .Some(s) {
+            aarya.figure.paint(mut v, RED.fill, t.cut(s, LEFT, WRAP_TOP, 3.0))
+            aarya.figure.trim(mut v, t, t.along(s, LEFT, 3.0), 3.0, 3.2, true, GOLD.fill)
+        }
+    }
+    aarya.figure.group(mut v, "pleats") { v => aarya.figure.folds(mut v, t, RED.shade, 1.6, PLEATS, 3.2, true) }
+}
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    // The neck runs up under the chin.
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 11.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 11.0)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, SKIN.fill, t.cut(s, LOW, SHOULDERS, 0.0))
+    aarya.figure.paint(mut v, CREAM.fill, t.cut(s, LOW, SASH, 0.6))
+    aarya.figure.paint(mut v, RED.fill, t.cut(s, LOW, SHAWL, 1.4))
+    aarya.figure.folds(mut v, t, RED.shade, 1.4, [[(-40.0, 4.0), (0.0, 12.0), (30.0, 26.0), (52.0, 42.0)], [(130.0, 40.0), (150.0, 28.0), (175.0, 18.0), (200.0, 10.0)]], 1.6, false)
+    aarya.figure.trim(mut v, t, t.along(s, SHAWL, -1.0), 1.6, 1.6, false, GOLD.fill)
+    let all = t.all(true)
+    aarya.figure.trim(mut v, t, t.along(all, WRAP_TOP, 0.0), 5.6, 4.0, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(all, WRAP_TOP, 0.6), 4.4, 4.2, true, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 4.0, 0.0, 8.0, 5.0, true, GOLD)
+    let collar: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 46.0 }, .{ round: -90.0, up: 45.0 }, .{ round: 0.0, up: 38.0 }, .{ round: 90.0, up: 45.0 }]
+    aarya.figure.trim(mut v, t, t.along(s, collar, 0.0), 3.2, 2.0, false, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 0.0, 34.0, 5.0, 3.0, false, GOLD)
+}

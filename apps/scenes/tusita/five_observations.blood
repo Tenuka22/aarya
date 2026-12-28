@@ -1,0 +1,48 @@
+/// The five great observations: before he agrees to be born for the last time, Setaketu looks at the time, the
+/// continent, the country, the family and the mother.
+///
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.48-49), a commentary.
+namespace aarya.scenes.tusita
+
+/// He stands turned a little toward what he looks at.
+pub const FACING: f32 = 24.0
+
+priv fn observations() -> Vec<aarya.scenes.Line> {
+    [
+        aarya.scenes.Line { sinhala: "කාලය", pali: "Kāla", english: "The time: people now live about a hundred years." },
+        aarya.scenes.Line { sinhala: "දීපය", pali: "Dīpa", english: "The continent: Jambudīpa, where Buddhas are born." },
+        aarya.scenes.Line { sinhala: "දේශය", pali: "Desa", english: "The country: the Middle Country, and its city Kapilavatthu." },
+        aarya.scenes.Line { sinhala: "කුලය", pali: "Kula", english: "The family: the Khattiyas. King Suddhodana will be his father." },
+        aarya.scenes.Line { sinhala: "මව", pali: "Mātā", english: "The mother: Queen Mahāmāyā, who will live ten months and seven days more." },
+    ]
+}
+
+pub fn script() -> aarya.scenes.Script { aarya.scenes.Script { lines: observations(), from: 2.4, each: 4.6, aloud: false, lang: "si" } }
+
+pub fn performance(b: aarya.rig.Body) -> aarya.rig.Clip {
+    let script = script()
+    let calm = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 5.0)])
+    b.reach_both(mut calm, aarya.rig.v3(0.1, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
+    let poses: Vec<(f32, aarya.rig.Pose)> = [(0.0, calm), (script.from - 1.0, calm)]
+    for i in 0..script.lines.len() {
+        // His hand and his eyes move on to each view as it opens.
+        let k = i.to_f32() / 4.0
+        let look = calm.but([
+            (aarya.rig.HEAD_TURN, 14.0 + k * 22.0), (aarya.rig.HEAD_NOD, -3.0), (aarya.rig.HEAD_ROLL, if i % 2 == 0 { 3.0 } else { -2.0 }),
+            (aarya.rig.LOOK_X, 0.6), (aarya.rig.CHEST_TURN, 3.0 + k * 6.0), (aarya.rig.SHIFT, k * 5.0), (aarya.rig.SMILE, if i == 4 { 0.6 } else { 0.0 }),
+        ])
+        b.reach(mut look, 0, aarya.rig.v3(0.12, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
+        b.reach(mut look, 1, aarya.rig.v3(1.05 + k * 0.12, 0.12 - k * 0.06, 0.5), aarya.rig.v3(0.8, 0.7, 0.2))
+        let at = script.begins(i)
+        poses.push((at + 0.5, look))
+        // A small nod as he decides.
+        poses.push((at + script.each * 0.62, look))
+        poses.push((at + script.each * 0.74, look.but([(aarya.rig.HEAD_NOD, 8.0)])))
+        poses.push((at + script.each * 0.88, look))
+    }
+    // The five are found, and he gives the devas his word.
+    let promise = calm.but([(aarya.rig.HEAD_NOD, 8.0), (aarya.rig.SMILE, 0.5)])
+    b.reach_both(mut promise, aarya.rig.v3(0.1, -0.12, 0.6), aarya.rig.v3(-0.12, 1.0, 0.25))
+    poses.push((script.ends() + 0.9, promise))
+    aarya.rig.Clip.once_of(poses)
+}

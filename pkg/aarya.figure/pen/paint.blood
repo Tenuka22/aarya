@@ -1,7 +1,8 @@
-/// Colours, and the elements that put a path on the page.
+/// Colours, and the elements that put a path on the page. The style is flat: a fill, and one deeper
+/// tone where a shape turns from the light. Nothing has an outline.
 namespace aarya.figure
 
-/// A colour as 0xRRGGBB.
+/// Mixes two colours written as 0xRRGGBB.
 priv fn blend_colour(a: u32, b: u32, t: f32) -> u32 {
     let k = (std.f32.clamp(t, 0.0, 1.0) * 256.0).to_u32()
     let red = ((a >> 16) * (256 - k) + (b >> 16) * k) >> 8
@@ -18,11 +19,12 @@ pub fn colour(c: u32) -> str {
     s
 }
 
-/// A limb's colour, the line that parts it from what lies behind, and both when it is on the far side.
+/// A colour and its deeper tone.
 @derive(Copy)
-pub struct Tint { pub fill: u32, pub line: u32, pub far: u32 }
+pub struct Tint { pub fill: u32, pub shade: u32 }
 
-pub fn Tint.at(t: Tint, far: f32) -> u32 { blend_colour(t.fill, t.far, far) }
+/// The fill of a limb that has turned `far` to the other side of the body.
+pub fn Tint.at(t: Tint, far: f32) -> u32 { blend_colour(t.fill, t.shade, far * 0.6) }
 
 pub fn paint<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
     let _ = v.open_svg("path")
@@ -31,7 +33,7 @@ pub fn paint<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
     v.close()
 }
 
-/// A see-through area, for shade and sheer cloth.
+/// A see-through area, for shadows and sheer cloth.
 pub fn tinted<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, opacity: str, d: str) {
     let _ = v.open_svg("path")
     v.attr("fill", colour(fill))
@@ -51,40 +53,6 @@ pub fn stroke<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, width: f32, d: 
     v.close()
 }
 
-/// A string of round beads along a path.
-pub fn beads<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, size: f32, d: str) {
-    let _ = v.open_svg("path")
-    v.attr("fill", "none")
-    v.attr("stroke", colour(ink))
-    let w = ""
-    num(mut w, size)
-    let gap = "0 "
-    num(mut gap, size + 0.8)
-    v.attr("stroke-width", w)
-    v.attr("stroke-dasharray", gap)
-    v.attr("d", d)
-    v.close()
-}
-
-/// One shape from overlapping pieces, with a thin line round the whole.
-pub fn outlined<Msg: std.Storable>(mut v: web.View<Msg>, tint: Tint, far: f32, d: str) {
-    let _ = v.open_svg("path")
-    v.attr("fill", colour(tint.at(far)))
-    v.attr("stroke", colour(tint.line))
-    v.attr("stroke-width", "2.6")
-    v.attr("paint-order", "stroke")
-    v.attr("d", d)
-    v.close()
-}
-
-priv fn oval_attrs<Msg: std.Storable>(mut v: web.View<Msg>, c: Pt, rx: f32, ry: f32) {
-    for (name, x) in [("cx", c.x), ("cy", c.y), ("rx", rx), ("ry", ry)] {
-        let s = ""
-        num(mut s, std.f32.max(x, if name == "rx" || name == "ry" { 0.0 } else { x }))
-        v.attr(name, s)
-    }
-}
-
 /// Opens a group moved to `p`, turned by `turn` degrees and scaled. Close it with `v.close()`.
 pub fn at<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy: f32) {
     let t = "translate("
@@ -101,6 +69,14 @@ pub fn at<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy
     t.push("e-2)")
     let _ = v.open_svg("g")
     v.attr("transform", t)
+}
+
+/// Squashes and stretches everything in `body` about the ground, keeping its volume.
+pub fn bouncy<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, body: (mut web.View<Msg>) -> ()) {
+    let tall = 1.0 + std.f32.clamp(shot.pose.v[aarya.rig.STRETCH], -0.25, 0.25)
+    at(mut v, pt(0.0, 0.0), 0.0, 1.0 / tall.sqrt(), tall)
+    body(mut v)
+    v.close()
 }
 
 /// A keyed layer, so a limb that changes depth keeps its elements.

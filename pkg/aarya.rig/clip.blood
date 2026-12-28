@@ -41,6 +41,35 @@ pub fn Clip.cycle(seconds: f32, base: Pose, move tracks: Vec<Track>) -> Clip {
 
 pub fn Clip.still(base: Pose) -> Clip { Clip.cycle(1.0, base, []) }
 
+/// A loop through whole poses, each at its second. The last pose repeats the first.
+pub fn Clip.cycle_of(poses: [(f32, Pose)]) -> Clip { Clip.cycle(poses[poses.len() - 1].0, poses[0].1, tracks_of(poses)) }
+
+/// A single pass through whole poses.
+pub fn Clip.once_of(poses: [(f32, Pose)]) -> Clip { Clip.once(poses[poses.len() - 1].0, poses[0].1, tracks_of(poses)) }
+
+/// One track for each channel that changes between the poses.
+priv fn tracks_of(poses: [(f32, Pose)]) -> Vec<Track> {
+    let tracks: Vec<Track> = []
+    for channel in 0..CHANNELS {
+        let first = poses[0].1.v[channel]
+        if !poses.any({ p => p.1.v[channel] != first }) { continue }
+        let keys: Vec<Key> = []
+        let last = first
+        for (at, pose) in poses {
+            // An arm that twists past half a turn goes on round instead of unwinding.
+            last = if is_twist(channel) { last + half_turn(pose.v[channel] - last) } else { pose.v[channel] }
+            keys.push(key(at, last))
+        }
+        tracks.push(track(channel, move keys))
+    }
+    tracks
+}
+
+fn is_twist(channel: u64) -> bool { channel == ARM_R + TWIST || channel == ARM_L + TWIST }
+
+/// The same turn the short way round, from -180 to 180.
+fn half_turn(a: f32) -> f32 { std.f32.rem_euclid(a + 180.0, 360.0) - 180.0 }
+
 pub fn Clip.sample(c: Clip, time: f32) -> Pose {
     let t = if c.loops { std.f32.rem_euclid(time, c.seconds) } else { std.f32.clamp(time, 0.0, c.seconds) }
     let p = c.base

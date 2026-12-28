@@ -3,7 +3,7 @@ namespace aarya.rig
 /// One state: an entrance played once, then a loop, and perhaps a way out.
 pub struct Act {
     pub name: str
-    pub enter: Option<Clip>
+    pub enter: Option<Clip> = .None
     pub hold: Clip
     /// Played on the way out to any other state, before that state's entrance.
     pub exit: Option<Clip> = .None
@@ -11,8 +11,8 @@ pub struct Act {
     pub blend: f32
     /// How strongly the idle layer shows through, from 0 to 1.
     pub idle: f32 = 1.0
-    /// Eyes stay shut here.
-    pub eyes_shut: bool = false
+    /// The face this state starts with.
+    pub mood: Expression = .Calm
     /// The angle this state is best seen from, if any.
     pub facing: Option<f32> = .None
     /// The character talks for as long as the state lasts.
@@ -20,6 +20,12 @@ pub struct Act {
 }
 
 pub struct Moves { pub acts: Vec<Act> }
+
+/// The number of the state with this name.
+pub fn Moves.named(moves: Moves, name: str) -> Option<u32> {
+    for i in 0..moves.acts.len() { if moves.acts[i].name == name { return .Some(i.to_u32()) } }
+    .None
+}
 
 @derive(Copy, Eq)
 priv enum Playing {
@@ -107,7 +113,8 @@ priv fn Machine.start(mut m: Machine, moves: Moves, playing: Playing, blend: f32
     let first = m.sample(moves, 0.0)
     let next = m.sample(moves, 0.02)
     for i in 0..CHANNELS {
-        m.gap.v[i] = m.pose.v[i] - first.v[i]
+        let gap = m.pose.v[i] - first.v[i]
+        m.gap.v[i] = if is_twist(i) { half_turn(gap) } else { gap }
         // The carried speed may add a little follow-through, never a wild swing.
         let most = 1.5 * m.gap.v[i].abs() / blend + 40.0
         m.gap_speed.v[i] = std.f32.clamp(m.speed.v[i] - (next.v[i] - first.v[i]) / 0.02, -most, most)

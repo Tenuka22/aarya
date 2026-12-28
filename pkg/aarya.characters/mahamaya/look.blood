@@ -1,50 +1,51 @@
-/// Queen Maha Maya's build and colours, after reference.png. She stands a little over six heads tall.
+/// Queen Maha Maya's build and colours. reference.png gives the colours and what she wears; the shapes are simple.
 namespace aarya.characters.mahamaya
 
+/// Taller than her son, with longer legs and a slimmer waist.
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
-    hip: 18.0, thigh: 118.0, shin: 110.0, ankle: 20.0, foot: 22.0, sole: 8.0, toe: 6.0,
-    waist: 54.0, shoulder: 72.0, shoulder_out: 36.0, neck: 96.0, head: 57.0,
-    upper_arm: 68.0, forearm: 58.0, seat: 30.0, knee: 26.0,
+    hip: 13.0, thigh: 52.0, shin: 47.0, ankle: 11.0, foot: 13.0, sole: 8.0, toe: 7.0,
+    waist: 28.0, shoulder: 42.0, shoulder_out: 24.0, neck: 50.0, head: 57.0,
+    upper_arm: 41.0, forearm: 38.0, seat: 24.0, knee: 15.0,
 }
 
-/// Her head is drawn at about twice its size.
-priv const HEAD_SIZE: f32 = 0.48
+/// The head is drawn at about one and a half times its size.
+priv const HEAD_SIZE: f32 = 0.62
 
-priv const SKIN: aarya.figure.Tint = .{ fill: 0xfbcfa4, line: 0xbb7748, far: 0xf0bb8c }
-priv const CREAM: aarya.figure.Tint = .{ fill: 0xfdf3da, line: 0xbf9c5e, far: 0xeedfb8 }
-
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xfac79c, shade: 0xe5a679 }
+priv const CREAM: aarya.figure.Tint = .{ fill: 0xfff3da, shade: 0xecd6a8 }
 /// The lower layer of the skirt.
-priv const SHADE: aarya.figure.Tint = .{ fill: 0xf5e5c0, line: 0xb8935a, far: 0xeedfb8 }
+priv const UNDER: u32 = 0xf7e6bf
+priv const SILK: aarya.figure.Tint = .{ fill: 0xf9d36b, shade: 0xe3b144 }
+priv const GOLD: aarya.figure.Tint = .{ fill: 0xf0ac2f, shade: 0xc98020 }
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x3a241d, shade: 0x5d3d30 }
 
-priv const CREASE: u32 = 0xdfc793
-priv const SILK: aarya.figure.Tint = .{ fill: 0xf3cf74, line: 0xb07e2a, far: 0xe0b655 }
-priv const SILK_CREASE: u32 = 0xcf9d3d
-priv const GOLD: aarya.figure.Gold = .{ fill: 0xe3aa3d, deep: 0x94601c, pale: 0xffe8a6 }
-priv const PEARL: u32 = 0xfbf3e2
-priv const HAIR: aarya.figure.Tint = .{ fill: 0x33201a, line: 0x1f120e, far: 0x33201a }
-priv const HAIR_LIGHT: u32 = 0x5e3d2e
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2b1814, brow: 0x3a241d, blush: 0xf7a58c, lip: 0xcb4a48, lowered: 0.14, lash: 8.0, brow_width: 4.2, mouth: 12.0 }
+priv const ARM: f32 = 14.0
 
-/// Her face follows her painting in reference.png and the way temple art shows the mother of the Buddha: a full
-/// soft oval, lowered eyes under heavy lids, arched brows and a small, gentle smile.
-priv const FACE: aarya.figure.FaceLook = .{
-    skin: 0xfbcfa4, line: 0xc07a4c, slim: 0.84, blush: 0xf07f62, ink: 0x2b1610, iris: 0x4e2c1c, brow: 0x3c231a, lip: 0xe27868, lip_line: 0xa2443a,
-    eye: 14.8, eye_round: 24.5, eye_up: -8.0, eye_open: 0.62, lid: 3.6, lowered: 2.4, wing: 3.0, lash: 5.5, brow_width: 4.2, brow_up: 13.5, brow_reach: 4.0,
-    nose_up: -30.0, mouth_up: -42.0, mouth: 11.4, lip_full: 1.1, gentle: 0.6, ear: 1.1, ear_round: 86.0, ear_up: -12.0,
+/// Her weight rests on one hip.
+priv fn stand() -> aarya.rig.Pose {
+    let p = aarya.rig.Pose.rest()
+    p.set(aarya.rig.SHIFT, 4.0)
+    p.set(aarya.rig.HIP_ROLL, 3.0)
+    p.set(aarya.rig.CHEST_ROLL, -5.0)
+    p.set(aarya.rig.HEAD_ROLL, 4.0)
+    p.set(aarya.rig.HEAD_NOD, 3.0)
+    p.set(aarya.rig.ARM_R + aarya.rig.LIFT, 16.0)
+    p.set(aarya.rig.ARM_L + aarya.rig.LIFT, 16.0)
+    p
 }
 
-/// Half widths of her arm.
-priv const ARM: [f32; 9] = [11.0, 11.2, 10.2, 9.2, 8.8, 8.8, 8.2, 7.0, 6.0]
+/// Small steps, for the long skirt.
+pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, stand(), 0.55) }
 
+/// How tall the head is, hair and all.
+pub fn unit() -> f32 { 164.0 * HEAD_SIZE }
+
+/// Half width, half depth and how far forward, at heights from the waist.
 pub fn girths() -> Vec<aarya.figure.Girth> {
-    // Shoulders, bust, a narrow waist and full hips; the skirt closes at the knees and opens at the hem.
-    let table: [(f32, f32, f32, f32); 22] = [
-        (-288.0, 62.0, 48.0, 0.0), (-262.0, 54.0, 43.0, 0.0), (-225.0, 46.0, 38.0, 0.0), (-185.0, 42.0, 35.0, 0.0), (-145.0, 43.0, 35.0, 0.0), (-105.0, 47.0, 37.0, 0.0),
-        (-70.0, 50.0, 39.0, 0.0), (-48.0, 48.5, 38.0, 0.0), (-28.0, 42.0, 33.0, 0.0), (-10.0, 34.0, 27.0, 0.0), (6.0, 29.5, 24.0, 0.0),
-        (18.0, 29.0, 23.0, 0.0), (32.0, 32.0, 25.0, 2.0), (44.0, 36.0, 30.0, 5.0), (54.0, 37.5, 31.0, 6.0), (64.0, 36.5, 27.0, 3.0),
-        (74.0, 36.0, 21.0, 0.0), (81.0, 33.0, 18.0, 0.0), (89.0, 21.0, 14.0, 0.0), (95.0, 13.0, 12.0, 0.0), (101.0, 11.0, 11.0, 0.0), (120.0, 10.5, 10.5, 0.0),
+    let table: [(f32, f32, f32, f32); 11] = [
+        (-136.0, 50.0, 41.0, 0.0), (-90.0, 41.0, 34.0, 0.0), (-50.0, 37.0, 31.0, 0.0), (-24.0, 34.0, 28.0, 0.0), (0.0, 25.0, 21.0, 0.0), (8.0, 23.0, 19.0, 0.0),
+        (26.0, 28.0, 23.0, 3.0), (36.0, 28.0, 21.0, 1.0), (43.0, 22.0, 16.0, 0.0), (49.0, 10.5, 10.5, 0.0), (60.0, 9.5, 9.5, 0.0),
     ]
     [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
 }
-
-/// How tall the head is from crown to chin.
-pub fn unit() -> f32 { 174.0 * HEAD_SIZE }

@@ -66,6 +66,9 @@ pub fn Speech.speak(mut s: Speech, on: bool) {
     s.on = on
 }
 
+/// The line has been said once through and only the silence after it is left.
+pub fn Speech.finished(s: Speech) -> bool { s.on && s.time >= s.cues[s.cues.len() - 1].until - REST }
+
 pub fn Speech.step(mut s: Speech, dt: f32) -> Mouth {
     if !s.on { return Mouth {} }
     s.time = std.f32.rem_euclid(s.time + dt, s.cues[s.cues.len() - 1].until)

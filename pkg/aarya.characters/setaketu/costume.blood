@@ -1,0 +1,48 @@
+/// His clothes: a blue wrap over ivory, an ivory scarf behind him, and a deva's gold.
+namespace aarya.characters.setaketu
+
+priv const SCARF: aarya.figure.Mantle = .{ high: 40.0, low: -96.0, out: 21.0 }
+priv const TOP: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 52.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -6.0 }]
+priv const WAIST: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -2.0 }]
+
+/// The wrap falls longest at the back and opens in a curve at the front.
+priv const HEM: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: -84.0 }, .{ round: -90.0, up: -78.0 }, .{ round: -35.0, up: -62.0 }, .{ round: 0.0, up: -44.0 }, .{ round: 35.0, up: -62.0 }, .{ round: 90.0, up: -78.0 },
+]
+
+priv const COLLAR_LOW: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 42.0 }, .{ round: -90.0, up: 44.0 }, .{ round: 0.0, up: 30.0 }, .{ round: 90.0, up: 44.0 }]
+priv const COLLAR_HIGH: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 50.0 }, .{ round: -90.0, up: 50.0 }, .{ round: 0.0, up: 44.0 }, .{ round: 90.0, up: 50.0 }]
+
+priv const PLEATS: [[(f32, f32); 4]; 5] = [
+    [(-20.0, -10.0), (-34.0, -28.0), (-48.0, -44.0), (-60.0, -60.0)], [(20.0, -10.0), (34.0, -28.0), (48.0, -44.0), (60.0, -60.0)],
+    [(-62.0, -10.0), (-76.0, -30.0), (-88.0, -50.0), (-96.0, -68.0)], [(62.0, -10.0), (76.0, -30.0), (88.0, -50.0), (96.0, -68.0)],
+    [(180.0, -10.0), (180.0, -30.0), (180.0, -50.0), (180.0, -72.0)],
+]
+
+priv fn wrap<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(true)
+    aarya.figure.paint(mut v, BLUE.fill, t.cut(s, HEM, WAIST, 2.0))
+    aarya.figure.folds(mut v, t, BLUE.shade, 1.7, PLEATS, 2.2, true)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 3.4), 3.4, 2.4, true, GOLD.fill)
+    // A gold-edged sash hangs from the belt.
+    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -36.0), (0.0, -52.0), (0.0, -66.0)], 6.4, 3.0, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -36.0), (0.0, -50.0), (0.0, -63.0)], 4.0, 3.2, true, IVORY.fill)
+}
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 11.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 11.0)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, SKIN.fill, t.cut(s, LOW, TOP, 0.0))
+    // A jewelled cord crosses his chest from the left shoulder.
+    aarya.figure.trim(mut v, t, [(48.0, 46.0), (32.0, 36.0), (12.0, 25.0), (-12.0, 15.0), (-40.0, 7.0), (-70.0, 2.0)], 1.7, 1.2, false, GOLD.fill)
+    aarya.figure.paint(mut v, GOLD.fill, t.cut(s, COLLAR_LOW, COLLAR_HIGH, 1.6))
+    aarya.figure.trim(mut v, t, t.along(s, COLLAR_LOW, 0.0), 1.3, 1.8, false, GOLD.shade)
+    aarya.figure.brooch(mut v, t, 0.0, 34.0, 6.0, 3.0, false, GOLD)
+    let all = t.all(true)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.0), 5.6, 3.6, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.6), 4.4, 3.8, true, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 0.0, -2.0, 8.4, 4.6, true, GOLD)
+}

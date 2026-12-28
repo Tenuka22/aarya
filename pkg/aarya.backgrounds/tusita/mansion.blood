@@ -1,0 +1,15 @@
+/// The golden mansion, one hall behind another.
+namespace aarya.backgrounds.tusita
+
+pub fn mansion<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "mansion") { v =>
+        sky(mut v)
+        for (x, size, ink) in [(-40.0f32, 0.8f32, 0xf7e7bdu32), (214.0, 0.86, 0xf7e7bd), (92.0, 1.15, 0xf3d997)] {
+            aarya.figure.at(mut v, aarya.figure.pt(x, 34.0), 0.0, size, size)
+            aarya.figure.paint(mut v, ink, "M-58 0V-34H-66L-50-50H-40V-62H-48L-30-80H-22C-22-96-8-102 0-122 8-102 22-96 22-80H30L48-62H40V-50H50L66-34H58V0Z")
+            aarya.figure.paint(mut v, 0xfff6dd, "M-10 0V-20C-10-28-4-31 0-36 4-31 10-28 10-20V0ZM-42 0V-16C-42-22-38-24-35-28-32-24-28-22-28-16V0ZM28 0V-16C28-22 32-24 35-28 38-24 42-22 42-16V0Z")
+            v.close()
+        }
+    }
+    far_clouds(mut v, time)
+}

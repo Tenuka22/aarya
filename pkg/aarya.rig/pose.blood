@@ -32,6 +32,10 @@ pub const LOOK_X: u64 = 14
 pub const LOOK_Y: u64 = 15
 pub const BROWS: u64 = 16
 pub const SMILE: u64 = 17
+/// Squash below 0 and stretch above it, as a share of the character's height.
+pub const STRETCH: u64 = 18
+/// Raises the inner ends of the brows.
+pub const SAD: u64 = 19
 
 // Limbs. Add one of the joints below: `ARM_R + BEND`.
 pub const ARM_R: u64 = 20
@@ -54,7 +58,8 @@ pub const TIP_LIFT: u64 = 6
 pub const PALM: u64 = 7
 /// Shortens the fingers toward a loose fist.
 pub const CURL: u64 = 8
-pub const SPREAD: u64 = 9
+/// Puts out the index finger.
+pub const POINT: u64 = 9
 
 @derive(Copy)
 pub struct Pose { pub v: [f32; 64] }
@@ -69,7 +74,7 @@ pub fn Pose.rest() -> Pose {
     p
 }
 
-/// Sets one limb, in the order `SPLAY` to `SPREAD`.
+/// Sets one limb, in the order `SPLAY` to `POINT`.
 pub fn Pose.limb(mut p: Pose, at: u64, joints: [f32; 10]) {
     for i in 0..10u64 { p.v[at + i] = joints[i] }
 }
@@ -78,6 +83,19 @@ pub fn Pose.limb(mut p: Pose, at: u64, joints: [f32; 10]) {
 pub fn Pose.both(mut p: Pose, at: u64, joints: [f32; 10]) {
     p.limb(at, joints)
     p.limb(at + 10, joints)
+}
+
+/// The same pose with left and right changed over.
+pub fn Pose.mirror(p: Pose) -> Pose {
+    let q = p
+    for i in 0..10u64 {
+        q.v[ARM_R + i] = p.v[ARM_L + i]
+        q.v[ARM_L + i] = p.v[ARM_R + i]
+        q.v[LEG_R + i] = p.v[LEG_L + i]
+        q.v[LEG_L + i] = p.v[LEG_R + i]
+    }
+    for i in [SHIFT, HIP_TURN, HIP_ROLL, CHEST_TURN, CHEST_ROLL, HEAD_TURN, HEAD_ROLL, LOOK_X] { q.v[i] = -p.v[i] }
+    q
 }
 
 pub fn Pose.set(mut p: Pose, channel: u64, value: f32) { p.v[channel] = value }

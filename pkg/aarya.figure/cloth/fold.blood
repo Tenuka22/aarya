@@ -1,4 +1,4 @@
-/// Folds and woven flowers on the cloth.
+/// Folds in the cloth.
 namespace aarya.figure
 
 /// 1 on cloth in sight, falling to 0 where it turns away.
@@ -39,17 +39,3 @@ pub fn folds<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, ink: u32, half: 
     paint(mut v, ink, d)
 }
 
-/// Woven flowers as (round, up, size).
-pub fn motifs<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, spots: [(f32, f32, f32)], out: f32, below: bool, ink: u32) {
-    for (round, up, size) in spots {
-        let k = t.square(round, below) * t.clear_of_edge(round, up, below)
-        if k > 0.12 { flower(mut v, flat(t.point(round, up, out)), size * k, size, ink) }
-    }
-}
-
-/// A woven flower with five petals.
-priv fn flower<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, sx: f32, sy: f32, ink: u32) {
-    at(mut v, p, 0.0, sx, sy)
-    paint(mut v, ink, "M0-1.5C-4-5-3-9 0-10 3-9 4-5 0-1.5zM1.5 0C4-4 8-4 9.5-2 9 1 5 3 1.5 0zM-1.5 0C-4-4-8-4-9.5-2-9 1-5 3-1.5 0zM1 1.4C5 2 7 5 5.500 8 2.500 8.500 0 6 1 1.400zM-1 1.400C-5 2-7 5-5.500 8-2.500 8.500 0 6-1 1.400z")
-    v.close()
-}

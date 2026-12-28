@@ -1,0 +1,66 @@
+/// Siddhartha's head: wavy hair curling at the neck, a pale mark on the brow and gold earrings.
+namespace aarya.characters.siddhartha
+
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -58.0 }, .{ round: -130.0, up: -50.0 }, .{ round: -100.0, up: -16.0 }, .{ round: -74.0, up: 6.0 }, .{ round: -45.0, up: 33.0 },
+    .{ round: 0.0, up: 41.0 }, .{ round: 45.0, up: 33.0 }, .{ round: 74.0, up: 6.0 }, .{ round: 100.0, up: -16.0 }, .{ round: 130.0, up: -50.0 },
+]
+
+/// Curls at the nape and the sides, as (round, up, size).
+priv const CURLS: [(f32, f32, f32); 11] = [
+    (-104.0, -24.0, 17.0), (-112.0, -44.0, 18.0), (-134.0, -56.0, 20.0), (-158.0, -60.0, 20.0), (180.0, -62.0, 20.0), (158.0, -60.0, 20.0),
+    (134.0, -56.0, 20.0), (112.0, -44.0, 18.0), (104.0, -24.0, 17.0), (-104.0, 2.0, 14.0), (104.0, 2.0, 14.0),
+]
+
+/// Waves along the brow, swept to his right.
+priv const WAVES: [(f32, f32, f32); 6] = [(34.0, 41.0, 13.0), (12.0, 45.0, 17.0), (-14.0, 43.0, 18.0), (-40.0, 37.0, 16.0), (-60.0, 24.0, 12.0), (56.0, 27.0, 12.0)]
+
+/// Waves over the crown and the back, which break the hair's outline from every side.
+priv const CROWN: [(f32, f32, f32); 11] = [
+    (20.0, 72.0, 24.0), (-40.0, 64.0, 26.0), (-84.0, 50.0, 24.0), (-96.0, 24.0, 20.0), (62.0, 56.0, 24.0), (96.0, 40.0, 22.0),
+    (98.0, 14.0, 18.0), (-140.0, 52.0, 26.0), (140.0, 52.0, 26.0), (180.0, 30.0, 26.0), (180.0, 70.0, 26.0),
+]
+
+priv const HAIR_OUT: f32 = 84.0
+
+/// The curls behind the neck, drawn before the trunk.
+priv fn hair<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    aarya.figure.at(mut v, aarya.figure.pt(shot.drop.x * 0.8, shot.hair * 0.8), 0.0, 1.0, 1.0)
+    aarya.figure.paint(mut v, HAIR.fill, h.locks(CURLS, 78.0, false))
+    aarya.figure.paint(mut v, HAIR.fill, h.locks(CROWN, 70.0, false))
+    v.close()
+    v.close()
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let swing = shot.drop.x * -1.6
+    aarya.figure.ears(mut v, h, SKIN, true, swing) { v => aarya.figure.stone(mut v, aarya.figure.pt(0.0, 8.0), 8.0, 9.0, GOLD) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "mark") { v => mark(mut v, h) }
+    aarya.figure.group(mut v, "cap") { v =>
+        aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, HAIR_OUT))
+        aarya.figure.paint(mut v, HAIR.fill, h.locks(WAVES, HAIR_OUT - 6.0, true))
+        aarya.figure.paint(mut v, HAIR.fill, h.locks(CROWN, 70.0, true))
+        aarya.figure.paint(mut v, HAIR.fill, h.locks(CURLS, 78.0, true))
+        aarya.figure.paint(mut v, HAIR.shade, h.band(-56.0, 0.0, [aarya.figure.stop(0.0, 59.0)], [aarya.figure.stop(0.0, 64.0)], HAIR_OUT))
+    }
+    aarya.figure.ears(mut v, h, SKIN, false, swing) { v => aarya.figure.stone(mut v, aarya.figure.pt(0.0, 8.0), 8.0, 9.0, GOLD) }
+    v.close()
+}
+
+/// The pale mark on his brow.
+priv fn mark<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    let s = h.spot(0.0, 20.0, aarya.figure.SKULL)
+    if s.narrow < 0.1 { return }
+    let w = 5.0 * s.narrow
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(s.at.x - w, s.at.y - 8.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(s.at.x - w, s.at.y + 10.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x + w, s.at.y + 10.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x + w, s.at.y - 8.0))
+    aarya.figure.stroke(mut v, 0xfff6dd, 3.6, d)
+}

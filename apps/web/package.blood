@@ -5,8 +5,11 @@ Package {
     entry: "aarya.web.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "aarya.backgrounds", source: .Path { path: "../../pkg/aarya.backgrounds" }, caps: [] }
         Dep { name: "aarya.characters", source: .Path { path: "../../pkg/aarya.characters" }, caps: [] }
         Dep { name: "aarya.design", source: .Path { path: "../design" }, caps: [] }
+        Dep { name: "aarya.rig", source: .Path { path: "../../pkg/aarya.rig" }, caps: [] }
+        Dep { name: "aarya.scenes", source: .Path { path: "../scenes" }, caps: [] }
         Dep { name: "aarya.studio", source: .Path { path: "../studio" }, caps: [] }
         Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "0cad9e775519704e4b986a0b8c9a15ffa6078bd4", path: "pkg/web" }, caps: [] }
         Dep { name: "web_build", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "0cad9e775519704e4b986a0b8c9a15ffa6078bd4", path: "pkg/web_build" }, caps: [.Fs, .Stdio] }

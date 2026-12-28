@@ -1,0 +1,79 @@
+namespace aarya.scenes
+
+/// The nelum path of the seven steps.
+priv fn nelum(s: State, i: u64) -> f32 { if s.set is .Lumbini(p) { p.nelum(i) } else { 0.0 } }
+priv fn body(s: State) -> f32 { if s.set is .Lumbini(p) { p.body(s.actor.shot.bones, s.time) } else { 0.0 } }
+
+test "each planted foot stays on its nelum while the body moves over it" {
+    let s = start("seven-steps")
+    for i in 1..aarya.scenes.lumbini.STEPS + 1 {
+        play(mut s, aarya.scenes.lumbini.lands(i) + 0.02 - s.time)
+        let side: u64 = if i % 2 == 1 { 0 } else { 1 }
+        let first = body(s) + s.actor.shot.bones.legs[side].end.x
+        assert (first + 5.0 - nelum(s, i)).abs() < 0.1
+        assert aarya.scenes.lumbini.opened(i, s.time) > 0.6
+        play(mut s, 0.8)
+        let later = body(s) + s.actor.shot.bones.legs[side].end.x
+        assert (later - first).abs() < 0.1
+    }
+}
+
+test "he moves without a jump from the first step to the last word" {
+    let s = start("seven-steps")
+    let x = body(s)
+    while s.time < s.script.ends() + 1.0 {
+        play(mut s, 0.016666667)
+        let now = body(s)
+        assert (now - x).abs() < 5.0
+        x = now
+    }
+}
+
+test "seven nelum lie evenly apart, in a line to the right" {
+    let s = start("seven-steps")
+    let gap = nelum(s, 2) - nelum(s, 1)
+    assert gap > 40.0
+    for i in 2..aarya.scenes.lumbini.STEPS + 1 { assert (nelum(s, i) - nelum(s, i - 1) - gap).abs() < 1.0 }
+}
+
+test "the lines of every scene come in order, and only spoken ones move the lips" {
+    for scene in SCENES {
+        let s = start(scene.slug())
+        play(mut s, s.script.from - 0.1)
+        assert s.script.line_at(s.time) == .None
+        for i in 0..s.script.lines.len() {
+            play(mut s, if i == 0 { 0.2 } else { s.script.each })
+            assert s.script.line_at(s.time) == .Some(i)
+            assert s.actor.speech.on == s.script.aloud
+        }
+        play(mut s, s.script.each)
+        assert s.script.line_at(s.time) == .None
+        assert !s.actor.speech.on
+    }
+}
+
+test "less motion shows the end of a scene at once" {
+    for scene in SCENES {
+        let s = start(scene.slug())
+        let cmds = web.Cmds.new<Msg>()
+        assert notify(mut s, .Media(1, true), mut cmds)
+        assert s.time > s.script.ends()
+        assert !notify(mut s, .Frame(1, web.FrameEvent.parse("16,16,1,1,1,0")), mut cmds)
+    }
+}
+
+test "playing again starts the same scene from its beginning" {
+    for scene in SCENES {
+        let s = start(scene.slug())
+        play(mut s, 3.0)
+        let cmds = web.Cmds.new<Msg>()
+        let _ = on(mut s, .Again, web.Event.empty(), mut cmds)
+        assert s.scene == scene
+        assert s.time == 0.0
+    }
+}
+
+test "an address finds its scene, and every place has one" {
+    for s in SCENES { assert Scene.from_slug(s.slug()) == .Some(s) }
+    for p in aarya.backgrounds.PLACES { assert SCENES.any({ s => s.place() == p }) }
+}

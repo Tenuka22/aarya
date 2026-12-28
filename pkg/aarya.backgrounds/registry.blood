@@ -1,0 +1,111 @@
+/// Every place and every location in it. A location has its own file in its place's folder, which draws it, and
+/// its own page at `/design/backgrounds/<place>/<location>/`. To add one, name it here and give it a line in
+/// each match below. A new place is the same, with a new folder.
+namespace aarya.backgrounds
+
+@derive(Copy, Eq, Show)
+pub enum Place { Tusita, Lumbini }
+
+@derive(Copy, Eq, Show)
+pub enum Location { Mansion, Assembly, Nandana, SalGrove, Pond, Meadow }
+
+/// In the order of the story.
+pub const PLACES: [Place; 2] = [.Tusita, .Lumbini]
+pub const LOCATIONS: [Location; 6] = [.Mansion, .Assembly, .Nandana, .SalGrove, .Pond, .Meadow]
+
+/// The part of the drawing every location fills. The ground a character stands on is at height 0.
+pub const FRAME: str = "-290 -284 580 344"
+
+pub fn Place.slug(p: Place) -> str { match p { .Tusita => "tusita", .Lumbini => "lumbini" } }
+pub fn Place.name(p: Place) -> str { match p { .Tusita => "Tusita Heaven", .Lumbini => "Lumbini" } }
+pub fn Place.sinhala(p: Place) -> str { match p { .Tusita => "තුසිත දිව්‍ය ලෝකය", .Lumbini => "ලුම්බිණිය" } }
+
+pub fn Place.about(p: Place) -> str {
+    match p {
+        .Tusita => "Where the Bodhisatta lived as the deva Setaketu, in the life before his last."
+        .Lumbini => "The grove between Kapilavatthu and Devadaha where he was born."
+    }
+}
+
+pub fn Location.place(l: Location) -> Place {
+    match l {
+        .Mansion | .Assembly | .Nandana => .Tusita
+        .SalGrove | .Pond | .Meadow => .Lumbini
+    }
+}
+
+pub fn Location.slug(l: Location) -> str {
+    match l {
+        .Mansion => "mansion"
+        .Assembly => "assembly"
+        .Nandana => "nandana-grove"
+        .SalGrove => "sal-grove"
+        .Pond => "pond"
+        .Meadow => "meadow"
+    }
+}
+
+pub fn Location.name(l: Location) -> str {
+    match l {
+        .Mansion => "The golden mansion"
+        .Assembly => "The assembly of devas"
+        .Nandana => "Nandana grove"
+        .SalGrove => "The sal grove"
+        .Pond => "The sacred pond"
+        .Meadow => "The meadow"
+    }
+}
+
+pub fn Location.sinhala(l: Location) -> str {
+    match l {
+        .Mansion => "රන් විමානය"
+        .Assembly => "දිව්‍ය සභාව"
+        .Nandana => "නන්දන වනය"
+        .SalGrove => "සල් උයන"
+        .Pond => "පොකුණ"
+        .Meadow => "තණ බිම"
+    }
+}
+
+pub fn Location.about(l: Location) -> str {
+    match l {
+        .Mansion => "Setaketu's home above the clouds."
+        .Assembly => "Where devas of ten thousand worlds gather and ask him to be born."
+        .Nandana => "The heavenly garden from which he passes to his last birth."
+        .SalGrove => "Sal trees in full flower, where Queen Maha Maya holds a branch as he is born."
+        .Pond => "Where, by tradition, the queen bathed before the birth."
+        .Meadow => "Open ground for the newborn's first steps."
+    }
+}
+
+pub fn Location.path(l: Location) -> str { "/design/backgrounds/${l.place().slug()}/${l.slug()}" }
+
+/// Everything that lies behind the characters. `time` moves clouds, petals and water.
+pub fn back<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32) {
+    match l {
+        .Mansion => aarya.backgrounds.tusita.mansion(mut v, time)
+        .Assembly => aarya.backgrounds.tusita.assembly(mut v, time)
+        .Nandana => aarya.backgrounds.tusita.nandana(mut v, time)
+        .SalGrove => aarya.backgrounds.lumbini.sal_grove(mut v, time)
+        .Pond => aarya.backgrounds.lumbini.pond(mut v, time)
+        .Meadow => aarya.backgrounds.lumbini.meadow(mut v)
+    }
+}
+
+/// Everything that passes before the characters' feet.
+pub fn front<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32) {
+    if l.place() == .Tusita { aarya.backgrounds.tusita.near_clouds(mut v, time) }
+}
+
+/// A location by itself, with nobody in it.
+pub fn picture<Msg: std.Storable>(mut v: web.View<Msg>, l: Location) {
+    let _ = v.open_svg("svg")
+    v.attr("viewBox", FRAME)
+    v.attr("stroke-linecap", "round")
+    v.attr("stroke-linejoin", "round")
+    v.role("img")
+    v.aria_label("${l.name()}: ${l.about()}")
+    back(mut v, l, 0.0)
+    front(mut v, l, 0.0)
+    v.close()
+}

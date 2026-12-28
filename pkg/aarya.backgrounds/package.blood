@@ -1,0 +1,12 @@
+/// The places of the story and what each location in them looks like. No characters and no story happen here,
+/// so any scene can stand on any of them.
+Package {
+    name: "aarya.backgrounds"
+    version: "0.1.0"
+    caps: []
+    deps: [
+        Dep { name: "aarya.figure", source: .Path { path: "../aarya.figure" }, caps: [] }
+        Dep { name: "aarya.rig", source: .Path { path: "../aarya.rig" }, caps: [] }
+        Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "0cad9e775519704e4b986a0b8c9a15ffa6078bd4", path: "pkg/web" }, caps: [] }
+    ]
+}

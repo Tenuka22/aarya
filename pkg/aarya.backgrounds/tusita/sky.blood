@@ -1,0 +1,35 @@
+/// The sky all of Tusita shares: its blues, stars and clouds.
+namespace aarya.backgrounds.tusita
+
+priv fn sky<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xc9d3f7, "M-290-284H290V68H-290Z")
+    aarya.figure.paint(mut v, 0xd9e0fb, "M-290-170C-140-210 140-210 290-170V68H-290Z")
+    aarya.figure.paint(mut v, 0xe9ebfd, "M-290-84C-140-120 140-120 290-84V68H-290Z")
+    let stars = ""
+    for i in 0..22u32 {
+        let k = i.to_f32()
+        let r = 1.0 + aarya.rig.chance(k + 0.3)
+        aarya.figure.oval(mut stars, aarya.figure.pt(-280.0 + aarya.rig.chance(k) * 560.0, -276.0 + aarya.rig.chance(k + 0.5) * 110.0), r, r)
+    }
+    aarya.figure.paint(mut v, 0xfff4c8, stars)
+}
+
+priv fn cloud<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, x: f32, y: f32, size: f32) {
+    let d = ""
+    for (dx, dy, r) in [(-44.0f32, 2.0f32, 14.0f32), (-24.0, -6.0, 20.0), (2.0, -12.0, 24.0), (28.0, -5.0, 19.0), (48.0, 3.0, 13.0)] { aarya.figure.oval(mut d, aarya.figure.pt(x + dx * size, y + dy * size), r * size, r * size) }
+    aarya.figure.capsule(mut d, aarya.figure.pt(x - 48.0 * size, y + 6.0 * size), 11.0 * size, aarya.figure.pt(x + 50.0 * size, y + 6.0 * size), 11.0 * size)
+    aarya.figure.paint(mut v, ink, d)
+}
+
+priv fn far_clouds<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "far-clouds") { v =>
+        for (x, y, size, pace) in [(-120.0f32, -196.0f32, 0.7f32, 17.0f32), (190.0, -232.0, 0.6, 13.0), (-46.0, -92.0, 0.6, 11.0)] { cloud(mut v, 0xf3f5ff, x + aarya.rig.sin_deg(time * pace) * 9.0, y, size) }
+    }
+}
+
+/// The floor of clouds that heaven stands on.
+pub fn near_clouds<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "near-clouds") { v =>
+        for (x, y, size, pace) in [(-250.0f32, 44.0f32, 1.3f32, 9.0f32), (-130.0, 54.0, 1.5, 12.0), (20.0, 50.0, 1.5, 8.0), (160.0, 56.0, 1.6, 10.0), (276.0, 46.0, 1.4, 7.0)] { cloud(mut v, 0xf5f6ff, x + aarya.rig.sin_deg(time * pace + x) * 6.0, y, size) }
+    }
+}
