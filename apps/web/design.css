@@ -1,5 +1,5 @@
 /* Layout of the /design page only. Components live in pkg/aarya.ui/aarya.css. */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: center; gap: 48px; padding: 72px max(24px, calc((100% - 1120px) / 2)); background: var(--red); color: #fff; overflow: hidden; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: 48px; padding: 72px max(24px, calc((100% - 1120px) / 2)); background: var(--red); color: #fff; overflow: hidden; }
 .hero-copy { display: grid; gap: 20px; justify-items: start; max-width: 34rem; }
 .hero-name { font-size: 2rem; font-weight: 700; line-height: 1.2; color: var(--yellow); }
 .hero h1 { font-size: clamp(2.5rem, 5.5vw, 4.25rem); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
@@ -41,7 +41,7 @@
 
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; gap: 32px; padding: 48px 24px; }
-  .hero .lotus { width: min(100%, 340px); justify-self: center; }
+  .hero .wheel { width: min(100%, 280px); justify-self: center; }
   .part { grid-template-columns: 1fr; padding: 48px 24px; }
   .part > :not(.part-head) { grid-column: 1; }
 }

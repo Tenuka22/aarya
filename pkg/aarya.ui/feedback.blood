@@ -22,18 +22,24 @@ pub fn toast<Msg: std.Storable>(mut v: web.View<Msg>, text: str, seq: u32) {
     }
 }
 
-/// A subject in the topic browser. `tint` picks one of the mural grounds.
+/// The colour behind a topic's icon.
 @derive(Copy, Eq, Show)
 pub enum Tint { Red, Yellow, Blue }
 
-pub fn topic_tile<Msg: std.Storable>(mut v: web.View<Msg>, title: str, detail: str, tint: Tint, petals: u32, move msg: Msg) {
+/// A subject in the topic browser. `open` is false until it has lessons.
+pub fn topic_tile<Msg: std.Storable>(mut v: web.View<Msg>, title: str, detail: str, glyph: Icon, tint: Tint, percent: u32, open: bool, move msg: Msg) {
     let _ = v.open("button")
     v.type_attr("button")
-    v.class(match tint { .Red => "topic topic-red", .Yellow => "topic topic-yellow", .Blue => "topic topic-blue" })
+    v.class("topic")
+    v.disabled(!open)
     v.on_click(move msg)
-    lotus(mut v, petals)
+    let _ = v.open("span")
+    v.class(match tint { .Red => "topic-icon is-red", .Yellow => "topic-icon is-yellow", .Blue => "topic-icon is-blue" })
+    icon(mut v, glyph)
+    v.close()
     v.span { v => v.class("topic-title"); v.text(title) }
     v.span { v => v.class("topic-detail"); v.text(detail) }
+    if open { progress_bar(mut v, "$title progress", percent) }
     v.close()
 }
 

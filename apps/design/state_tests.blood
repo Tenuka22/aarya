@@ -5,10 +5,10 @@ priv fn send(mut s: State, msg: Msg) {
     let _ = on(mut s, msg, web.Event.empty(), mut cmds)
 }
 
-test "the lotus never opens more petals than it has" {
+test "the wheel never lights more spokes than it has" {
     let s = start("")
-    for _ in 0..20 { send(mut s, .OpenPetal) }
-    assert s.petals == aarya.ui.PETALS
+    for _ in 0..20 { send(mut s, .LightSpoke) }
+    assert s.spokes == aarya.ui.SPOKES
 }
 
 test "an answer cannot change after it is checked" {

@@ -1,49 +1,51 @@
 /// Everything that shows how far a learner has come.
 namespace aarya.ui
 
-pub const PETALS: u32 = 8u32
+pub const SPOKES: u32 = 8u32
 
-/// When each petal opens, clockwise from the top, so a part-open lotus stays balanced.
-priv const OPENS_AT: [u32; 8] = [0, 4, 2, 6, 1, 5, 3, 7]
-
-/// The mural lotus. One petal opens per finished lesson, up to `PETALS`.
-pub fn lotus<Msg: std.Storable>(mut v: web.View<Msg>, open: u32) {
-    let shown = if open > PETALS { PETALS } else { open }
-    v.svg("0 0 200 200") { v =>
-        v.class(if shown == PETALS { "lotus is-full" } else { "lotus" })
-        v.role("img")
-        v.aria_label("$shown of $PETALS petals open")
-        for i in 0..PETALS {
-            petal(mut v, "lotus-leaf", i * 90u32 + 45u32, OPENS_AT[i.to_u64()] < shown)
-        }
-        for i in 0..PETALS {
-            petal(mut v, "lotus-petal", i * 90u32, OPENS_AT[i.to_u64()] < shown)
-        }
-        v.svg_circle { v =>
-            v.class("lotus-heart")
-            v.attr("cx", "100"); v.attr("cy", "100"); v.attr("r", "17")
-        }
-        v.svg_circle { v =>
-            v.class("lotus-seeds")
-            v.attr("cx", "100"); v.attr("cy", "100"); v.attr("r", "9")
-        }
-    }
+/// The Dhamma wheel. One spoke lights per finished lesson, up to `SPOKES`, then the wheel turns.
+pub fn wheel<Msg: std.Storable>(mut v: web.View<Msg>, lit: u32) {
+    let shown = if lit > SPOKES { SPOKES } else { lit }
+    let _ = v.open_svg("svg")
+    v.attr("viewBox", "0 0 240 240")
+    v.class(if shown == SPOKES { "wheel is-full" } else { "wheel" })
+    v.role("img")
+    v.aria_label("$shown of $SPOKES spokes lit")
+    // Tapered spokes sit under the rim. Each lit stretch of rim is centred on its spoke.
+    for i in 0..SPOKES { spoke_part(mut v, "path", i, i < shown) }
+    ring(mut v, "wheel-rim", 98u32)
+    let _ = v.open_svg("circle")
+    v.class("wheel-lit")
+    v.attr("cx", "120"); v.attr("cy", "120"); v.attr("r", "98")
+    v.attr("pathLength", "8")
+    v.attr("transform", "rotate(-112.5 120 120)")
+    v.style_attr("stroke-dashoffset:${SPOKES - shown}")
+    v.close()
+    for i in 0..SPOKES { spoke_part(mut v, "circle", i, i < shown) }
+    ring(mut v, "wheel-hub", 24u32)
+    ring(mut v, "wheel-eye", 9u32)
+    v.close()
 }
 
-/// `half_deg` is in half degrees, so the leaves can sit 22.5 degrees off the petals.
-priv fn petal<Msg: std.Storable>(mut v: web.View<Msg>, class: str, half_deg: u32, open: bool) {
-    let whole = half_deg / 2u32
-    let frac = if half_deg % 2u32 == 1u32 { ".5" } else { "" }
+/// The blade (`path`) or the rim stud (`circle`) of spoke `i`.
+priv fn spoke_part<Msg: std.Storable>(mut v: web.View<Msg>, tag: str, i: u32, lit: bool) {
     let _ = v.open_svg("g")
-    v.attr("transform", "translate(100 100) rotate($whole$frac)")
-    let _ = v.open_svg("g")
-    v.class(if open { "$class is-open" } else { class })
-    v.svg_path("M0 0C-32-24-29-68 0-94 29-68 32-24 0 0Z")
-    let _ = v.open_svg("path")
-    v.class("vein")
-    v.attr("d", "M0-22V-66M-7-26C-12-40-11-54-7-64M7-26C12-40 11-54 7-64")
+    v.class(if lit { "spoke is-lit" } else { "spoke" })
+    v.attr("transform", "rotate(${i * 45u32} 120 120)")
+    let _ = v.open_svg(tag)
+    if tag == "path" {
+        v.attr("d", "M115 104 111 62C111 50 116 42 120 34 124 42 129 50 129 62L125 104Z")
+    } else {
+        v.attr("cx", "120"); v.attr("cy", "22"); v.attr("r", "5.5")
+    }
     v.close()
     v.close()
+}
+
+priv fn ring<Msg: std.Storable>(mut v: web.View<Msg>, class: str, r: u32) {
+    let _ = v.open_svg("circle")
+    v.class(class)
+    v.attr("cx", "120"); v.attr("cy", "120"); v.attr("r", "$r")
     v.close()
 }
 
@@ -104,6 +106,7 @@ pub fn path_step<Msg: std.Storable>(mut v: web.View<Msg>, title: str, state: Ste
     v.on_click(move msg)
     icon(mut v, match state { .Done => Icon.Check, .Current => Icon.Book, .Locked => Icon.Lock })
     v.close()
+    if state is .Current { v.span { v => v.class("step-start"); v.aria_hidden(); v.text("Start") } }
     v.span { v => v.class("step-title"); v.aria_hidden(); v.text(title) }
     v.close()
 }

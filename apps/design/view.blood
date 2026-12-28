@@ -15,23 +15,23 @@ priv fn hero(s: State, mut v: web.View<Msg>) {
             v.class("hero-copy")
             v.p { v => v.class("hero-name"); v.attr("lang", "si"); v.text("ආර්ය") }
             v.h1 { v => v.text("The Aarya design system") }
-            v.p { v => v.text("Finish a lesson and a petal opens. Eight petals make a full lotus, one for each part of the Noble Eightfold Path.") }
+            v.p { v => v.text("Finish a lesson and a spoke lights up. Eight spokes turn the wheel, one for each part of the Noble Eightfold Path.") }
             v.div { v =>
                 v.class("row")
-                if s.petals < aarya.ui.PETALS {
-                    aarya.ui.button(mut v, "Open a petal", .Reward, true, .OpenPetal)
+                if s.spokes < aarya.ui.SPOKES {
+                    aarya.ui.button(mut v, "Light a spoke", .Reward, true, .LightSpoke)
                 } else {
-                    aarya.ui.button(mut v, "Close the lotus", .Reward, true, .ResetPetals)
+                    aarya.ui.button(mut v, "Start the wheel again", .Reward, true, .ResetWheel)
                 }
             }
         }
-        aarya.ui.lotus(mut v, s.petals)
+        aarya.ui.wheel(mut v, s.spokes)
     }
 }
 
 priv fn colours(mut v: web.View<Msg>) {
-    let names = ["Mural red", "Gamboge", "Leaf", "Nil blue", "Lotus", "Ink"]
-    let uses = ["Main actions", "Rewards and points", "Correct answers", "Links and focus", "Petals and tints", "Text"]
+    let names = ["Mural red", "Gamboge", "Leaf", "Nil blue", "Lotus pink", "Ink"]
+    let uses = ["Main actions", "Rewards and points", "Correct answers", "Links and focus", "Highlights", "Text"]
     let classes = ["red", "yellow", "green", "blue", "pink", "ink"]
     v.section { v =>
         v.class("part")
@@ -138,9 +138,9 @@ priv fn journey(s: State, mut v: web.View<Msg>) {
                 v.div { v =>
                     v.key("topics")
                     v.class("topics")
-                    aarya.ui.topic_tile(mut v, "Buddha", "2 lessons", .Red, 5, .Press)
-                    aarya.ui.topic_tile(mut v, "Dhamma", "Coming soon", .Yellow, 2, .Press)
-                    aarya.ui.topic_tile(mut v, "Sangha", "Coming soon", .Blue, 0, .Press)
+                    aarya.ui.topic_tile(mut v, "Buddha", "1 of 2 lessons finished", .Tree, .Red, 50, true, .Press)
+                    aarya.ui.topic_tile(mut v, "Dhamma", "Coming soon", .Scroll, .Yellow, 0, false, .Press)
+                    aarya.ui.topic_tile(mut v, "Sangha", "Coming soon", .People, .Blue, 0, false, .Press)
                 }
             }
         }

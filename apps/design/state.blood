@@ -6,8 +6,8 @@ priv const RIGHT_ANSWER: u32 = 0u32
 
 @derive(Copy, Eq, Show)
 pub enum Msg {
-    OpenPetal
-    ResetPetals
+    LightSpoke
+    ResetWheel
     Press
     Pick(u32)
     Check
@@ -23,7 +23,7 @@ pub enum Msg {
 }
 
 pub struct State {
-    pub petals: u32
+    pub spokes: u32
     pub picked: Option<u32>
     pub checked: bool
     pub steps_done: u32
@@ -40,7 +40,7 @@ pub struct State {
 
 pub fn start(_init: str) -> State {
     State {
-        petals: 3, picked: .None, checked: false, steps_done: 2, points: 120, points_seq: 0, days: 4,
+        spokes: 3, picked: .None, checked: false, steps_done: 2, points: 120, points_seq: 0, days: 4,
         sound: true, path_view: true, name: "", name_error: "", toast: "", toast_seq: 0,
     }
 }
@@ -55,8 +55,8 @@ priv fn say(mut s: State, text: str, mut cmds: web.Cmds<Msg>) {
 
 pub fn on(mut s: State, move msg: Msg, ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
     match msg {
-        .OpenPetal => { if s.petals < aarya.ui.PETALS { s.petals += 1 } }
-        .ResetPetals => { s.petals = 0 }
+        .LightSpoke => { if s.spokes < aarya.ui.SPOKES { s.spokes += 1 } }
+        .ResetWheel => { s.spokes = 0 }
         .Press => {}
         .Pick(i) => { if !s.checked { s.picked = .Some(i) } }
         .Check => { if s.picked is .Some(_) { s.checked = true } }
