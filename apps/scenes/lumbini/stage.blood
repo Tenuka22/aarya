@@ -1,0 +1,12 @@
+/// Lumbini: soft hills, the newborn and the nelum along his path.
+namespace aarya.scenes.lumbini
+
+pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, path: Path, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Meadow, time)
+    aarya.figure.group(mut v, "back") { v => for i in 1..STEPS + 1 { nelum_back(mut v, path.nelum(i), opened(i, time)) } }
+    aarya.figure.at(mut v, aarya.figure.pt(path.body(shot.bones, time), -raised(time)), 0.0, 1.0, 1.0)
+    aarya.figure.halo(mut v, aarya.figure.flat(shot.bones.head), 70.0)
+    aarya.characters.infant.draw(mut v, shot)
+    v.close()
+    aarya.figure.group(mut v, "front") { v => for i in 1..STEPS + 1 { nelum_front(mut v, path.nelum(i), opened(i, time)) } }
+}

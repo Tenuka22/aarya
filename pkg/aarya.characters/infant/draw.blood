@@ -1,0 +1,79 @@
+/// The infant Siddhartha's body, cloth and head, in the order they are drawn.
+namespace aarya.characters.infant
+
+/// Draws him inside an SVG whose origin is the ground under his feet.
+pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let b = shot.bones
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 31.0)
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    let near = aarya.figure.near_leg(b)
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
+    aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, aarya.figure.far_side(l, shot.bones.waist), ARM, part)
+}
+
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, SKIN, far, .None)
+    aarya.figure.tube(mut v, l, 0.0, 2.0, 17.0, SKIN, far)
+}
+
+priv const TOP: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 31.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -12.0 }]
+priv const WAIST: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 0.0 }, .{ round: -90.0, up: -2.0 }, .{ round: 0.0, up: -6.0 }, .{ round: 90.0, up: -2.0 }]
+priv const HEM: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -34.0 }, .{ round: -70.0, up: -34.0 }, .{ round: 20.0, up: -29.0 }, .{ round: 90.0, up: -36.0 }]
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 9.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.4)), 9.0)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, SKIN.fill, t.cut(t.all(false), LOW, TOP, 0.0))
+    let s = t.all(true)
+    aarya.figure.paint(mut v, CLOTH.fill, t.cut(s, HEM, WAIST, 1.4))
+    aarya.figure.folds(mut v, t, CLOTH.shade, 1.3, [
+        [(10.0, -9.0), (0.0, -15.0), (-14.0, -20.0), (-30.0, -25.0)], [(16.0, -10.0), (26.0, -16.0), (36.0, -21.0), (44.0, -26.0)],
+        [(170.0, -6.0), (174.0, -13.0), (178.0, -20.0), (182.0, -27.0)],
+    ], 1.6, true)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 2.0), 2.0, 1.6, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, WAIST, 0.0), 2.8, 2.0, true, GOLD.fill)
+}
+
+/// Fine new hair, high on the brow.
+priv const HAIRLINE: [aarya.figure.Stop; 8] = [
+    .{ round: -180.0, up: -34.0 }, .{ round: -125.0, up: -26.0 }, .{ round: -92.0, up: 10.0 }, .{ round: -50.0, up: 42.0 },
+    .{ round: 0.0, up: 51.0 }, .{ round: 50.0, up: 42.0 }, .{ round: 92.0, up: 10.0 }, .{ round: 125.0, up: -26.0 },
+]
+
+/// Small curls over the crown, as (round, up, size).
+priv const CURLS: [(f32, f32, f32); 9] = [
+    (0.0, 57.0, 13.0), (-28.0, 53.0, 14.0), (28.0, 53.0, 13.0), (-60.0, 42.0, 13.0), (60.0, 42.0, 13.0), (0.0, 84.0, 24.0), (180.0, 62.0, 20.0), (-120.0, 52.0, 18.0), (120.0, 52.0, 18.0),
+]
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    aarya.figure.ears(mut v, h, SKIN, true, 0.0) { _ => {} }
+    aarya.figure.group(mut v, "crown") { v => aarya.figure.paint(mut v, HAIR.fill, h.locks(CURLS, 74.0, false)) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "mark") { v =>
+        // The small mark between the brows.
+        let s = h.spot(0.0, 14.0, aarya.figure.SKULL)
+        let d = ""
+        aarya.figure.oval(mut d, s.at, 4.2 * std.f32.max(s.narrow, 0.0), 4.4)
+        aarya.figure.paint(mut v, GOLD.fill, d)
+    }
+    aarya.figure.group(mut v, "cap") { v =>
+        aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, 80.0))
+        aarya.figure.paint(mut v, HAIR.fill, h.locks(CURLS, 74.0, true))
+    }
+    aarya.figure.ears(mut v, h, SKIN, false, 0.0) { _ => {} }
+    v.close()
+}

@@ -1,42 +1,17 @@
-/// Hands.
+/// Hands: a mitten and a thumb, with an index finger when it points.
 namespace aarya.figure
 
-/// A hand with four fingers and a thumb. The thumb's side is the hand's forward axis. Relaxed
-/// fingers curl a little more toward the small one, so the hand keeps its shape seen edge on.
-priv fn hand<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, size: f32, tint: Tint, far: f32) {
+priv fn hand<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, size: f32, fill: u32) {
     let base = aarya.rig.ARM_R + side * 10
     let curl = pose.v[base + aarya.rig.CURL]
-    let spread = pose.v[base + aarya.rig.SPREAD]
-    let along = l.tip.d.times(size)
-    let across = l.tip.f.times(size)
-    let inward = l.tip.l.times(if side == 0 { size } else { -size })
+    let finger = aarya.rig.clamp01(pose.v[base + aarya.rig.POINT])
+    let along = l.tip.d
+    let across = l.tip.f
+    let palm = l.end.plus(along.times(size * 0.45))
     let d = ""
-    let parting = ""
-    let lengths: [f32; 4] = [17.5, 20.0, 18.5, 14.5]
-    for i in 0..4u64 {
-        let k = 1.5 - i.to_f32()
-        let knuckle = l.end.plus(along.times(15.0 - k.abs() * 0.8)).plus(across.times(k * 4.3))
-        capsule(mut d, flat(l.end.plus(across.times(k * 2.2))), 5.0 * size, flat(knuckle), 4.1 * size)
-        let bend = 5.0 + curl * (58.0 + i.to_f32() * 9.0)
-        let out = across.times(k * (spread * 0.34 - curl * 0.05))
-        let first = along.times(aarya.rig.cos_deg(bend)).plus(inward.times(aarya.rig.sin_deg(bend))).plus(out)
-        let second = along.times(aarya.rig.cos_deg(bend * 2.1)).plus(inward.times(aarya.rig.sin_deg(bend * 2.1))).plus(out)
-        let middle = knuckle.plus(first.times(lengths[i] * 0.5))
-        let tip = middle.plus(second.times(lengths[i] * 0.46))
-        capsule(mut d, flat(knuckle), 3.7 * size, flat(middle), 3.2 * size)
-        capsule(mut d, flat(middle), 3.2 * size, flat(tip), 2.3 * size)
-        if i < 3 {
-            let gap = across.times(-2.1 - spread * 0.6)
-            place(mut parting, "M", flat(knuckle.plus(along.times(1.5)).plus(gap)))
-            place(mut parting, "L", flat(middle.plus(gap)))
-            place(mut parting, "L", flat(middle.plus(second.times(lengths[i] * 0.24)).plus(gap)))
-        }
-    }
-    let root = l.end.plus(along.times(4.0)).plus(across.times(3.6))
-    let thumb = root.plus(across.times(4.4 + spread * 4.5)).plus(along.times(7.5 - spread * 2.0)).plus(inward.times(2.0))
-    let nail = thumb.plus(across.times(1.0 + spread * 3.6)).plus(along.times(8.6 - spread * 2.4)).plus(inward.times(2.0 + curl * 3.0))
-    capsule(mut d, flat(root), 4.6 * size, flat(thumb), 3.7 * size)
-    capsule(mut d, flat(thumb), 3.7 * size, flat(nail), 2.6 * size)
-    outlined(mut v, tint, far, d)
-    stroke(mut v, tint.line, 1.0, parting)
+    capsule(mut d, flat(palm), size, flat(palm.plus(along.times(size * 0.75 * (1.0 - std.f32.max(curl, finger * 0.7))))), size * 0.86)
+    let root = palm.plus(across.times(size * 0.5))
+    capsule(mut d, flat(root), size * 0.5, flat(root.plus(across.times(size * 0.62)).plus(along.times(size * 0.42))), size * 0.4)
+    if finger > 0.05 { capsule(mut d, flat(palm), size * 0.5, flat(palm.plus(along.times(size * (0.9 + 1.25 * finger)))), size * 0.4) }
+    paint(mut v, fill, d)
 }

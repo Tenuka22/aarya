@@ -1,38 +1,22 @@
-/// Feet.
+/// Feet: one soft shape, with a sandal if there is one.
 namespace aarya.figure
 
-/// A bare foot, five toes and all. `shoe` is the colour of a sandal's sole, if there is one.
-pub fn foot<Msg: std.Storable>(mut v: web.View<Msg>, body: aarya.rig.Body, l: aarya.rig.Limb, side: u64, skin: Tint, far: f32, shoe: Option<Tint>) {
+pub fn foot<Msg: std.Storable>(mut v: web.View<Msg>, body: aarya.rig.Body, l: aarya.rig.Limb, skin: Tint, far: f32, sandal: Option<Tint>) {
     let heel = body.heel(l)
     let ball = body.ball(l)
-    let inner = l.tip.l.times(if side == 0 { 1.0 } else { -1.0 })
-    let ahead = l.tip.d
-    if shoe is .Some(tint) {
-        let under = ""
-        let down = l.tip.f.times(-3.4)
-        for k in [-4.6f32, 4.6] {
-            capsule(mut under, flat(heel.plus(down).plus(inner.times(k * 0.45))), body.sole, flat(ball.plus(down).plus(inner.times(k)).plus(ahead.times(6.5))), body.toe)
-        }
-        outlined(mut v, tint, far, under)
+    if sandal is .Some(gold) {
+        let sole = ""
+        let down = l.tip.f.times(-3.0)
+        capsule(mut sole, flat(heel.plus(down)), body.sole + 0.6, flat(ball.plus(down)), body.toe + 1.2)
+        paint(mut v, gold.shade, sole)
     }
     let d = ""
-    let parting = ""
-    capsule(mut d, flat(l.end.toward(l.joint, 0.14)), 8.6, flat(heel.plus(ahead.times(2.0))), body.sole)
-    capsule(mut d, flat(l.end), 8.4, flat(ball.plus(l.tip.f.times(0.5))), body.toe)
-    for k in [-4.4f32, 4.4] { capsule(mut d, flat(heel), body.sole, flat(ball.plus(inner.times(k))), body.toe - 0.4) }
-    // The big toe is on the inner side.
-    for i in 0..5u64 {
-        let across = 6.4 - i.to_f32() * 3.1
-        let r: f32 = if i == 0 { 3.5 } else { 2.7 - i.to_f32() * 0.15 }
-        let from = ball.plus(inner.times(across)).plus(l.tip.f.times(r - body.toe))
-        let reach = ahead.times(9.5 - i.to_f32() * i.to_f32() * 0.32)
-        capsule(mut d, flat(from), r + 0.6, flat(from.plus(reach)), r)
-        if i > 0 {
-            let gap = inner.times(r + 0.1)
-            place(mut parting, "M", flat(from.plus(reach.times(0.35)).plus(gap).plus(l.tip.f.times(r * 0.8))))
-            place(mut parting, "L", flat(from.plus(reach.times(1.0)).plus(gap)))
-        }
+    capsule(mut d, flat(heel), body.sole, flat(ball), body.toe)
+    capsule(mut d, flat(l.end), body.sole, flat(heel), body.sole)
+    paint(mut v, skin.at(far), d)
+    if sandal is .Some(gold) {
+        let strap = ""
+        hoop(mut strap, heel.toward(ball, 0.72), l.tip.d, body.toe + 0.6)
+        stroke(mut v, gold.fill, 4.4, strap)
     }
-    outlined(mut v, skin, far, d)
-    stroke(mut v, skin.line, 1.0, parting)
 }

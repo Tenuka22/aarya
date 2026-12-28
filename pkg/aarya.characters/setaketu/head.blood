@@ -1,0 +1,83 @@
+/// Setaketu's head: long dark hair under a tall gold crown.
+namespace aarya.characters.setaketu
+
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -60.0 }, .{ round: -130.0, up: -52.0 }, .{ round: -102.0, up: -16.0 }, .{ round: -76.0, up: 4.0 }, .{ round: -42.0, up: 35.0 },
+    .{ round: 0.0, up: 45.0 }, .{ round: 42.0, up: 35.0 }, .{ round: 76.0, up: 4.0 }, .{ round: 102.0, up: -16.0 }, .{ round: 130.0, up: -52.0 },
+]
+
+/// Hair to the shoulders, as (round, up, size).
+priv const LOCKS: [(f32, f32, f32); 7] = [
+    (-108.0, -34.0, 18.0), (-126.0, -62.0, 22.0), (-155.0, -66.0, 24.0), (180.0, -68.0, 26.0), (155.0, -66.0, 24.0), (126.0, -62.0, 22.0), (108.0, -34.0, 18.0),
+]
+
+priv const BAND_LOW: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 24.0 }, .{ round: -90.0, up: 28.0 }, .{ round: 0.0, up: 42.0 }, .{ round: 90.0, up: 28.0 }]
+priv const BAND_HIGH: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 40.0 }, .{ round: -90.0, up: 42.0 }, .{ round: 0.0, up: 58.0 }, .{ round: 90.0, up: 42.0 }]
+
+/// The hair behind the neck, drawn before the trunk.
+priv fn hair<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    aarya.figure.at(mut v, aarya.figure.pt(shot.drop.x * 0.8, shot.hair * 0.8), 0.0, 1.0, 1.0)
+    aarya.figure.paint(mut v, HAIR.fill, h.locks(LOCKS, 80.0, false))
+    v.close()
+    v.close()
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let swing = shot.drop.x * -1.6
+    aarya.figure.ears(mut v, h, SKIN, true, swing) { v => earring(mut v) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "mark") { v =>
+        let s = h.spot(0.0, 17.0, aarya.figure.SKULL)
+        let d = ""
+        aarya.figure.oval(mut d, s.at, 4.4 * std.f32.max(s.narrow, 0.0), 4.6)
+        aarya.figure.paint(mut v, GOLD.fill, d)
+    }
+    aarya.figure.group(mut v, "cap") { v =>
+        aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, 82.0))
+        aarya.figure.paint(mut v, HAIR.fill, h.locks(LOCKS, 80.0, true))
+    }
+    aarya.figure.group(mut v, "crown") { v => crown(mut v, h) }
+    aarya.figure.ears(mut v, h, SKIN, false, swing) { v => earring(mut v) }
+    v.close()
+}
+
+/// A tall crown in tiers over a jewelled band. The tiers are round, so they look the same from every side.
+priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, 9.0), 0.0, 1.06, 1.0)
+    aarya.figure.paint(mut v, GOLD.shade, "M-62-62C-58-92-34-94-28-102-20-104-14-114-10-120L0-138 10-120C14-114 20-104 28-102 34-94 58-92 62-62Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-62-66C-56-90-34-90-28-96-10-90 10-90 28-96 34-90 56-90 62-66 40-74-40-74-62-66ZM-24-103C-16-106-12-114-9-119L0-136 9-119C12-114 16-106 24-103 10-98-10-98-24-103Z")
+    v.close()
+    let band = h.band(-180.0, 180.0, BAND_LOW, BAND_HIGH, 84.0)
+    aarya.figure.paint(mut v, GOLD.fill, band)
+    // Leaf points along the band, the tallest at the brow.
+    let leaves = ""
+    for i in 0..15u32 {
+        let round = i.to_f32() * 24.0 - 168.0
+        let s = h.spot(round, aarya.figure.height(BAND_HIGH, round) + 2.0, 85.0)
+        let k = std.f32.smoothstep(0.0, 0.25, s.depth)
+        if k < 0.05 { continue }
+        let w = 9.0 * k * std.f32.max(s.narrow, 0.35)
+        let tall = (if round.abs() < 13.0 { 26.0 } else { 16.0 }) * k
+        aarya.figure.place(mut leaves, "M", aarya.figure.pt(s.at.x - w, s.at.y + 3.0))
+        aarya.figure.place(mut leaves, "Q", aarya.figure.pt(s.at.x - w, s.at.y - tall * 0.5))
+        aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x, s.at.y - tall))
+        aarya.figure.place(mut leaves, "Q", aarya.figure.pt(s.at.x + w, s.at.y - tall * 0.5))
+        aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x + w, s.at.y + 3.0))
+        leaves.push("Z")
+    }
+    aarya.figure.paint(mut v, 0xffd976, leaves)
+    for round in [-60.0f32, 0.0, 60.0] {
+        let s = h.spot(round, (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5, 86.0)
+        let size: f32 = if round == 0.0 { 13.0 } else { 8.0 }
+        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, size * s.narrow, size * 1.1, GOLD) }
+    }
+}
+
+priv fn earring<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, GOLD.fill, "M0-2C-9 6-9 20 0 28 9 20 9 6 0-2Z")
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, 14.0), 5.0, 6.0, GOLD)
+}

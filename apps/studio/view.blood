@@ -8,7 +8,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         v.div { v =>
             v.class("stage")
             let _ = v.open_svg("svg")
-            v.attr("viewBox", "-220 -566 440 590")
+            v.attr("viewBox", "-145 -370 290 389")
             v.attr("stroke-linecap", "round")
             v.attr("stroke-linejoin", "round")
             v.role("img")
@@ -19,11 +19,11 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             v.close()
             if s.rig {
                 let _ = v.open_svg("g")
-                aarya.figure.structure(mut v, s.actor.shot, s.who.unit())
+                aarya.figure.bouncy(mut v, s.actor.shot) { v => aarya.figure.structure(mut v, s.actor.shot, s.who.unit()) }
                 v.close()
             }
             v.close()
-            if s.reference { v.img(s.who.reference(), "The painting ${s.who.name()} is drawn from") { v => v.class("reference") } }
+            if s.reference && s.who.reference() is .Some(src) { v.img(src, "The painting ${s.who.name()} is drawn from") { v => v.class("reference") } }
         }
     }
 }
@@ -50,7 +50,7 @@ priv fn controls(s: State, mut v: web.View<Msg>) {
         v.fieldset { v =>
             v.legend { v => v.text("Structure") }
             pick(mut v, "Bones", s.rig, .Rig)
-            pick(mut v, "Reference", s.reference, .Reference)
+            if s.who.reference() is .Some(_) { pick(mut v, "Reference", s.reference, .Reference) }
         }
     }
 }

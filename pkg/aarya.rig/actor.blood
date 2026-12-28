@@ -2,7 +2,7 @@
 namespace aarya.rig
 
 @derive(Copy, Eq, Show)
-pub enum Expression { Calm, Closed, Smile }
+pub enum Expression { Calm, Smile, Joy, Sad, Surprised, Closed }
 
 /// A character ready to draw.
 @derive(Copy)
@@ -28,7 +28,7 @@ pub struct Actor {
     priv heading: f32
     priv head_yaw: Spring
     priv body_yaw: Spring
-    priv face: [Spring; 3]
+    priv face: [Spring; 5]
     priv lips: [Spring; 4]
     priv idle: Spring
     priv anchors: [Spring; 5]
@@ -40,13 +40,19 @@ pub fn Actor.new(body: Body, moves: Moves, act: u32, facing: f32, line: str) -> 
     let pose = moves.acts[act.to_u64()].hold.sample(0.0)
     let bones = body.solve(pose, facing)
     let a = Actor {
-        machine, speech: Speech.of(line), expression: .Calm, facing, body, clock: 0.0, heading: facing,
+        machine, speech: Speech.of(line), expression: moves.acts[act.to_u64()].mood, facing, body, clock: 0.0, heading: facing,
         head_yaw: Spring { x: facing }, body_yaw: Spring { x: facing },
-        face: [Spring {}; 3], lips: [Spring {}; 4], idle: Spring { x: 1.0 }, anchors: [Spring {}; 5],
+        face: [Spring {}; 5], lips: [Spring {}; 4], idle: Spring { x: 1.0 }, anchors: [Spring {}; 5],
         shot: Shot { bones, pose, mouth: Mouth {}, hem: v3(0.0, 0.0, 0.0), drop: v3(0.0, 0.0, 0.0), hair: 0.0 },
     }
-    a.rest_loose_parts()
+    a.jump(moves, act)
     a
+}
+
+/// Starts a state and puts on its face.
+pub fn Actor.play(mut a: Actor, moves: Moves, act: u32) {
+    a.machine.go(moves, act)
+    a.expression = moves.acts[act.to_u64()].mood
 }
 
 /// Shows a state's settled pose without any motion.
@@ -56,14 +62,11 @@ pub fn Actor.jump(mut a: Actor, moves: Moves, act: u32) {
     a.head_yaw = Spring { x: a.facing }
     a.body_yaw = Spring { x: a.facing }
     let pose = moves.acts[act.to_u64()].hold.sample(0.0)
-    let shut = if moves.acts[act.to_u64()].eyes_shut { 1.0 } else { 0.0 }
-    let (lids, brows, smile) = a.expression.face(shut)
-    a.face = [Spring { x: lids }, Spring { x: brows }, Spring { x: smile }]
-    pose.set(LIDS, lids)
-    pose.set(BROWS, brows)
-    pose.set(SMILE, smile)
+    let face = a.expression.face()
+    for i in 0..5u64 { a.face[i] = Spring { x: face[i] } }
+    for (i, channel) in [(0u64, LIDS), (1, BROWS), (2, SMILE), (3, SAD)] { pose.add(channel, face[i]) }
     a.shot.pose = pose
-    a.shot.mouth = Mouth {}
+    a.shot.mouth = Mouth { open: face[4] }
     a.shot.bones = a.body.solve(pose, a.facing)
     a.rest_loose_parts()
 }
@@ -77,12 +80,16 @@ priv fn Actor.rest_loose_parts(mut a: Actor) {
     a.shot.hair = 0.0
 }
 
-/// Lids, brows and smile.
-priv fn Expression.face(e: Expression, shut: f32) -> (f32, f32, f32) {
+/// Lids, brows, smile, sadness and how far the mouth opens.
+priv fn Expression.face(e: Expression) -> [f32; 5] {
     match e {
-        .Calm => (shut, 0.0, 0.6)
-        .Closed => (1.0, 0.1, 0.6)
-        .Smile => (std.f32.max(shut, 0.08), 0.6, 1.15)
+        .Calm => [0.0, 0.0, 0.55, 0.0, 0.0]
+        .Smile => [0.0, 0.5, 1.1, 0.0, 0.0]
+        // Shut eyes over a smile this wide curve upward.
+        .Joy => [1.0, 0.8, 1.6, 0.0, 0.55]
+        .Sad => [0.18, 0.0, -0.8, 1.0, 0.0]
+        .Surprised => [-0.35, 1.5, 0.0, 0.2, 0.6]
+        .Closed => [1.0, 0.1, 0.6, 0.0, 0.0]
     }
 }
 
@@ -94,7 +101,8 @@ pub fn Actor.step(mut a: Actor, moves: Moves, dt: f32) {
     a.turn(mut p, dt)
     breathe(mut p, a.clock, a.idle.x)
     let mouth = a.talk(mut p, dt)
-    a.feel(mut p, if act.eyes_shut { 1.0 } else { 0.0 }, dt)
+    a.feel(mut p, dt)
+    mouth.open = std.f32.max(mouth.open, clamp01(a.face[4].x))
     let bones = a.body.solve(p, a.body_yaw.x)
     a.shot = Shot { bones, pose: p, mouth, hem: a.shot.hem, drop: a.shot.drop, hair: a.shot.hair }
     a.trail(dt)
@@ -167,16 +175,18 @@ priv fn Actor.talk(mut a: Actor, mut p: Pose, dt: f32) -> Mouth {
 }
 
 /// The chosen expression, then blinks over it. A quick turn also draws a blink.
-priv fn Actor.feel(mut a: Actor, mut p: Pose, shut: f32, dt: f32) {
-    let (lids, brows, smile) = a.expression.face(shut)
-    a.face[0].follow(lids, 11.0, 1.0, dt)
-    a.face[1].follow(brows, 12.0, 0.7, dt)
-    a.face[2].follow(smile, 10.0, 0.8, dt)
+priv fn Actor.feel(mut a: Actor, mut p: Pose, dt: f32) {
+    let face = a.expression.face()
+    let pull: [f32; 5] = [16.0, 14.0, 13.0, 12.0, 14.0]
+    for i in 0..5u64 { a.face[i].follow(face[i], pull[i], 0.8, dt) }
     let turning = clamp01((a.head_yaw.v.abs() - 150.0) / 60.0)
-    p.add(LIDS, a.face[0].x)
-    p.set(LIDS, clamp01(std.f32.max(p.v[LIDS], std.f32.max(blink(a.clock), turning))))
+    let lids = p.v[LIDS] + a.face[0].x
+    let shut = std.f32.max(blink(a.clock), turning)
+    // Below 0 the eyes are wide open, and a blink still shuts them.
+    p.set(LIDS, std.f32.clamp(if shut > 0.0 { std.f32.max(lids, shut) } else { lids }, -0.4, 1.0))
     p.add(BROWS, a.face[1].x)
     p.add(SMILE, a.face[2].x)
+    p.add(SAD, a.face[3].x)
 }
 
 /// Cloth, earrings and hair chase the body on springs, so they lag, overshoot and settle.

@@ -1,0 +1,37 @@
+/// A cloth that hangs from the shoulders behind the body.
+namespace aarya.figure
+
+/// How a mantle hangs: its heights at the shoulders and the hem, and how far it swings out.
+@derive(Copy)
+pub struct Mantle { pub high: f32, pub low: f32, pub out: f32 }
+
+/// Draws the mantle with a border along its hem. It lags behind as the body moves.
+pub fn mantle<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, m: Mantle, cloth: u32, border: u32) {
+    // Cloth that turns away from the viewer folds over itself on screen, so each side of that turn is a
+    // shape of its own.
+    let (from, to) = t.view_of(true)
+    let turn: f32 = 92.0
+    for edge in [from, to, from + 360.0, to + 360.0] { if edge > 94.0 && edge < 266.0 { turn = edge } }
+    for (high, ink) in [(0.0f32, cloth), (0.92, border)] {
+        paint(mut v, ink, mantle_between(t, m, turn, 268.0, high))
+        paint(mut v, ink, if turn > 92.0 { mantle_between(t, m, 92.0, turn, high) } else { "" })
+    }
+}
+
+/// The mantle between two angles, from `high`, counted down from the shoulders, to its hem.
+priv fn mantle_between(t: Trunk, m: Mantle, from: f32, to: f32, high: f32) -> str {
+    let d = ""
+    trace(mut d, [mantle_at(t, m, std.f32.lerp(from, to, i.to_f32() / 8.0), 1.0) for i in 0..9u32], true)
+    trace(mut d, [mantle_at(t, m, to, std.f32.lerp(1.0, high, i.to_f32() / 6.0)) for i in 1..6u32], false)
+    trace(mut d, [mantle_at(t, m, std.f32.lerp(to, from, i.to_f32() / 8.0), high) for i in 0..9u32], false)
+    trace(mut d, [mantle_at(t, m, from, std.f32.lerp(high, 1.0, i.to_f32() / 6.0)) for i in 1..6u32], false)
+    d.push("Z")
+    d
+}
+
+/// A point on the mantle, `down` from 0 at the shoulders to 1 at its hem.
+priv fn mantle_at(t: Trunk, m: Mantle, round: f32, down: f32) -> Pt {
+    let up = std.f32.lerp(m.high, m.low + aarya.rig.cos_deg(round * 4.0) * 3.0, down)
+    let p = t.point(round, up, 2.0 + m.out * std.f32.smoothstep(0.0, 0.6, down))
+    flat(p.plus(t.hem.times(down * 0.8)))
+}

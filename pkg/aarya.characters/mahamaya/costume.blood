@@ -1,0 +1,50 @@
+/// Her clothes: a silk bodice, a long cream skirt with gold borders and a silk shawl behind her.
+namespace aarya.characters.mahamaya
+
+priv const SHOULDERS: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 50.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -10.0 }]
+priv const BODICE_LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 14.0 }]
+priv const BODICE_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 36.0 }, .{ round: -90.0, up: 40.0 }, .{ round: 0.0, up: 33.0 }, .{ round: 90.0, up: 40.0 }]
+priv const SKIRT_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -3.0 }, .{ round: -90.0, up: -5.0 }, .{ round: 0.0, up: -10.0 }, .{ round: 90.0, up: -5.0 }]
+priv const HEM: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -128.0 }]
+
+/// The upper layer, swept up from her right foot to her left hip.
+priv const LAYER: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: -104.0 }, .{ round: -120.0, up: -110.0 }, .{ round: -60.0, up: -98.0 }, .{ round: 0.0, up: -70.0 }, .{ round: 60.0, up: -52.0 }, .{ round: 120.0, up: -78.0 },
+]
+
+priv const PLEATS: [[(f32, f32); 4]; 5] = [
+    [(-20.0, -18.0), (-30.0, -38.0), (-42.0, -58.0), (-56.0, -78.0)], [(6.0, -18.0), (0.0, -34.0), (-8.0, -46.0), (-18.0, -60.0)],
+    [(-70.0, -16.0), (-80.0, -40.0), (-90.0, -64.0), (-98.0, -88.0)], [(170.0, -14.0), (176.0, -40.0), (180.0, -66.0), (184.0, -92.0)],
+    [(24.0, -72.0), (26.0, -86.0), (28.0, -100.0), (30.0, -114.0)],
+]
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    // The neck runs up under the chin.
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 9.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 9.0)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, SKIN.fill, t.cut(s, LOW, SHOULDERS, 0.0))
+    aarya.figure.paint(mut v, SILK.fill, t.cut(s, BODICE_LOW, BODICE_TOP, 1.0))
+    aarya.figure.folds(mut v, t, SILK.shade, 1.4, [[(-60.0, 20.0), (-24.0, 21.0), (14.0, 26.0), (48.0, 36.0)], [(-50.0, 28.0), (-26.0, 28.0), (-6.0, 30.0), (14.0, 33.0)]], 1.4, false)
+    aarya.figure.trim(mut v, t, t.along(s, BODICE_LOW, 1.0), 1.8, 1.6, false, GOLD.fill)
+    let collar: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 47.0 }, .{ round: -90.0, up: 46.0 }, .{ round: 0.0, up: 41.0 }, .{ round: 90.0, up: 46.0 }]
+    aarya.figure.trim(mut v, t, t.along(s, collar, 0.0), 2.8, 1.6, false, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 0.0, 39.0, 4.4, 2.6, false, GOLD)
+}
+
+priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(true)
+    aarya.figure.paint(mut v, UNDER, t.cut(s, HEM, SKIRT_TOP, 0.0))
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 3.4), 3.4, 0.4, true, GOLD.fill)
+    aarya.figure.paint(mut v, CREAM.fill, t.cut(s, LAYER, SKIRT_TOP, 1.0))
+    aarya.figure.folds(mut v, t, CREAM.shade, 1.6, PLEATS, 1.2, true)
+    aarya.figure.trim(mut v, t, t.along(s, LAYER, 2.6), 2.8, 1.4, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.0), 5.0, 2.6, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.6), 3.8, 2.8, true, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 0.0, -10.0, 7.4, 3.6, true, GOLD)
+}
+
+/// The silk shawl behind her.
+priv const SHAWL: aarya.figure.Mantle = .{ high: 40.0, low: -84.0, out: 17.0 }

@@ -1,0 +1,93 @@
+/// Maha Maya's head: parted hair with a bun, a tiara, flowers and gold hoops.
+namespace aarya.characters.mahamaya
+
+/// Parted in the middle and swept behind the ears.
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -52.0 }, .{ round: -130.0, up: -44.0 }, .{ round: -102.0, up: -14.0 }, .{ round: -76.0, up: 0.0 }, .{ round: -40.0, up: 32.0 },
+    .{ round: 0.0, up: 48.0 }, .{ round: 40.0, up: 32.0 }, .{ round: 76.0, up: 0.0 }, .{ round: 102.0, up: -14.0 }, .{ round: 130.0, up: -44.0 },
+]
+
+priv const BAND_LOW: [aarya.figure.Stop; 3] = [.{ round: -90.0, up: 22.0 }, .{ round: 0.0, up: 45.0 }, .{ round: 90.0, up: 22.0 }]
+priv const BAND_HIGH: [aarya.figure.Stop; 3] = [.{ round: -90.0, up: 32.0 }, .{ round: 0.0, up: 56.0 }, .{ round: 90.0, up: 32.0 }]
+
+/// Flowers behind her right ear as (round, up, size).
+priv const BLOOMS: [(f32, f32, f32); 3] = [(-108.0, 26.0, 1.15), (-122.0, 2.0, 0.9), (-134.0, 34.0, 0.8)]
+
+priv const HAIR_OUT: f32 = 83.0
+
+/// The bun low on the back of her head.
+priv fn bun<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let s = h.spot(180.0, -26.0, 92.0)
+    let p = aarya.figure.pt(s.at.x + shot.drop.x * 0.6, s.at.y + shot.hair * 0.6)
+    let d = ""
+    aarya.figure.oval(mut d, p, 42.0, 40.0)
+    aarya.figure.paint(mut v, HAIR.fill, d)
+    let curl = ""
+    aarya.figure.place(mut curl, "M", aarya.figure.pt(p.x - 22.0, p.y + 6.0))
+    aarya.figure.place(mut curl, "Q", aarya.figure.pt(p.x, p.y + 30.0))
+    aarya.figure.place(mut curl, " ", aarya.figure.pt(p.x + 22.0, p.y + 6.0))
+    aarya.figure.stroke(mut v, HAIR.shade, 4.0, curl)
+    v.close()
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let swing = shot.drop.x * -1.6
+    aarya.figure.ears(mut v, h, SKIN, true, swing) { v => hoop(mut v) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "bindi") { v =>
+        let s = h.spot(0.0, 17.0, aarya.figure.SKULL)
+        let d = ""
+        aarya.figure.oval(mut d, s.at, 4.4 * std.f32.max(s.narrow, 0.0), 4.6)
+        aarya.figure.paint(mut v, 0xd8343f, d)
+    }
+    aarya.figure.group(mut v, "cap") { v => aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, HAIR_OUT)) }
+    aarya.figure.group(mut v, "tiara") { v => tiara(mut v, h) }
+    aarya.figure.ears(mut v, h, SKIN, false, swing) { v => hoop(mut v) }
+    aarya.figure.group(mut v, "flowers") { v =>
+        for (round, up, size) in BLOOMS {
+            let s = h.spot(round, up, 86.0)
+            // A flower stands off the head, so it still shows from just behind the edge.
+            let k = std.f32.smoothstep(-0.75, -0.35, s.depth) * size
+            if k > 0.02 { bloom(mut v, s.at, k) }
+        }
+    }
+    v.close()
+}
+
+priv fn hoop<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.oval(mut d, aarya.figure.pt(0.0, 13.0), 11.0, 12.0)
+    aarya.figure.stroke(mut v, GOLD.fill, 5.4, d)
+}
+
+/// A gold band that rises to a green stone, with small points along it.
+priv fn tiara<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    let points = ""
+    for i in 0..9u32 {
+        let round = i.to_f32() * 18.0 - 72.0
+        let s = h.spot(round, aarya.figure.height(BAND_HIGH, round) + 3.0, HAIR_OUT + 2.0)
+        let k = std.f32.smoothstep(0.0, 0.25, s.depth)
+        if k > 0.05 { aarya.figure.oval(mut points, s.at, 6.0 * k * std.f32.max(s.narrow, 0.4), 6.0 * k) }
+    }
+    aarya.figure.paint(mut v, GOLD.fill, points)
+    aarya.figure.paint(mut v, GOLD.fill, h.band(-88.0, 88.0, BAND_LOW, BAND_HIGH, HAIR_OUT + 2.0))
+    let s = h.spot(0.0, 52.0, HAIR_OUT + 4.0)
+    if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, 13.0 * s.narrow, 15.0, GOLD) }
+}
+
+/// A pink flower with five round petals.
+priv fn bloom<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.figure.Pt, k: f32) {
+    let petals = ""
+    let heart = ""
+    for i in 0..5u32 {
+        let a = i.to_f32() * 72.0
+        aarya.figure.oval(mut petals, aarya.figure.pt(p.x + aarya.rig.sin_deg(a) * 11.0 * k, p.y - aarya.rig.cos_deg(a) * 11.0 * k), 9.6 * k, 9.6 * k)
+    }
+    aarya.figure.oval(mut heart, p, 6.0 * k, 6.0 * k)
+    aarya.figure.paint(mut v, 0xffc4cf, petals)
+    aarya.figure.paint(mut v, GOLD.fill, heart)
+}

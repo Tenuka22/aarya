@@ -3,8 +3,8 @@ namespace aarya.studio
 /// What a character is asked to say. Greeting only, not lesson content.
 priv const LINE: str = "Welcome, my friend. Please come and walk with me."
 /// Body angles the view buttons choose between.
-pub const VIEWS: [(str, f32); 4] = [("Front", 0.0), ("Three-quarter", 28.0), ("Side", 56.0), ("Back", 180.0)]
-pub const FACES: [(str, aarya.rig.Expression); 3] = [("Calm", .Calm), ("Eyes closed", .Closed), ("Smile", .Smile)]
+pub const VIEWS: [(str, f32); 4] = [("Front", 0.0), ("Three-quarter", 28.0), ("Side", 75.0), ("Back", 180.0)]
+pub const FACES: [(str, aarya.rig.Expression); 6] = [("Calm", .Calm), ("Smile", .Smile), ("Joy", .Joy), ("Sad", .Sad), ("Surprised", .Surprised), ("Eyes closed", .Closed)]
 
 /// Longest stretch of time one frame may play, so a tab left alone does not leap ahead.
 priv const LONGEST: f32 = 0.1
@@ -64,7 +64,7 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut _cmds: web.Cmds<Msg>)
 
 priv fn act(mut s: State, i: u32) {
     let was_speaking = s.moves.acts[s.actor.machine.act.to_u64()].speaks
-    s.actor.machine.go(s.moves, i)
+    s.actor.play(s.moves, i)
     let next = s.moves.acts[i.to_u64()]
     s.actor.facing = next.facing ?? s.view
     if next.speaks != was_speaking { s.actor.speech.speak(next.speaks) }

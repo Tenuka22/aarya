@@ -1,21 +1,41 @@
-/// The order Prince Siddhartha's parts are drawn in.
+/// The order Prince Siddhartha's parts are drawn in, and his limbs.
 namespace aarya.characters.siddhartha
 
 /// Draws him inside an SVG whose origin is the ground under his feet.
 pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     let b = shot.bones
-    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 110.0)
-    aarya.figure.shadow(mut v, b, shot.pose.v[aarya.rig.HOP])
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 48.0)
     aarya.figure.group(mut v, "hair") { v => hair(mut v, shot) }
-    aarya.figure.arms(mut v, b, false) { mut v, side, part => arm(mut v, shot, side, part) }
-    aarya.figure.group(mut v, "inside") { v => lining(mut v, t) }
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "inside") { v => inside(mut v, t) }
     let near = aarya.figure.near_leg(b)
     for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
-    aarya.figure.group(mut v, "skirt") { v => skirt(mut v, t) }
+    aarya.figure.group(mut v, "wrap") { v => wrap(mut v, t) }
     aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
-    for side in [1u64, 0] { aarya.figure.shoulders(mut v, b, side) { mut v, side, part => arm(mut v, shot, side, part) } }
-    aarya.figure.group(mut v, "belt") { v => belt(mut v, t) }
-    aarya.figure.group(mut v, "neck") { v => neck(mut v, t) }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
     aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
-    aarya.figure.arms(mut v, b, true) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+/// Bare on the right with an armlet; the shawl falls over the left upper arm.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, far, ARM, part)
+    aarya.figure.ring(mut v, l, 1.84, ARM * 0.5, 4.6, GOLD)
+    if part == .Fore { return }
+    if side == 0 { aarya.figure.ring(mut v, l, 0.55, ARM * 0.5, 4.6, GOLD) }
+    else {
+        aarya.figure.tube(mut v, l, 0.0, 0.62, ARM + 6.0, RED, far)
+        aarya.figure.ring(mut v, l, 0.8, ARM * 0.5 + 2.6, 5.0, GOLD)
+    }
+}
+
+/// A dhoti leg gathered at the ankle, over a sandalled foot.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, SKIN, far, .Some(GOLD))
+    aarya.figure.tube(mut v, l, 0.0, 1.72, 27.0, CREAM, far)
+    aarya.figure.ring(mut v, l, 1.96, 11.0, 5.0, GOLD)
 }

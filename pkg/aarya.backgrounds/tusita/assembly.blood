@@ -1,0 +1,43 @@
+/// The hall where the devas gather: golden pillars, a hung valance, rows of devas far off and a lotus seat.
+namespace aarya.backgrounds.tusita
+
+priv const GOLD: u32 = 0xf8bf3e
+priv const DEEP: u32 = 0xe5a93a
+
+pub fn assembly<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "sky") { v => sky(mut v) }
+    far_clouds(mut v, time)
+    aarya.figure.group(mut v, "hall") { v =>
+        // Two rows of devas, the farther one paler, each with his halo.
+        for (y, size, robe, skin, first) in [(-62.0f32, 0.8f32, 0xc7c1eeu32, 0xf3d9c4u32, -262.0f32), (-30.0, 1.0, 0xaaa6e2, 0xf1ceb0, -238.0)] {
+            let halos = ""
+            let bodies = ""
+            let heads = ""
+            let crowns = ""
+            for i in 0..10u32 {
+                let x = first + i.to_f32() * 54.0
+                aarya.figure.oval(mut halos, aarya.figure.pt(x, y - 24.0 * size), 19.0 * size, 19.0 * size)
+                aarya.figure.capsule(mut bodies, aarya.figure.pt(x, y - 6.0 * size), 12.0 * size, aarya.figure.pt(x, y + 26.0), 20.0 * size)
+                aarya.figure.oval(mut heads, aarya.figure.pt(x, y - 22.0 * size), 11.0 * size, 11.0 * size)
+                aarya.figure.capsule(mut crowns, aarya.figure.pt(x, y - 44.0 * size), 1.5 * size, aarya.figure.pt(x, y - 32.0 * size), 8.0 * size)
+            }
+            aarya.figure.paint(mut v, 0xfdeeb8, halos)
+            aarya.figure.paint(mut v, robe, bodies)
+            aarya.figure.paint(mut v, skin, heads)
+            aarya.figure.paint(mut v, 0xf4d27a, crowns)
+        }
+        // The floor, and the lotus seat in the middle of it.
+        aarya.figure.paint(mut v, 0xf7e2ab, "M-290-4C-140-18 140-18 290-4V68H-290Z")
+        aarya.figure.paint(mut v, 0xf3d68e, "M-290 24C-140 12 140 12 290 24V68H-290Z")
+        aarya.figure.paint(mut v, 0xf7a9bf, "M-62-4C-60-22-46-22-40-12-36-30-20-30-14-16-10-34 10-34 14-16 20-30 36-30 40-12 46-22 60-22 62-4 40 8-40 8-62-4Z")
+        aarya.figure.paint(mut v, 0xffcbd8, "M-46 2C-42-12-28-12-22-2-14-18 14-18 22-2 28-12 42-12 46 2 24 10-24 10-46 2Z")
+        for x in [-262.0f32, -168.0, 168.0, 262.0] {
+            aarya.figure.at(mut v, aarya.figure.pt(x, 10.0), 0.0, 1.0, 1.0)
+            aarya.figure.paint(mut v, GOLD, "M-14 0H14V-10H9V-232H16V-246H-16V-232H-9V-10H-14Z")
+            aarya.figure.paint(mut v, DEEP, "M3-10H9V-232H3ZM-9-214H9V-206H-9ZM-9-40H9V-32H-9Z")
+            v.close()
+        }
+        aarya.figure.paint(mut v, 0xd8545c, "M-290-284H290V-246C266-222 238-222 214-246 190-222 162-222 138-246 114-222 86-222 62-246 38-222 10-222-14-246-38-222-66-222-90-246-114-222-142-222-166-246-190-222-218-222-242-246-258-230-274-226-290-232Z")
+        aarya.figure.stroke(mut v, GOLD, 5.0, "M-290-232C-274-226-258-230-242-246-218-222-190-222-166-246-142-222-114-222-90-246-66-222-38-222-14-246 10-222 38-222 62-246 86-222 114-222 138-246 162-222 190-222 214-246 238-222 266-222 290-246")
+    }
+}

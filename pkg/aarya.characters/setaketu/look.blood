@@ -1,0 +1,34 @@
+/// The Bodhisatta in his life before the last, as a deva of the Tusita heaven. His name there was Setaketu
+/// (Samantapāsādikā i.161). No painting exists of him here; crown, gold and light follow temple art of devas.
+namespace aarya.characters.setaketu
+
+pub const BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 14.0, thigh: 50.0, shin: 45.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
+    waist: 28.0, shoulder: 44.0, shoulder_out: 29.0, neck: 52.0, head: 57.0,
+    upper_arm: 42.0, forearm: 39.0, seat: 25.0, knee: 15.0,
+}
+
+priv const HEAD_SIZE: f32 = 0.62
+
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd9a6, shade: 0xecb679 }
+priv const IVORY: aarya.figure.Tint = .{ fill: 0xfff6e2, shade: 0xe8d6ae }
+priv const BLUE: aarya.figure.Tint = .{ fill: 0x3794bd, shade: 0x256f94 }
+priv const GOLD: aarya.figure.Tint = .{ fill: 0xf8bf3e, shade: 0xd48d25 }
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x35231f, shade: 0x5a3d33 }
+
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2b1b18, brow: 0x35231f, blush: 0xf9b48d, lip: 0xc0594a, lowered: 0.12, brow_width: 5.0, mouth: 13.0 }
+priv const ARM: f32 = 16.0
+
+pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.75) }
+
+/// How tall the head is, without the crown.
+pub fn unit() -> f32 { 162.0 * HEAD_SIZE }
+
+/// Half width, half depth and how far forward, at heights from the waist.
+pub fn girths() -> Vec<aarya.figure.Girth> {
+    let table: [(f32, f32, f32, f32); 10] = [
+        (-130.0, 48.0, 38.0, 0.0), (-70.0, 40.0, 32.0, 0.0), (-26.0, 34.0, 27.0, 0.0), (0.0, 28.0, 22.0, 0.0), (18.0, 30.0, 23.0, 1.0),
+        (34.0, 35.0, 24.0, 1.0), (44.0, 30.0, 20.0, 0.0), (49.0, 20.0, 15.0, 0.0), (53.0, 12.0, 12.0, 0.0), (64.0, 11.0, 11.0, 0.0),
+    ]
+    [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
+}

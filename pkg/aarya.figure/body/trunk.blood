@@ -19,9 +19,9 @@ pub struct Trunk {
 }
 
 /// Units between the heights at which the skirt's edges are looked up, and how many there are.
-priv const LEVEL: f32 = 20.0
+priv const LEVEL: f32 = 12.0
 
-priv const LEVELS: u32 = 17
+priv const LEVELS: u32 = 14
 
 /// Angles tried at each height.
 priv const TRIES: u64 = 15
@@ -104,20 +104,20 @@ fn Trunk.girth(t: Trunk, up: f32) -> Girth {
 /// The point on the surface at an angle and height, `out` units above the skin.
 pub fn Trunk.point(t: Trunk, round: f32, up: f32, out: f32) -> aarya.rig.V3 {
     let g = t.girth(up)
-    let swell = 1.0 + t.breath * 0.025 * aarya.rig.clamp01(up / 50.0)
+    let swell = 1.0 + t.breath * 0.025 * aarya.rig.clamp01(up / t.body.shoulder)
     let p = aarya.rig.v3((g.wide * swell + out) * aarya.rig.sin_deg(round), -up, (g.deep * swell + out) * aarya.rig.cos_deg(round) + g.forward)
     let b = t.bones
     let from_hips = b.hips.plus(b.pelvis.at(aarya.rig.v3(p.x, p.y - t.body.waist, p.z)))
     if up < 0.0 { return t.hang(from_hips, round, -up) }
     let from_chest = b.waist.plus(b.chest.at(p))
-    from_hips.toward(from_chest, std.f32.smoothstep(0.0, 45.0, up))
+    from_hips.toward(from_chest, std.f32.smoothstep(0.0, t.body.shoulder * 0.7, up))
 }
 
 /// Cloth below the waist follows the thigh it lies on. The back only follows a leg that moves back.
 priv fn Trunk.hang(t: Trunk, p: aarya.rig.V3, round: f32, down: f32) -> aarya.rig.V3 {
     let depth = down - t.body.waist
     let b = t.bones
-    let loose = aarya.rig.clamp01(depth / 70.0)
+    let loose = aarya.rig.clamp01(depth / t.body.thigh)
     let q = p.plus(t.hem.times(loose))
     if depth <= 0.0 { return q }
     let left = std.f32.smoothstep(-0.55, 0.55, aarya.rig.sin_deg(round))

@@ -1,0 +1,209 @@
+/// The motions every character has. Each is a few poses on a timeline: say where the hands go and what
+/// the body does, and the rig fills in the rest. To add one, write its poses and give it a line in `everyday`.
+namespace aarya.rig
+
+/// Every motion for one body. `stand` is how the character rests and `stride` scales the walk.
+pub fn everyday(b: Body, stand: Pose, stride: f32) -> Moves {
+    Moves {
+        acts: [
+            Act { name: "Stand", hold: Clip.still(stand), blend: 0.5 },
+            Act { name: "Walk", hold: walk_cycle(1.1, stride), blend: 0.45, idle: 0.0, facing: .Some(54.0) },
+            Act { name: "Run", hold: run(stride), blend: 0.35, idle: 0.0, facing: .Some(62.0), mood: .Smile },
+            Act { name: "Jump", hold: jump(b, stand), blend: 0.25, idle: 0.2, mood: .Joy },
+            Act { name: "Wave", hold: wave(b, stand), blend: 0.35, mood: .Smile },
+            Act { name: "Palms together", hold: Clip.still(palms(b, stand)), blend: 0.45, idle: 0.5 },
+            Act { name: "Bow", hold: bow(b, stand), blend: 0.45, idle: 0.2, mood: .Closed },
+            Act { name: "Talk", hold: talk(b, stand), blend: 0.5, idle: 0.8, speaks: true },
+            Act { name: "Point", hold: point(b, stand), blend: 0.35, mood: .Smile },
+            Act { name: "Think", hold: think(b, stand), blend: 0.45, idle: 0.4 },
+            Act { name: "Yes", hold: yes(stand), blend: 0.3, idle: 0.5, mood: .Smile },
+            Act { name: "No", hold: no(stand), blend: 0.3, idle: 0.3 },
+            Act { name: "Cheer", hold: cheer(b, stand), blend: 0.25, idle: 0.0, mood: .Joy },
+            Act { name: "Clap", hold: clap(b, stand), blend: 0.35, idle: 0.4, mood: .Joy },
+            Act { name: "Dance", hold: dance(b, stand), blend: 0.6, idle: 0.0, mood: .Smile },
+            Act { name: "Surprised", enter: .Some(gasp(b, stand)), hold: Clip.still(startled(b, stand)), blend: 0.25, idle: 0.6, mood: .Surprised },
+            Act { name: "Sad", hold: sad(stand), blend: 0.7, idle: 0.6, mood: .Sad },
+            Act { name: "Meditate", enter: .Some(sit_down(b, stand)), hold: sit_hold(b), exit: .Some(stand_up(b, stand)), blend: 0.35, idle: 0.12, mood: .Closed },
+        ],
+    }
+}
+
+/// `p` with some channels set.
+pub fn Pose.but(p: Pose, changes: [(u64, f32)]) -> Pose {
+    let q = p
+    for (channel, value) in changes { q.v[channel] = value }
+    q
+}
+
+priv const UP: V3 = V3 { x: 0.0, y: 1.0, z: 0.0 }
+
+priv fn run(stride: f32) -> Clip {
+    let k = 0.55 + stride * 0.45
+    // The right foot lands, then the body passes over it. The left side is the same half a cycle later.
+    let p = Pose.rest().but([(LEAN, 9.0), (HEAD_NOD, -5.0), (ARM_R + LIFT, 14.0), (ARM_L + LIFT, 14.0), (ARM_R + BEND, 88.0), (ARM_L + BEND, 88.0), (ARM_R + TWIST, 14.0), (ARM_L + TWIST, 14.0), (ARM_R + CURL, 1.0), (ARM_L + CURL, 1.0), (LEG_R + TWIST, 0.0), (LEG_L + TWIST, 0.0)])
+    let land = p.but([(HOP, 7.0), (HIP_TURN, 8.0), (CHEST_TURN, -16.0), (ARM_R + SWING, -46.0), (ARM_L + SWING, 30.0), (LEG_R + SWING, 38.0 * k), (LEG_R + BEND, 14.0), (LEG_R + TIP, 12.0), (LEG_L + SWING, -28.0 * k), (LEG_L + BEND, 58.0 * k), (LEG_L + TIP, -50.0)])
+    let pass = p.but([(CROUCH, 6.0), (STRETCH, -0.03), (ARM_R + SWING, -10.0), (ARM_L + SWING, -10.0), (LEG_R + SWING, 4.0), (LEG_R + BEND, 16.0), (LEG_L + SWING, 22.0 * k), (LEG_L + BEND, 92.0 * k), (LEG_L + TIP, -30.0)])
+    Clip.cycle_of([(0.0, land), (0.16, pass), (0.32, land.mirror()), (0.48, pass.mirror()), (0.64, land)])
+}
+
+priv fn jump(b: Body, stand: Pose) -> Clip {
+    let sink = stand.but([(CROUCH, 34.0), (LEAN, 12.0), (STRETCH, -0.08)])
+    b.reach_both(mut sink, v3(0.75, -0.8, -0.35), v3(0.2, -1.0, -0.5))
+    let rise = stand.but([(HOP, 12.0), (STRETCH, 0.1), (LEG_R + TIP, -35.0), (LEG_L + TIP, -35.0)])
+    b.reach_both(mut rise, v3(1.0, 0.55, 0.3), v3(0.4, 1.0, 0.0))
+    let top = stand.but([(HOP, 46.0), (STRETCH, 0.03), (LEG_R + SWING, 26.0), (LEG_R + BEND, 60.0), (LEG_L + SWING, 8.0), (LEG_L + BEND, 48.0), (LEG_R + TIP, -25.0), (LEG_L + TIP, -25.0)])
+    b.reach_both(mut top, v3(1.05, 0.72, 0.2), v3(0.4, 1.0, 0.0))
+    let fall = rise.but([(HOP, 10.0), (STRETCH, 0.06), (LEG_R + TIP, 0.0), (LEG_L + TIP, 0.0)])
+    let land = sink.but([(CROUCH, 28.0), (STRETCH, -0.1)])
+    b.reach_both(mut land, v3(0.95, -0.55, 0.25), v3(0.6, -0.6, 0.3))
+    Clip.cycle_of([(0.0, stand), (0.3, sink), (0.5, rise), (0.74, top), (0.98, fall), (1.12, land), (1.45, stand), (2.0, stand)])
+}
+
+priv fn wave(b: Body, stand: Pose) -> Clip {
+    let out = stand.but([(CHEST_ROLL, -3.0), (HEAD_ROLL, 6.0)])
+    let back = stand.but([(CHEST_ROLL, -2.0), (HEAD_ROLL, 3.0)])
+    b.reach(mut out, 0, v3(1.24, 0.22, 0.25), v3(0.7, 1.0, 0.0))
+    b.reach(mut back, 0, v3(1.06, 0.34, 0.3), v3(-0.3, 1.0, 0.0))
+    Clip.cycle_of([(0.0, out), (0.3, back), (0.6, out)])
+}
+
+priv fn palms(b: Body, stand: Pose) -> Pose {
+    let p = stand.but([(HEAD_NOD, 7.0), (CHEST_BEND, 3.0)])
+    b.reach_both(mut p, v3(0.1, -0.12, 0.6), v3(-0.12, 1.0, 0.25))
+    p
+}
+
+priv fn bow(b: Body, stand: Pose) -> Clip {
+    let up = palms(b, stand)
+    let low = up.but([(LEAN, 26.0), (CHEST_BEND, 12.0), (HEAD_NOD, 18.0)])
+    Clip.cycle_of([(0.0, up), (0.9, low), (1.8, low), (2.8, up), (3.6, up)])
+}
+
+/// One open hand makes the point while the other waits, then they change over.
+priv fn talk(b: Body, stand: Pose) -> Clip {
+    let open = stand.but([(CHEST_TURN, -4.0), (CHEST_ROLL, -1.5), (HEAD_ROLL, 3.0)])
+    b.reach(mut open, 0, v3(0.85, -0.22, 0.52), v3(0.6, 0.35, 0.8))
+    b.reach(mut open, 1, v3(0.5, -0.62, 0.42), v3(-0.6, 0.0, 0.6))
+    let beat = open.but([(HEAD_NOD, 5.0), (CROUCH, 2.0)])
+    b.reach(mut beat, 0, v3(0.92, -0.08, 0.52), v3(0.6, 0.6, 0.6))
+    Clip.cycle_of([(0.0, open), (0.45, beat), (0.9, open), (1.4, beat), (1.9, open), (2.6, open.mirror()), (3.05, beat.mirror()), (3.5, open.mirror()), (4.0, beat.mirror()), (4.5, open.mirror()), (5.2, open)])
+}
+
+/// Points to the character's left, where a lesson can put what it talks about.
+priv fn point(b: Body, stand: Pose) -> Clip {
+    let p = stand.but([(CHEST_TURN, 6.0), (HEAD_TURN, 14.0), (HEAD_ROLL, -3.0), (LOOK_X, 0.8), (SHIFT, 3.0)])
+    let far = p.but([(CHEST_ROLL, 2.0)])
+    b.reach(mut p, 1, v3(1.12, 0.12, 0.5), v3(1.0, 0.25, 0.2))
+    b.reach(mut far, 1, v3(1.24, 0.16, 0.42), v3(1.0, 0.25, 0.2))
+    p.set(ARM_L + POINT, 1.0)
+    far.set(ARM_L + POINT, 1.0)
+    Clip.cycle_of([(0.0, p), (0.35, far), (0.7, p), (1.05, far), (1.4, p), (2.6, p)])
+}
+
+priv fn think(b: Body, stand: Pose) -> Clip {
+    let p = stand.but([(HEAD_ROLL, 7.0), (HEAD_NOD, -4.0), (LOOK_X, 0.8), (LOOK_Y, -0.9), (BROWS, 0.5), (SMILE, -0.5)])
+    b.reach(mut p, 0, v3(0.22, 0.05, 0.66), v3(0.0, 1.0, 0.1))
+    p.set(ARM_R + POINT, 0.7)
+    b.reach(mut p, 1, v3(0.1, -0.42, 0.5), v3(-1.0, 0.1, 0.2))
+    let q = p.but([(HEAD_ROLL, 4.0), (HEAD_TURN, -8.0), (LOOK_X, -0.7), (CHEST_ROLL, 2.0)])
+    Clip.cycle_of([(0.0, p), (1.4, p), (2.0, q), (3.4, q), (4.0, p)])
+}
+
+priv fn yes(stand: Pose) -> Clip {
+    let down = stand.but([(HEAD_NOD, 17.0), (CHEST_BEND, 3.0)])
+    let up = stand.but([(HEAD_NOD, -6.0)])
+    Clip.cycle_of([(0.0, stand), (0.22, down), (0.44, up), (0.66, down), (0.95, stand), (1.7, stand)])
+}
+
+priv fn no(stand: Pose) -> Clip {
+    let p = stand.but([(HEAD_TURN, 24.0), (CHEST_TURN, 3.0)])
+    Clip.cycle_of([(0.0, stand), (0.2, p), (0.5, p.mirror()), (0.8, p), (1.1, p.mirror()), (1.4, stand), (2.1, stand)])
+}
+
+priv fn cheer(b: Body, stand: Pose) -> Clip {
+    let low = stand.but([(CROUCH, 16.0), (STRETCH, -0.05), (HEAD_ROLL, 5.0)])
+    b.reach_both(mut low, v3(1.05, 0.45, 0.3), v3(0.3, 1.0, 0.0))
+    let high = stand.but([(HOP, 20.0), (STRETCH, 0.06), (LEG_R + SWING, 14.0), (LEG_R + BEND, 40.0), (LEG_R + TIP, -20.0), (LEG_L + TIP, -25.0)])
+    b.reach_both(mut high, v3(1.1, 0.8, 0.15), v3(0.3, 1.0, 0.0))
+    Clip.cycle_of([(0.0, low), (0.28, high), (0.56, low.mirror()), (0.84, high.mirror()), (1.12, low)])
+}
+
+priv fn clap(b: Body, stand: Pose) -> Clip {
+    let shut = stand.but([(CHEST_ROLL, -2.0), (HEAD_ROLL, 4.0)])
+    b.reach_both(mut shut, v3(0.1, -0.08, 0.62), v3(-0.1, 0.8, 0.6))
+    let open = stand.but([(CROUCH, 4.0), (CHEST_ROLL, 0.0), (HEAD_ROLL, 0.0)])
+    b.reach_both(mut open, v3(0.52, -0.05, 0.56), v3(0.2, 0.8, 0.6))
+    Clip.cycle_of([(0.0, shut), (0.2, open), (0.4, shut.mirror()), (0.6, open), (0.8, shut)])
+}
+
+/// One arm arched over the head and the other hand by the face, then the same to the other side.
+priv fn dance(b: Body, stand: Pose) -> Clip {
+    let side = stand.but([(SHIFT, 9.0), (HIP_ROLL, 6.0), (CHEST_ROLL, -11.0), (HEAD_ROLL, 9.0), (HEAD_TURN, 10.0)])
+    b.reach(mut side, 0, v3(0.92, 0.82, 0.2), v3(-1.0, 0.5, 0.0))
+    b.reach(mut side, 1, v3(0.86, -0.02, 0.5), v3(0.5, 1.0, 0.0))
+    let sway = side.but([(SHIFT, 6.0), (CROUCH, 9.0), (HEAD_ROLL, 5.0)])
+    b.reach(mut sway, 0, v3(1.02, 0.7, 0.25), v3(-0.4, 1.0, 0.0))
+    b.reach(mut sway, 1, v3(1.0, -0.14, 0.48), v3(1.0, 0.4, 0.0))
+    let sink = stand.but([(CROUCH, 18.0), (HEAD_NOD, 8.0)])
+    b.reach_both(mut sink, v3(1.12, 0.0, 0.42), v3(0.8, 0.7, 0.0))
+    Clip.cycle_of([(0.0, side), (0.5, sway), (1.0, side), (1.6, sink), (2.2, side.mirror()), (2.7, sway.mirror()), (3.2, side.mirror()), (3.8, sink), (4.4, side)])
+}
+
+priv fn startled(b: Body, stand: Pose) -> Pose {
+    let p = stand.but([(LEAN, -5.0), (HEAD_NOD, -4.0), (STRETCH, 0.03)])
+    b.reach_both(mut p, v3(0.92, 0.12, 0.45), v3(0.3, 1.0, 0.0))
+    p
+}
+
+priv fn gasp(b: Body, stand: Pose) -> Clip {
+    let last = startled(b, stand)
+    let up = last.but([(HOP, 13.0), (STRETCH, 0.11)])
+    Clip.once_of([(0.0, stand.but([(CROUCH, 12.0), (STRETCH, -0.05)])), (0.18, up), (0.36, last.but([(CROUCH, 8.0), (STRETCH, -0.04)])), (0.6, last)])
+}
+
+priv fn sad(stand: Pose) -> Clip {
+    let p = stand.but([(CHEST_BEND, 12.0), (HEAD_NOD, 15.0), (HEAD_ROLL, 4.0), (CROUCH, 4.0), (LOOK_Y, 0.8), (ARM_R + LIFT, 3.0), (ARM_L + LIFT, 3.0), (ARM_R + SWING, 12.0), (ARM_L + SWING, 12.0)])
+    let q = p.but([(CHEST_BEND, 9.0), (HEAD_NOD, 12.0), (HEAD_ROLL, 1.0), (STRETCH, 0.015)])
+    Clip.cycle_of([(0.0, p), (1.3, q), (3.2, p)])
+}
+
+priv const FOLDED: [f32; 10] = [60.3, 0.0, 87.8, -78.7, 131.9, -80.0, 0.0, 0.0, 0.0, 0.0]
+priv const FOLDED_FRONT: [f32; 10] = [60.3, 0.0, 84.8, -78.7, 127.5, -80.0, 0.0, 0.0, 0.0, 0.0]
+
+/// Cross-legged with one hand in the other.
+priv fn seated(b: Body) -> Pose {
+    let p = Pose.zero().but([(HEAD_NOD, 4.0)])
+    b.reach_both(mut p, v3(0.12, -0.62, 0.5), v3(-1.0, 0.0, 0.2))
+    p.limb(LEG_L, FOLDED)
+    p.limb(LEG_R, FOLDED_FRONT)
+    p
+}
+
+/// Halfway down, the trunk forward and the arms out for balance.
+priv fn squat(b: Body) -> Pose {
+    let p = Pose.zero().but([(LEAN, 24.0), (CHEST_BEND, 8.0), (HEAD_NOD, 6.0)])
+    b.reach_both(mut p, v3(0.95, -0.35, 0.5), v3(0.5, 0.0, 1.0))
+    p.both(LEG_R, [38.0, 0.0, 80.0, -12.0, 116.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    p
+}
+
+priv fn sit_down(b: Body, stand: Pose) -> Clip {
+    let last = seated(b)
+    let down = last.but([(LEAN, 12.0), (CHEST_BEND, 8.0), (HEAD_NOD, 10.0)])
+    b.reach_both(mut down, v3(0.9, -0.5, 0.45), v3(0.4, -0.3, 1.0))
+    Clip.once_of([(0.0, stand), (0.7, squat(b)), (1.25, down), (1.8, last)])
+}
+
+priv fn stand_up(b: Body, stand: Pose) -> Clip {
+    let first = seated(b)
+    let down = first.but([(LEAN, 22.0), (CHEST_BEND, 10.0), (HEAD_NOD, 12.0)])
+    b.reach_both(mut down, v3(0.9, -0.5, 0.45), v3(0.4, -0.3, 1.0))
+    Clip.once_of([(0.0, first), (0.45, down), (0.95, squat(b)), (1.6, stand)])
+}
+
+/// Slow, deep breaths.
+priv fn sit_hold(b: Body) -> Clip {
+    let out = seated(b)
+    let full = out.but([(BREATH, 1.1), (CHEST_BEND, -2.0), (HEAD_NOD, 2.0)])
+    Clip.cycle_of([(0.0, out), (2.3, full), (2.9, full), (5.6, out)])
+}

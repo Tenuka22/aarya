@@ -1,5 +1,5 @@
-/// A turning head. Features sit at angles on the skull and slide round it; outlines blend between
-/// drawings made for the front, three-quarter, side, back three-quarter and back.
+/// A turning head. Everything on it sits at an angle and a height and slides round, so one description
+/// serves every view. The head is a ball pressed into a soft square, and all that it wears follows that shape.
 namespace aarya.figure
 
 /// Where a feature lands: its place, how much it narrows, and its depth from 1 in front to -1 behind.
@@ -19,46 +19,95 @@ pub fn head_of(bones: aarya.rig.Skeleton) -> Head {
     }
 }
 
+/// How big the skin of the head is; hair goes on over it.
+pub const SKULL: f32 = 76.0
+
+/// Moves a point of a round head out toward the corners of a square one with soft corners. The middle of
+/// the face stays as it is.
+priv fn squared(p: Pt, radius: f32) -> Pt {
+    let x = p.x / radius
+    let y = p.y / radius
+    let near = x * x + y * y
+    if near < 0.0001 { return p }
+    let corner = near / (x * x * x * x + y * y * y * y).sqrt().sqrt() / near.sqrt()
+    let k = 1.0 + (corner - 1.0) * std.f32.min(near, 1.0)
+    pt(p.x * k * 0.98, p.y * k * 0.97)
+}
+
+/// The outline of the head at `radius`.
+pub fn skull(radius: f32) -> str {
+    let points = [squared(pt(radius * aarya.rig.sin_deg(i.to_f32() * 10.0), -radius * aarya.rig.cos_deg(i.to_f32() * 10.0)), radius) for i in 0..37u32]
+    let d = line_of(points)
+    d.push("Z")
+    d
+}
+
 /// `round` counts from the nose to the character's left, `up` from the middle of the head.
 pub fn Head.spot(h: Head, round: f32, up: f32, radius: f32) -> Spot {
     let a = round + h.yaw
     let level = aarya.rig.cos_deg(up)
     let depth = aarya.rig.cos_deg(a)
     Spot {
-        at: pt(radius * aarya.rig.sin_deg(a) * level, -radius * aarya.rig.sin_deg(up) + h.nod * radius * depth * level),
+        at: squared(pt(radius * aarya.rig.sin_deg(a) * level, -radius * aarya.rig.sin_deg(up) + h.nod * radius * depth * level), radius),
         narrow: depth, depth: depth * level,
     }
 }
 
-/// Blends an outline drawn at 0, 45, 90, 135 and 180 degrees.
-pub fn Head.outline(h: Head, views: [[(f32, f32); 12]; 5]) -> Vec<Pt> {
-    let at = h.yaw / 45.0
-    let i = std.f32.clamp(at.floor(), 0.0, 3.0).to_u64()
-    let k = std.f32.clamp(at - i.to_f32(), -0.5, 1.5)
-    [pt(std.f32.lerp(views[i][n].0, views[i + 1][n].0, k), std.f32.lerp(views[i][n].1, views[i + 1][n].1, k)) for n in 0..12u64]
+/// The hair over the skull: everything above `line`, the hairline as heights round the head. It lies on the
+/// skin at the hairline and stands off to `radius` over the crown.
+pub fn Head.cap(h: Head, line: [Stop], radius: f32) -> str {
+    let points: Vec<Pt> = []
+    for i in 0..19u32 {
+        let round = i.to_f32() * 10.0 - 90.0 - h.yaw
+        points.push(h.spot(round, height(line, round), std.f32.lerp(SKULL, radius, std.f32.smoothstep(0.0, 0.5, aarya.rig.cos_deg(round + h.yaw)))).at)
+    }
+    let d = ""
+    trace(mut d, points, true)
+    let right = height(line, 90.0 - h.yaw)
+    let left = 180.0 - height(line, -90.0 - h.yaw)
+    let crown: Vec<Pt> = []
+    for i in 0..25u32 {
+        let k = i.to_f32() / 24.0
+        let a = std.f32.lerp(right, left, k)
+        let r = std.f32.lerp(SKULL + 0.5, radius, std.f32.smoothstep(0.0, 22.0, std.f32.min(a - right, left - a)))
+        crown.push(squared(pt(r * aarya.rig.cos_deg(a), -r * aarya.rig.sin_deg(a)), r))
+    }
+    trace(mut d, crown, false)
+    d.push("Z")
+    d
 }
 
-/// Adds a lock of hair along (round, up) places on the skull: thin at both ends, `half` wide between.
-/// It thins out toward the edge of the head and is gone behind it.
-pub fn Head.lock(h: Head, mut d: str, points: [(f32, f32); 4], half: f32, radius: f32) {
-    let near: Vec<Pt> = []
-    let far: Vec<Pt> = []
-    let shown: f32 = 0.0
-    for i in 0..4u64 {
-        let s = h.spot(points[i].0, points[i].1, radius)
-        let a = h.spot(points[if i > 0 { i - 1 } else { 0 }].0, points[if i > 0 { i - 1 } else { 0 }].1, radius).at
-        let b = h.spot(points[if i < 3 { i + 1 } else { 3 }].0, points[if i < 3 { i + 1 } else { 3 }].1, radius).at
-        let dx = b.x - a.x
-        let dy = b.y - a.y
-        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
-        let w = half * (if i == 0 || i == 3 { 0.15 } else { 1.0 }) * std.f32.smoothstep(0.0, 0.3, s.depth)
-        shown = std.f32.max(shown, w)
-        near.push(pt(s.at.x - dy / length * w, s.at.y + dx / length * w))
-        far.push(pt(s.at.x + dy / length * w, s.at.y - dx / length * w))
+/// A band round the head between two edges, over the part of `from` to `to` in view.
+pub fn Head.band(h: Head, from: f32, to: f32, low: [Stop], high: [Stop], radius: f32) -> str {
+    let d = ""
+    for turn in [-360.0f32, 0.0, 360.0] {
+        let a = std.f32.max(from + turn, -90.0 - h.yaw)
+        let b = std.f32.min(to + turn, 90.0 - h.yaw)
+        if b - a < 1.0 { continue }
+        trace(mut d, [h.spot(std.f32.lerp(a, b, i.to_f32() / 10.0), height(low, std.f32.lerp(a, b, i.to_f32() / 10.0)), radius).at for i in 0..11u32], true)
+        trace(mut d, [h.spot(std.f32.lerp(b, a, i.to_f32() / 10.0), height(high, std.f32.lerp(b, a, i.to_f32() / 10.0)), radius).at for i in 0..11u32], false)
+        d.push("Z")
     }
-    if shown < 0.1 { return }
-    far.reverse()
-    trace(mut d, near, true)
-    trace(mut d, far, false)
-    d.push("Z")
+    d
+}
+
+/// Round locks as (round, up, size). Behind the face each shows whole; in front it grows as it comes round,
+/// down out of the hair above it, so it never starts as a dot on the skin.
+pub fn Head.locks(h: Head, balls: [(f32, f32, f32)], radius: f32, front: bool) -> str {
+    let d = ""
+    for (round, up, size) in balls {
+        let s = h.spot(round, up, radius)
+        let r = if front { size * std.f32.smoothstep(0.0, 0.35, s.depth) } else { size }
+        if r > 0.5 { oval(mut d, pt(s.at.x, s.at.y - (size - r)), r, r) }
+    }
+    d
+}
+
+/// The light round a holy head: a pale disc in a deeper ring.
+pub fn halo<Msg: std.Storable>(mut v: web.View<Msg>, c: Pt, radius: f32) {
+    for (r, ink) in [(radius, 0xffe9a8u32), (radius * 0.86, 0xfff6d8)] {
+        let d = ""
+        oval(mut d, c, r, r)
+        paint(mut v, ink, d)
+    }
 }

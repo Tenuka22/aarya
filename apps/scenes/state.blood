@@ -1,0 +1,113 @@
+/// Plays one scene. Each scene says what happens in its place's folder.
+namespace aarya.scenes
+
+/// Longest stretch of time one frame may play, so a tab left alone does not leap ahead.
+priv const LONGEST: f32 = 0.1
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    Pause
+    Again
+}
+
+/// What a scene needs besides its actor.
+pub enum Set {
+    /// Queen Maha Maya, standing still in the last of the five views.
+    Tusita(aarya.rig.Shot)
+    /// Where the nelum open.
+    Lumbini(aarya.scenes.lumbini.Path)
+}
+
+pub struct State {
+    pub scene: Scene
+    pub script: Script
+    pub set: Set
+    pub time: f32
+    pub playing: bool
+    /// The reader asked for less motion, so the scene shows its end and plays nothing.
+    pub still: bool
+    pub actor: aarya.rig.Actor
+    moves: aarya.rig.Moves
+}
+
+pub fn start(slug: str) -> State {
+    let scene = Scene.from_slug(slug) ?? .FiveObservations
+    let who: aarya.characters.Who = match scene { .FiveObservations => .Setaketu, .SevenSteps => .Infant }
+    let body = who.body()
+    let (script, clip, facing) = match scene {
+        .FiveObservations => (aarya.scenes.tusita.script(), aarya.scenes.tusita.performance(body), aarya.scenes.tusita.FACING)
+        .SevenSteps => (aarya.scenes.lumbini.script(), aarya.scenes.lumbini.performance(body), aarya.scenes.lumbini.FACING)
+    }
+    let set: Set = match scene {
+        .FiveObservations => {
+            let maya: aarya.characters.Who = .MahaMaya
+            .Tusita(aarya.rig.Actor.new(maya.body(), maya.moves(), 0, 0.0, "").shot)
+        }
+        .SevenSteps => .Lumbini(aarya.scenes.lumbini.Path.of(body, clip))
+    }
+    // Planted feet leave no room for idle swaying.
+    let idle: f32 = match scene { .FiveObservations => 0.6, .SevenSteps => 0.0 }
+    let mood: aarya.rig.Expression = match scene { .FiveObservations => .Calm, .SevenSteps => .Smile }
+    let moves = aarya.rig.Moves { acts: [aarya.rig.Act { name: scene.name(), hold: move clip, blend: 0.4, idle, mood }] }
+    let actor = aarya.rig.Actor.new(body, moves, 0, facing, "")
+    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves }
+}
+
+/// Commands the page needs once the island is live.
+pub fn wake(mut cmds: web.Cmds<Msg>) {
+    cmds.match_media(1, "(prefers-reduced-motion: reduce)")
+    cmds.raf(1)
+}
+
+pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
+    match msg {
+        .Pause => {
+            s.playing = !s.playing
+            if s.playing { cmds.raf(1) }
+        }
+        .Again => {
+            let idle = !s.playing
+            s = start(s.scene.slug())
+            if idle { cmds.raf(1) }
+        }
+    }
+    true
+}
+
+pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool {
+    match ev {
+        .Frame(_, f) => {
+            if !s.playing || s.still { return false }
+            cmds.raf(1)
+            play(mut s, std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST))
+            true
+        }
+        .Media(_, less) => {
+            if s.still && !less {
+                s = start(s.scene.slug())
+                cmds.raf(1)
+            } else if less { play(mut s, s.script.ends() + 1.0 - s.time) }
+            s.still = less
+            less
+        }
+        _ => false
+    }
+}
+
+/// Plays `seconds` in steps short enough for the springs.
+pub fn play(mut s: State, seconds: f32) {
+    if seconds <= 0.0 { return }
+    let steps = (seconds * 60.0 - 0.01).floor().to_u32() + 1
+    let dt = seconds / steps.to_f32()
+    for _ in 0..steps {
+        let before = s.script.line_at(s.time)
+        s.time += dt
+        let now = s.script.line_at(s.time)
+        if s.script.aloud && now != before {
+            s.actor.speech = aarya.rig.Speech.of(if now is .Some(i) { s.script.lines[i].pali } else { "" })
+            s.actor.speech.speak(now is .Some(_))
+        }
+        if s.actor.speech.finished() { s.actor.speech.speak(false) }
+        s.actor.step(s.moves, dt)
+    }
+}

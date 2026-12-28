@@ -1,0 +1,86 @@
+namespace aarya.scenes
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.main_el { v =>
+        v.class("scene-page")
+        let place = s.scene.place()
+        v.p { v =>
+            v.class("scene-place")
+            v.a("${scenes_of(place)}/") { v => v.text(place.name()) }
+        }
+        v.h1 { v => v.text(s.scene.name()) }
+        v.p { v =>
+            v.class("scene-sinhala")
+            v.attr("lang", "si")
+            v.text(s.scene.sinhala())
+        }
+        let _ = v.open_svg("svg")
+        v.attr("viewBox", aarya.backgrounds.FRAME)
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.role("img")
+        v.aria_label(s.scene.about())
+        match s.set {
+            .Tusita(maya) => aarya.scenes.tusita.stage(mut v, s.script, s.actor.shot, maya, s.time)
+            .Lumbini(path) => aarya.scenes.lumbini.stage(mut v, path, s.actor.shot, s.time)
+        }
+        v.close()
+        lines(s, mut v)
+        if !s.still {
+            v.div { v =>
+                v.class("scene-controls")
+                button(mut v, if s.playing { "Pause" } else { "Play" }, .Pause)
+                button(mut v, "Play again", .Again)
+            }
+        }
+        v.p { v =>
+            v.class("scene-source")
+            match s.scene {
+                .FiveObservations => {
+                    v.text("The five observations: ")
+                    v.a("https://ancient-buddhist-texts.net/English-Texts/Jataka/000b.htm") { v => v.text("Jātaka Nidāna, Avidūrenidāna") }
+                    v.text(". The name Setaketu: Samantapāsādikā i.161. Both are commentaries.")
+                }
+                .SevenSteps => {
+                    v.text("Steps and words: ")
+                    v.a("https://suttacentral.net/mn123/en/sujato") { v => v.text("Majjhima Nikāya 123") }
+                    v.text(", translated by Bhikkhu Sujato. The nelum come from later tradition.")
+                }
+            }
+        }
+    }
+}
+
+/// Every line so far. The one of this moment stands out.
+priv fn lines(s: State, mut v: web.View<Msg>) {
+    let now = s.script.line_at(s.time)
+    v.ol { v =>
+        v.class("scene-words")
+        for i in 0..s.script.lines.len() {
+            v.li { v =>
+                let shown = s.time >= s.script.begins(i)
+                v.class(if now == .Some(i) { "now" } else if shown { "said" } else { "waiting" })
+                if !shown { v.aria("hidden", "true") }
+                words(mut v, "sinhala", s.script.lang, s.script.lines[i].sinhala)
+                words(mut v, "pali", "pi-Latn", s.script.lines[i].pali)
+                words(mut v, "english", "en", s.script.lines[i].english)
+            }
+        }
+    }
+}
+
+priv fn words(mut v: web.View<Msg>, class: str, lang: str, text: str) {
+    let _ = v.open("span")
+    v.class(class)
+    v.attr("lang", lang)
+    v.text(text)
+    v.close()
+}
+
+priv fn button(mut v: web.View<Msg>, label: str, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.on_click(move msg)
+    v.text(label)
+    v.close()
+}

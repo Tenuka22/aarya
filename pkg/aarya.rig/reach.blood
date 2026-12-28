@@ -1,0 +1,46 @@
+/// Puts a hand where a motion wants it, so motions name places instead of joint angles.
+namespace aarya.rig
+
+/// Moves one hand to `at` and points its fingers along `points`. Both are (out to the hand's own side, up,
+/// ahead). `at` counts in arm lengths from between the shoulders, so a motion fits every body.
+pub fn Body.reach(b: Body, mut p: Pose, side: u64, at: V3, points: V3) {
+    let (a, c) = (b.upper_arm, b.forearm)
+    let whole = a + c
+    // From here on: x out from the shoulder, y down, z ahead.
+    let to = v3(at.x * whole - b.shoulder_out, -at.y * whole, at.z * whole)
+    let far = std.f32.clamp(to.length(), (a - c).abs() + 4.0, whole - 0.3)
+    let n = to.times(1.0 / std.f32.max(to.length(), 0.01))
+    // The elbow hangs down and a little out.
+    let pole = v3(0.55, 1.0, -0.25)
+    let off = pole.minus(n.times(dot(pole, n)))
+    let along = (a * a + far * far - c * c) / (2.0 * a * far)
+    let aside = std.f32.max(1.0 - along * along, 0.0).sqrt()
+    let d = n.times(along).plus(off.times(aside / std.f32.max(off.length(), 0.01)))
+    let w = n.times(far).minus(d.times(a)).times(1.0 / c)
+    let swing = atan_deg(d.z, (d.x * d.x + d.y * d.y).sqrt())
+    let lift = atan_deg(d.x, d.y)
+    let l = v3(cos_deg(lift), -sin_deg(lift), 0.0)
+    let f = v3(-sin_deg(swing) * sin_deg(lift), -sin_deg(swing) * cos_deg(lift), cos_deg(swing))
+    let straight = dot(w, d)
+    let q = w.minus(d.times(straight))
+    let twist = atan_deg(-dot(q, l), dot(q, f))
+    let bend = atan_deg(q.length(), straight)
+    let joint = ARM_R + side * 10
+    p.limb(joint, [0.0, if lift < -90.0 { lift + 360.0 } else { lift }, swing, twist, bend, 0.0, 0.0, 0.0, 0.0, 0.0])
+    // The forearm's own axes, to turn the wrist from.
+    let across = l.times(cos_deg(twist)).plus(f.times(sin_deg(twist)))
+    let front = l.times(-sin_deg(twist)).plus(f.times(cos_deg(twist)))
+    let ahead = front.times(cos_deg(bend)).minus(d.times(sin_deg(bend)))
+    let h = v3(points.x, -points.y, points.z)
+    let (hx, hy, hz) = (dot(h, across), dot(h, w), dot(h, ahead))
+    p.v[joint + TIP] = std.f32.clamp(atan_deg(hz, hy), -85.0, 85.0)
+    p.v[joint + TIP_LIFT] = std.f32.clamp(atan_deg(hx, (hy * hy + hz * hz).sqrt()), -60.0, 60.0)
+}
+
+/// Both hands to mirrored places.
+pub fn Body.reach_both(b: Body, mut p: Pose, at: V3, points: V3) {
+    b.reach(mut p, 0, at, points)
+    b.reach(mut p, 1, at, points)
+}
+
+priv fn dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }

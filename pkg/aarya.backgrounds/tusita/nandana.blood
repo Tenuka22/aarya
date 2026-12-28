@@ -1,0 +1,28 @@
+/// Nandana, the garden of delight that every heaven has: trees of pink and gold flowers beside a bright stream.
+namespace aarya.backgrounds.tusita
+
+pub fn nandana<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "sky") { v => sky(mut v) }
+    far_clouds(mut v, time)
+    aarya.figure.group(mut v, "garden") { v =>
+        aarya.figure.paint(mut v, 0xc6e6cf, "M-290-60C-200-108-120-96-60-66 20-110 110-108 170-68 220-92 262-90 290-76V68H-290Z")
+        aarya.figure.paint(mut v, 0xaedcb6, "M-290-26C-150-48 150-48 290-26V68H-290Z")
+        for (x, size, crown, light) in [(-224.0f32, 1.0f32, 0xf7a9bfu32, 0xffcbd8u32), (-108.0, 0.7, 0xf8cf5c, 0xffe39a), (128.0, 0.78, 0xf7a9bf, 0xffcbd8), (232.0, 1.1, 0xf8cf5c, 0xffe39a)] {
+            aarya.figure.at(mut v, aarya.figure.pt(x, -8.0), 0.0, size, size)
+            aarya.figure.paint(mut v, 0xb98a5e, "M-9 0C-4-30-6-60-8-90H8C6-60 4-30 9 0Z")
+            let leaves = ""
+            for (dx, dy, r) in [(-44.0f32, -96.0f32, 32.0f32), (0.0, -128.0, 46.0), (44.0, -98.0, 33.0), (0.0, -92.0, 36.0)] { aarya.figure.oval(mut leaves, aarya.figure.pt(dx, dy), r, r) }
+            aarya.figure.paint(mut v, crown, leaves)
+            let flowers = ""
+            for i in 0..14u32 {
+                let k = i.to_f32() + x
+                aarya.figure.oval(mut flowers, aarya.figure.pt(-52.0 + aarya.rig.chance(k) * 104.0, -152.0 + aarya.rig.chance(k + 0.5) * 76.0), 5.0, 5.0)
+            }
+            aarya.figure.paint(mut v, light, flowers)
+            v.close()
+        }
+        aarya.figure.paint(mut v, 0x9fd6ea, "M70-34C30-18 120-6 76 12 40 28 96 44 70 68H170C150 40 120 30 146 12 176-8 86-18 92-34Z")
+        aarya.figure.stroke(mut v, 0xffffff, 2.4, "M76-20H92M104 4H128M96 34H118")
+        aarya.figure.paint(mut v, 0x9fd0a6, "M-290 30C-180 18-40 18 40 40 10 52-10 60-20 68H-290ZM160 30C200 20 250 20 290 28V68H196C190 52 176 38 160 30Z")
+    }
+}

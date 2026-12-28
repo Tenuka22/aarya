@@ -1,0 +1,15 @@
+/// Animated scenes from the Buddha's life: one WebAssembly island. The first is the seven steps after his birth.
+Package {
+    name: "aarya.scenes"
+    version: "0.1.0"
+    entry: "aarya.scenes.root"
+    deps: [
+                Dep { name: "aarya.backgrounds", source: .Path { path: "../../pkg/aarya.backgrounds" }, caps: [] }
+Dep { name: "aarya.characters", source: .Path { path: "../../pkg/aarya.characters" }, caps: [] }
+        Dep { name: "aarya.figure", source: .Path { path: "../../pkg/aarya.figure" }, caps: [] }
+        Dep { name: "aarya.rig", source: .Path { path: "../../pkg/aarya.rig" }, caps: [] }
+        Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "0cad9e775519704e4b986a0b8c9a15ffa6078bd4", path: "pkg/web" }, caps: [] }
+    ]
+    caps: []
+    ffi: Ffi { symbols: ["bw_*"] }
+}

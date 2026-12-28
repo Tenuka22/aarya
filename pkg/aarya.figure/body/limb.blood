@@ -1,116 +1,45 @@
-/// Arms and legs. A limb is one smooth shape along its bones, so a bend shows no join.
+/// Arms and legs: one thick line along two bones, bent softly at the joint.
 namespace aarya.figure
 
 /// How far a limb has turned to the far side of the body, from 0 to 1.
 pub fn far_side(limb: aarya.rig.Limb, middle: aarya.rig.V3) -> f32 {
-    std.f32.smoothstep(4.0, 34.0, middle.z - limb.start.z)
+    std.f32.smoothstep(2.0, 20.0, middle.z - limb.start.z)
 }
 
-/// An arm is drawn in layers, so it grows out of the shoulder instead of lying on the chest.
-@derive(Copy, Eq)
-pub enum Part {
-    /// The upper arm behind the trunk, which gives the shoulder its outline.
-    Rim
-    /// The same upper arm over the trunk. Its outline starts at the armpit, so shoulder and chest stay one shape.
-    Upper
-    /// Forearm and hand.
-    Fore
-    /// Forearm and hand reaching round from an upper arm that is hidden.
-    ForeAlone
+priv fn point_along(l: aarya.rig.Limb, k: f32, by: Pt) -> Pt {
+    let p = flat(if k < 1.0 { l.start.toward(l.joint, k) } else { l.joint.toward(l.end, k - 1.0) })
+    pt(p.x + by.x, p.y + by.y)
 }
 
-pub fn Part.has_hand(p: Part) -> bool { p is .Fore | .ForeAlone }
-
-/// One slice of a limb: its middle, the way across it, and half its width.
-@derive(Copy)
-pub struct Slice { pub at: Pt, pub across: Pt, pub half: f32 }
-
-pub fn Slice.edge(s: Slice, k: f32) -> Pt { pt(s.at.x + s.across.x * s.half * k, s.at.y + s.across.y * s.half * k) }
-
-/// Slices along two bones, rounded at the joint between them, which is slice 5. `r` is half the
-/// width at the start, along the first bone (3), at the joint, along the second (3) and at the end.
-pub fn slices(a: Pt, b: Pt, c: Pt, r: [f32; 9]) -> Vec<Slice> {
-    let enter = a.toward(b, 0.76)
-    let leave = b.toward(c, 0.24)
-    let line: Vec<(Pt, f32)> = [(a, r[0]), (a.toward(b, 0.25), r[1]), (a.toward(b, 0.5), r[2]), (enter, r[3])]
-    for t in [0.3f32, 0.5, 0.7] { line.push((enter.toward(b, t).toward(b.toward(leave, t), t), r[4])) }
-    line.push((leave, r[5]))
-    line.push((b.toward(c, 0.5), r[6]))
-    line.push((b.toward(c, 0.76), r[7]))
-    line.push((c, r[8]))
-    let n = line.len()
-    let out: Vec<Slice> = []
-    for i in 0..n {
-        let p = line[if i > 0 { i - 1 } else { 0 }].0
-        let q = line[if i + 1 < n { i + 1 } else { i }].0
-        let dx = q.x - p.x
-        let dy = q.y - p.y
-        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
-        out.push(Slice { at: line[i].0, across: pt(-dy / length, dx / length), half: line[i].1 })
-    }
-    out
-}
-
-/// Paints the slices as one shape. `lines` is where its outline starts, `cap` rounds off the first slice.
-pub fn limb<Msg: std.Storable>(mut v: web.View<Msg>, s: [Slice], tint: Tint, far: f32, lines: u64, cap: bool) {
-    let left = [x.edge(-1.0) for x in s]
-    let right = [x.edge(1.0) for x in s]
-    let n = s.len()
-    let first = s[0].half
-    let outline = ""
-    trace(mut outline, left[lines..n], true)
-    trace(mut outline, right[lines..n], true)
-    if cap && lines == 0 {
-        place(mut outline, "M", right[0])
-        arc(mut outline, first, first, true, left[0])
-    }
-    stroke(mut v, tint.line, 2.6, outline)
-    let skin = ""
-    trace(mut skin, left, true)
-    let back = [right[n - 1 - i] for i in 0..n]
-    trace(mut skin, back, false)
-    if cap { arc(mut skin, first, first, false, left[0]) }
-    skin.push("Z")
-    paint(mut v, tint.at(far), skin)
-    // The edge that turns from the light, which falls from the upper right, is shaded.
-    let dark = ""
-    for side in [-1.0f32, 1.0] {
-        // It fades in from the start of the limb, where the shoulder is lit.
-        let away = [std.f32.max((s[i].across.x * -0.92 + s[i].across.y * 0.39) * side, 0.0) * if cap { aarya.rig.clamp01(i.to_f32() / 4.0) } else { 1.0 } for i in 0..n]
-        let outer = [s[i].edge(side) for i in 0..n]
-        let inner = [s[n - 1 - i].edge(side * (1.0 - away[n - 1 - i] * 0.62)) for i in 0..n]
-        trace(mut dark, outer, true)
-        trace(mut dark, inner, false)
-        dark.push("Z")
-    }
-    tinted(mut v, tint.line, ".32", dark)
-}
-
-/// One part of a bare arm.
-pub fn arm<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, tint: Tint, far: f32, r: [f32; 9], size: f32, part: Part) {
-    let s = slices(flat(l.start), flat(l.joint), flat(l.end), r)
-    match part {
-        .Rim => limb(mut v, s[0..8], tint, far, 0, true)
-        .Upper => limb(mut v, s[0..8], tint, far, 2, true)
-        .Fore => {
-            hand(mut v, l, side, pose, size, tint, far)
-            // Fills the crook of a sharp bend, where the edges cross.
-            let elbow = ""
-            oval(mut elbow, s[5].at, r[4] * 0.96, r[4] * 0.96)
-            paint(mut v, tint.at(far), elbow)
-            limb(mut v, s[4..11], tint, far, 1, false)
-            paint(mut v, tint.at(far), elbow_crook(s, r[4]))
-        }
-        .ForeAlone => {
-            hand(mut v, l, side, pose, size, tint, far)
-            limb(mut v, s[4..11], tint, far, 0, true)
-        }
-    }
-}
-
-/// The inner side of the elbow, a little smaller than the arm there.
-priv fn elbow_crook(s: [Slice], r: f32) -> str {
+/// The line of a limb from `from` to `to`, where 0 is its start, 1 the joint and 2 its end, moved over by `by`.
+pub fn along_limb(l: aarya.rig.Limb, from: f32, to: f32, by: Pt) -> str {
     let d = ""
-    oval(mut d, s[4].at.toward(s[6].at, 0.5), r * 0.7, r * 0.7)
+    place(mut d, "M", point_along(l, from, by))
+    if from < 0.7 && to > 1.3 {
+        place(mut d, "L", point_along(l, 0.7, by))
+        place(mut d, "Q", point_along(l, 1.0, by))
+        place(mut d, " ", point_along(l, 1.3, by))
+    } else if from < 1.0 && to > 1.0 { place(mut d, "L", point_along(l, 1.0, by)) }
+    place(mut d, "L", point_along(l, to, by))
     d
+}
+
+/// A limb, or cloth over part of one, with a sliver of its deeper tone on the side away from the light.
+pub fn tube<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, from: f32, to: f32, width: f32, tint: Tint, far: f32) {
+    stroke(mut v, tint.shade, width, along_limb(l, from, to, pt(-1.8, 0.8)))
+    stroke(mut v, tint.at(far), width, along_limb(l, from, to, pt(0.0, 0.0)))
+}
+
+/// A gold ring round a limb, `k` along it as in `along_limb`.
+pub fn ring<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, k: f32, radius: f32, width: f32, gold: Tint) {
+    let d = ""
+    if k < 1.0 { hoop(mut d, l.start.toward(l.joint, k), l.upper.d, radius) } else { hoop(mut d, l.joint.toward(l.end, k - 1.0), l.lower.d, radius) }
+    stroke(mut v, gold.shade, width + 1.6, d)
+    stroke(mut v, gold.fill, width, d)
+}
+
+/// A bare arm and its hand. `width` is the arm's thickness.
+pub fn arm<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, skin: Tint, far: f32, width: f32, part: Part) {
+    hand(mut v, l, side, pose, width * 0.56, skin.at(far))
+    tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, width, skin, far)
 }

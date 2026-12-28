@@ -1,0 +1,90 @@
+/// In the golden mansion: Setaketu, and the five views opening before him.
+namespace aarya.scenes.tusita
+
+/// Half the width of a view.
+priv const VIEW: f32 = 33.0
+priv const GOLD: u32 = 0xf8bf3e
+
+pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, script: aarya.scenes.Script, shot: aarya.rig.Shot, maya: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Mansion, time)
+    for i in 0..script.lines.len() {
+        aarya.figure.group(mut v, "view-$i") { v =>
+            let since = time - script.begins(i)
+            if since > 0.0 { view(mut v, i, grown(since, script.each), maya) }
+        }
+    }
+    aarya.figure.at(mut v, aarya.figure.pt(-196.0, 22.0), 0.0, 0.8, 0.8)
+    aarya.characters.setaketu.draw(mut v, shot)
+    v.close()
+    aarya.backgrounds.front(mut v, .Mansion, time)
+}
+
+/// A view springs open, stands larger while he looks at it, and then settles among the others.
+priv fn grown(since: f32, each: f32) -> f32 {
+    let w = aarya.rig.clamp01(since / 0.6) - 1.0
+    let open = 1.0 + w * w * (2.7 * w + 1.7)
+    open * (1.0 + 0.24 * (1.0 - std.f32.smoothstep(each - 0.5, each, since)))
+}
+
+/// One view in its gold ring. They stand in an arc before him.
+priv fn view<Msg: std.Storable>(mut v: web.View<Msg>, i: u64, size: f32, maya: aarya.rig.Shot) {
+    let along = i.to_f32() - 2.0
+    aarya.figure.at(mut v, aarya.figure.pt(80.0 + along * 78.0, -182.0 + along * along * 9.0), 0.0, size, size)
+    let ring = ""
+    aarya.figure.oval(mut ring, aarya.figure.pt(0.0, 0.0), VIEW + 4.0, VIEW + 4.0)
+    aarya.figure.paint(mut v, GOLD, ring)
+    let clip = "tusita-view-$i"
+    let round = ""
+    aarya.figure.oval(mut round, aarya.figure.pt(0.0, 0.0), VIEW, VIEW)
+    let _ = v.open_svg("clipPath")
+    v.id(clip)
+    aarya.figure.paint(mut v, 0xffffff, round)
+    v.close()
+    let _ = v.open_svg("g")
+    v.attr("clip-path", "url(#$clip)")
+    if i == 0 { hourglass(mut v) } else if i == 1 { continent(mut v) } else if i == 2 { city(mut v) } else if i == 3 { crown(mut v) } else {
+        aarya.figure.paint(mut v, 0xffe3e6, "M-40-40H40V40H-40Z")
+        aarya.figure.at(mut v, aarya.figure.pt(0.0, 110.0), 0.0, 0.43, 0.43)
+        aarya.characters.mahamaya.draw(mut v, maya)
+        v.close()
+    }
+    v.close()
+    v.close()
+}
+
+/// The time.
+priv fn hourglass<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xffe7ad, "M-40-40H40V40H-40Z")
+    aarya.figure.paint(mut v, 0xffffff, "M-13-18H13C13-6 3-4 3 0 3 4 13 6 13 18H-13C-13 6-3 4-3 0-3-4-13-6-13-18Z")
+    aarya.figure.paint(mut v, 0xe88b3a, "M-10-9H10C8-4 2-3 1 0V9C6 10 10 13 11 18H-11C-10 13-6 10-1 9V0C-2-3-8-4-10-9Z")
+    aarya.figure.stroke(mut v, 0x9a5a2a, 4.6, "M-15-20H15M-15 20H15")
+}
+
+/// The continent, broad in the north and narrow in the south, with its rose-apple tree.
+priv fn continent<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0x79c3de, "M-40-40H40V40H-40Z")
+    aarya.figure.paint(mut v, 0xf4dfa4, "M-25-16C-16-25 16-25 25-16 27-6 13 4 8 14 5 22 2 27 0 27-3 27-5 20-8 13-13 4-27-6-25-16Z")
+    aarya.figure.paint(mut v, 0x7fb765, "M-21-15C-13-21 13-21 21-15 22-7 10 2 5 12 3 18 1 22 0 22-2 22-3 17-5 11-10 2-23-7-21-15Z")
+    aarya.figure.stroke(mut v, 0x7a4a2a, 3.0, "M0 4V-6")
+    aarya.figure.paint(mut v, 0x3f7f45, "M-10-9A7 7 0 0 1-4-17A7 7 0 0 1 8-15A6 6 0 0 1 8-5H-6A5 5 0 0 1-10-9Z")
+}
+
+/// The country, with the city of Kapilavatthu.
+priv fn city<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xcfeaf5, "M-40-40H40V40H-40Z")
+    aarya.figure.paint(mut v, 0xffffff, "M-40 4L-22-20-8-2 8-24 28 2 40-10V20H-40Z")
+    aarya.figure.paint(mut v, 0xa9cf83, "M-40 10C-16 2 16 2 40 10V40H-40Z")
+    aarya.figure.paint(mut v, 0xd98a4e, "M-24 18V2H-20V-4H-12V2H-7V-10L0-20 7-10V2H12V-4H20V2H24V18Z")
+    aarya.figure.paint(mut v, 0x8a4a2a, "M-4 18V8C-4 4 4 4 4 8V18ZM-18 10H-14V5H-18ZM14 10H18V5H14Z")
+}
+
+/// The family: a king's crown.
+priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xd8343f, "M-40-40H40V40H-40Z")
+    aarya.figure.paint(mut v, GOLD, "M-20 14L-24-10-11 0 0-18 11 0 24-10 20 14Z")
+    aarya.figure.paint(mut v, 0xd48d25, "M-20 10H20V17H-20Z")
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, 5.0), 5.0, 6.0, aarya.figure.Tint { fill: GOLD, shade: 0xd48d25 })
+    let tips = ""
+    for (x, y) in [(-24.0f32, -11.0f32), (0.0, -20.0), (24.0, -11.0)] { aarya.figure.oval(mut tips, aarya.figure.pt(x, y), 3.0, 3.0) }
+    aarya.figure.paint(mut v, 0xffe39a, tips)
+}

@@ -5,28 +5,43 @@ priv fn send(mut s: State, msg: Msg) {
     let _ = on(mut s, msg, web.Event.empty(), mut cmds)
 }
 
+priv fn act_named(mut s: State, name: str) {
+    let i = s.moves.named(name) ?? 99
+    send(mut s, .Act(i))
+}
+
 test "walking turns to the side and other states return to the chosen view" {
     let s = start("")
     send(mut s, .View(1))
-    send(mut s, .Act(1))
+    act_named(mut s, "Walk")
     assert s.actor.facing == 54.0
-    send(mut s, .Act(0))
+    act_named(mut s, "Stand")
     assert s.actor.facing == 28.0
 }
 
 test "talking moves the lips only while it lasts" {
     let s = start("")
-    send(mut s, .Act(5))
+    act_named(mut s, "Talk")
     assert s.actor.speech.on
-    send(mut s, .Act(0))
+    act_named(mut s, "Stand")
     assert !s.actor.speech.on
 }
 
 test "lips keep moving through a change of state" {
     let s = start("")
     send(mut s, .Speak)
-    send(mut s, .Act(4))
+    act_named(mut s, "Meditate")
     assert s.actor.speech.on
+}
+
+test "a state brings its own face, and the reader can still choose another" {
+    let s = start("")
+    act_named(mut s, "Cheer")
+    assert s.actor.expression == .Joy
+    send(mut s, .Face(0))
+    assert s.actor.expression == .Calm
+    act_named(mut s, "Sad")
+    assert s.actor.expression == .Sad
 }
 
 test "less motion changes the pose at once and plays no frames" {
@@ -34,7 +49,7 @@ test "less motion changes the pose at once and plays no frames" {
     let cmds = web.Cmds.new<Msg>()
     assert notify(mut s, .Media(1, true), mut cmds)
     let standing = s.actor.shot.bones.head.y
-    send(mut s, .Act(4))
+    act_named(mut s, "Meditate")
     assert s.actor.shot.bones.head.y > standing + 50.0
     assert !notify(mut s, .Frame(1, web.FrameEvent.parse("16,16,1,1,1,0")), mut cmds)
 }

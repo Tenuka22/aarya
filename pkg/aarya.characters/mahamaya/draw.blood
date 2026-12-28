@@ -1,25 +1,48 @@
-/// The order Queen Maha Maya's parts are drawn in.
+/// The order Queen Maha Maya's parts are drawn in, and her limbs.
 namespace aarya.characters.mahamaya
 
 /// Draws her inside an SVG whose origin is the ground under her feet.
 pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     let b = shot.bones
-    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 104.0)
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 50.0)
     let from_behind = b.chest.f.z < -0.2
-    aarya.figure.shadow(mut v, b, shot.pose.v[aarya.rig.HOP])
-    aarya.figure.group(mut v, "shawl") { v => if !from_behind { shawl(mut v, t, false) } }
-    aarya.figure.group(mut v, "tail") { v => if !from_behind { tail(mut v, shot) } }
-    aarya.figure.arms(mut v, b, false) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "bun") { v => if !from_behind { bun(mut v, shot) } }
+    aarya.figure.group(mut v, "shawl") { v => if !from_behind { aarya.figure.mantle(mut v, t, SHAWL, SILK.shade, GOLD.fill) } }
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
     let near = aarya.figure.near_leg(b)
-    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "foot-r" } else { "foot-l" }) { v => foot(mut v, shot, side) } }
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
     aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
     aarya.figure.group(mut v, "skirt") { v => skirt(mut v, t) }
-    aarya.figure.group(mut v, "shawl-side") { v => if !from_behind { shawl(mut v, t, true) } }
-    for side in [1u64, 0] { aarya.figure.shoulders(mut v, b, side) { mut v, side, part => arm(mut v, shot, side, part) } }
-    aarya.figure.group(mut v, "belt") { v => belt(mut v, t) }
-    aarya.figure.group(mut v, "neck") { v => neck(mut v, t) }
-    aarya.figure.group(mut v, "shawl-near") { v => if from_behind { shawl(mut v, t, true) } }
-    aarya.figure.group(mut v, "tail-near") { v => if from_behind { tail(mut v, shot) } }
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "lap-r" } else { "lap-l" }) { v => lap(mut v, b.legs[side]) } }
+    aarya.figure.group(mut v, "shawl-near") { v => if from_behind { aarya.figure.mantle(mut v, t, SHAWL, SILK.fill, GOLD.fill) } }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
     aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
-    aarya.figure.arms(mut v, b, true) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "bun-near") { v => if from_behind { bun(mut v, shot) } }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+/// Short silk sleeves and stacked bangles.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, far, ARM, part)
+    for k in [1.7f32, 1.86] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.4, GOLD) }
+    if part == .Fore { return }
+    aarya.figure.tube(mut v, l, 0.0, 0.34, ARM + 5.0, SILK, far)
+    aarya.figure.ring(mut v, l, 0.54, ARM * 0.5 + 2.2, 4.0, GOLD)
+}
+
+/// The skirt drawn round a folded leg. It swells into place as she sits.
+priv fn lap<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb) {
+    let folded = std.f32.smoothstep(0.35, 0.8, 1.0 - l.upper.d.y)
+    if folded > 0.02 { aarya.figure.tube(mut v, l, 0.15, 1.8, 30.0 * folded, CREAM, 0.0) }
+}
+
+/// A bare foot with an anklet. The skirt hides the rest of the leg.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, SKIN, far, .None)
+    aarya.figure.tube(mut v, l, 1.4, 2.0, 14.0, SKIN, far)
+    aarya.figure.ring(mut v, l, 1.96, 7.4, 4.0, GOLD)
 }

@@ -1,17 +1,17 @@
 /// The rig drawn over a character: bones, joints and the head as the unit of measure.
 namespace aarya.figure
 
-priv const RIG_BONE: Tint = Tint { fill: 0x2f6fb5, line: 0xffffff, far: 0x2f6fb5 }
+priv const RIG_BONE: u32 = 0x2f6fb5
 priv const RIG_LINE: u32 = 0x7f93a8
 
 /// `unit` is the height of the head. Lines one head apart run from the ground up.
 pub fn structure<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, unit: f32) {
     let b = shot.bones
     let guides = ""
-    for i in 0..7u32 {
+    for i in 0..4u32 {
         let y = i.to_f32() * -unit
-        place(mut guides, "M", pt(-150.0, y))
-        place(mut guides, "L", pt(150.0, y))
+        place(mut guides, "M", pt(-112.0, y))
+        place(mut guides, "L", pt(124.0, y))
     }
     let _ = v.open_svg("path")
     v.attr("fill", "none")
@@ -19,9 +19,9 @@ pub fn structure<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, 
     v.attr("stroke-dasharray", "2 6")
     v.attr("d", guides)
     v.close()
-    for i in 1..7u32 {
+    for i in 1..4u32 {
         let _ = v.open_svg("text")
-        v.attr("x", "-156")
+        v.attr("x", "-116")
         let y = ""
         num(mut y, i.to_f32() * -unit + 4.0)
         v.attr("y", y)
@@ -39,20 +39,22 @@ pub fn structure<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, 
         bone(mut d, b.neck, arm.start)
         bone(mut d, arm.start, arm.joint)
         bone(mut d, arm.joint, arm.end)
-        bone(mut d, arm.end, arm.end.plus(arm.tip.d.times(28.0)))
+        bone(mut d, arm.end, arm.end.plus(arm.tip.d.times(12.0)))
     }
     for leg in b.legs {
         bone(mut d, b.hips, leg.start)
         bone(mut d, leg.start, leg.joint)
         bone(mut d, leg.joint, leg.end)
-        bone(mut d, leg.end, leg.end.plus(leg.tip.at(aarya.rig.v3(0.0, 26.0, -8.0))))
+        bone(mut d, leg.end, leg.end.plus(leg.tip.at(aarya.rig.v3(0.0, 16.0, -6.0))))
     }
-    outlined(mut v, RIG_BONE, 0.0, d)
+    stroke(mut v, 0xffffff, 2.4, d)
+    paint(mut v, RIG_BONE, d)
     let joints = ""
-    for p in [b.hips, b.waist, b.neck, b.head] { oval(mut joints, flat(p), 5.0, 5.0) }
-    for l in b.arms { for p in [l.start, l.joint, l.end] { oval(mut joints, flat(p), 4.4, 4.4) } }
-    for l in b.legs { for p in [l.start, l.joint, l.end] { oval(mut joints, flat(p), 4.4, 4.4) } }
-    outlined(mut v, Tint { fill: 0xffffff, line: RIG_BONE.fill, far: 0xffffff }, 0.0, joints)
+    for p in [b.hips, b.waist, b.neck, b.head] { oval(mut joints, flat(p), 4.0, 4.0) }
+    for l in b.arms { for p in [l.start, l.joint, l.end] { oval(mut joints, flat(p), 3.4, 3.4) } }
+    for l in b.legs { for p in [l.start, l.joint, l.end] { oval(mut joints, flat(p), 3.4, 3.4) } }
+    stroke(mut v, RIG_BONE, 2.4, joints)
+    paint(mut v, 0xffffff, joints)
 }
 
 /// A long kite, thick near the end it turns about.
@@ -62,7 +64,7 @@ priv fn bone(mut d: str, from: aarya.rig.V3, to: aarya.rig.V3) {
     let dx = b.x - a.x
     let dy = b.y - a.y
     let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.05)
-    let w = std.f32.min(4.6, length * 0.2)
+    let w = std.f32.min(4.6, length * 0.16)
     let wide = a.toward(b, 0.18)
     place(mut d, "M", a)
     place(mut d, "L", pt(wide.x - dy / length * w, wide.y + dx / length * w))

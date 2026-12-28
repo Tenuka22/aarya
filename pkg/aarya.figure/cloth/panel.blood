@@ -92,9 +92,3 @@ pub fn Trunk.cut(t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32) -> str 
     d
 }
 
-/// The shade on the side turned from the light, which falls from the upper right.
-pub fn shade<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32, below: bool, ink: u32) {
-    let (from, _) = t.view_of(below)
-    if s.from > from + 30.0 { return }
-    tinted(mut v, ink, ".2", t.cut(Span { to: std.f32.min(from + 46.0, s.to), ..s }, low, high, out))
-}
