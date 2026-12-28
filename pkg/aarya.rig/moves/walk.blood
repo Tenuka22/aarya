@@ -1,0 +1,53 @@
+/// Clips any upright character can share. Channels are in pose.blood.
+namespace aarya.rig
+
+/// A stroll of two steps. `stride` scales the legs' swing, for a long skirt or a hurry. The left side plays the right side's keys half a cycle later.
+pub fn walk_cycle(seconds: f32, stride: f32) -> Clip {
+    let half = seconds / 2.0
+    let at = seconds / 100.0
+    let p = Pose.rest()
+    p.set(LEAN, 2.0)
+    // Arms swing close to the body.
+    p.set(ARM_R + LIFT, 5.0)
+    p.set(ARM_L + LIFT, 5.0)
+    p.set(ARM_R + TWIST, 16.0)
+    p.set(ARM_L + TWIST, 16.0)
+    p.set(LEG_R + TWIST, -6.0)
+    p.set(LEG_L + TWIST, -6.0)
+    let legs: [(u64, Vec<Key>); 3] = [
+        // Heel strike at 0, foot flat, push off near 50, then the knee folds to carry the foot through.
+        (SWING, [key(0.0, 25.0), key(at * 12.0, 21.0), key(at * 30.0, 2.0), key(at * 50.0, -21.0), key(at * 59.0, -13.0), key(at * 74.0, 18.0), key(at * 88.0, 29.0), key(seconds, 25.0)]),
+        (BEND, [key(0.0, 5.0), key(at * 12.0, 15.0), key(at * 32.0, 5.0), key(at * 50.0, 12.0), key(at * 68.0, 52.0), key(at * 87.0, 16.0), key(seconds, 5.0)]),
+        (TIP, [key(0.0, 16.0), key(at * 9.0, 0.0), key(at * 38.0, 0.0), key(at * 52.0, -24.0), key(at * 64.0, -44.0), key(at * 80.0, -6.0), key(at * 92.0, 14.0), key(seconds, 16.0)]),
+    ]
+    let arms: [(u64, Vec<Key>); 3] = [
+        // The elbow and hand reach their peaks a little after the shoulder.
+        (SWING, [key(0.0, -21.0), key(half, 13.0), key(seconds, -21.0)]),
+        (BEND, [key(0.0, 14.0), key(at * 8.0, 12.0), key(at * 58.0, 32.0), key(seconds, 14.0)]),
+        (TIP, [key(0.0, -4.0), key(at * 14.0, -10.0), key(at * 64.0, 14.0), key(seconds, -4.0)]),
+    ]
+    let tracks: Vec<Track> = [
+        track(HIP_TURN, [key(0.0, 6.0), key(half, -6.0), key(seconds, 6.0)]),
+        track(CHEST_TURN, [key(0.0, -12.0), key(half, 12.0), key(seconds, -12.0)]),
+        track(HEAD_TURN, [key(0.0, 6.0), key(half, -6.0), key(seconds, 6.0)]),
+        track(HIP_ROLL, [key(0.0, 0.0), key(at * 18.0, -2.4), key(half, 0.0), key(at * 68.0, 2.4), key(seconds, 0.0)]),
+        track(CHEST_ROLL, [key(0.0, 0.0), key(at * 22.0, 3.0), key(half, 0.0), key(at * 72.0, -3.0), key(seconds, 0.0)]),
+        track(HEAD_NOD, [key(0.0, 1.5), key(at * 14.0, 3.5), key(at * 36.0, -1.0), key(half, 1.5), key(at * 64.0, 3.5), key(at * 86.0, -1.0), key(seconds, 1.5)]),
+    ]
+    for (joint, keys) in legs { pair(mut tracks, LEG_R + joint, [key(k.at, k.value * stride) for k in keys], half, seconds) }
+    for (joint, keys) in arms { pair(mut tracks, ARM_R + joint, keys, half, seconds) }
+    Clip.cycle(seconds, p, move tracks)
+}
+
+/// Adds a track and the same track for the other side, `half` a cycle later.
+priv fn pair(mut tracks: Vec<Track>, channel: u64, keys: [Key], half: f32, seconds: f32) {
+    let first = [k for k in keys]
+    let other: Vec<Key> = []
+    let wrap = track(channel, [k for k in keys]).value(half, true)
+    other.push(key(0.0, wrap))
+    for k in keys { if k.at > half { other.push(key(k.at - half, k.value)) } }
+    for k in keys { if k.at > 0.0 && k.at < half { other.push(key(k.at + half, k.value)) } }
+    other.push(key(seconds, wrap))
+    tracks.push(track(channel, move first))
+    tracks.push(track(channel + 10, move other))
+}

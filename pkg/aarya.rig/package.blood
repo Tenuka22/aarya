@@ -1,0 +1,7 @@
+/// The character rig: bones, keyframed clips, a state machine and live layers. Pure code, no drawing.
+/// `aarya.ui` draws characters from it.
+Package {
+    name: "aarya.rig"
+    version: "0.1.0"
+    caps: []
+}

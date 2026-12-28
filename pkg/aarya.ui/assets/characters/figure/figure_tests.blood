@@ -1,0 +1,63 @@
+namespace aarya.ui.figure
+
+priv const FRAME: f32 = 0.016666667
+
+/// The largest distance any joint moves in one frame.
+priv fn leap(a: aarya.rig.Skeleton, b: aarya.rig.Skeleton) -> f32 {
+    let most = a.head.minus(b.head).length()
+    for i in 0..2u64 {
+        for (p, q) in [(a.arms[i].joint, b.arms[i].joint), (a.arms[i].end, b.arms[i].end), (a.legs[i].joint, b.legs[i].joint), (a.legs[i].end, b.legs[i].end)] {
+            most = std.f32.max(most, p.minus(q).length())
+        }
+    }
+    most
+}
+
+/// Runs from every state into every other, both settled and cut short, and checks each frame.
+priv fn every_change(body: aarya.rig.Body, moves: aarya.rig.Moves) {
+    let n = moves.acts.len().to_u32()
+    for from in 0..n {
+        for to in 0..n {
+            for wait in [20u32, 170] {
+                let a = aarya.rig.Actor.new(body, moves, 0, 0.0, "Hello.")
+                a.machine.go(moves, from)
+                for _ in 0..wait { a.step(moves, FRAME) }
+                a.machine.go(moves, to)
+                for _ in 0..150u32 {
+                    let before = a.shot.bones
+                    a.step(moves, FRAME)
+                    let now = a.shot.bones
+                    assert leap(before, now) < 24.0
+                    let low: f32 = body.seat + now.hips.y
+                    for leg in now.legs {
+                        low = std.f32.max(low, std.f32.max(leg.joint.y + body.knee, std.f32.max(body.heel(leg).y + body.sole, body.ball(leg).y + body.toe)))
+                    }
+                    assert low.abs() < 0.1
+                }
+            }
+        }
+    }
+}
+
+test "Siddhartha changes state without a jump and stays on the ground" { every_change(SIDDHARTHA, siddhartha_moves()) }
+test "Maha Maya changes state without a jump and stays on the ground" { every_change(MAHAMAYA, mahamaya_moves()) }
+
+test "palms meet in front of the chest" {
+    for (body, moves) in [(SIDDHARTHA, siddhartha_moves()), (MAHAMAYA, mahamaya_moves())] {
+        let b = body.solve(moves.acts[2].hold.sample(0.0), 0.0)
+        assert b.arms[0].end.minus(b.arms[1].end).length() < 24.0
+        assert b.arms[0].end.z - b.waist.z > 30.0
+    }
+}
+
+test "leaving meditation stands up before walking" {
+    let moves = siddhartha_moves()
+    let a = aarya.rig.Actor.new(SIDDHARTHA, moves, 4, 0.0, "")
+    a.machine.go(moves, 1)
+    a.facing = 90.0
+    for _ in 0..30u32 { a.step(moves, FRAME) }
+    assert a.machine.leaving()
+    for _ in 0..180u32 { a.step(moves, FRAME) }
+    assert !a.machine.leaving()
+    assert a.shot.bones.hips.y < -140.0
+}

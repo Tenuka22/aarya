@@ -1,0 +1,134 @@
+/// Siddhartha's face outline and his thick, wavy hair, swept back and curling at the neck.
+namespace aarya.ui.figure
+
+priv const SID_JAW: [[(f32, f32); 12]; 5] = [
+    [(0.0, -60.0), (40.0, -52.0), (57.0, -24.0), (60.0, 4.0), (58.0, 28.0), (47.0, 54.0), (25.0, 74.0), (0.0, 80.0), (-25.0, 74.0), (-52.0, 46.0), (-60.0, 4.0), (-44.0, -48.0)],
+    [(24.0, -60.0), (56.0, -48.0), (64.0, -20.0), (66.0, 8.0), (64.0, 30.0), (56.0, 55.0), (41.0, 74.0), (20.0, 81.0), (-6.0, 73.0), (-32.0, 46.0), (-44.0, 4.0), (-24.0, -46.0)],
+    [(44.0, -60.0), (66.0, -46.0), (67.0, -8.0), (80.0, 34.0), (70.0, 44.0), (70.0, 60.0), (56.0, 78.0), (34.0, 80.0), (6.0, 68.0), (-14.0, 42.0), (-20.0, 2.0), (2.0, -44.0)],
+    [(50.0, -40.0), (58.0, -34.0), (62.0, -14.0), (66.0, 8.0), (66.0, 26.0), (62.0, 42.0), (52.0, 62.0), (42.0, 66.0), (32.0, 56.0), (28.0, 32.0), (32.0, 2.0), (40.0, -26.0)],
+    [(20.0, -20.0), (26.0, -18.0), (30.0, -10.0), (32.0, 2.0), (32.0, 12.0), (30.0, 20.0), (26.0, 28.0), (20.0, 30.0), (14.0, 26.0), (10.0, 14.0), (12.0, 2.0), (16.0, -12.0)],
+]
+
+/// The hair over the brow: crown first, then the hairline from his left temple to his right.
+priv const SID_FRINGE: [[(f32, f32); 12]; 5] = [
+    [(-84.0, 10.0), (-85.0, -42.0), (-56.0, -87.0), (0.0, -100.0), (56.0, -87.0), (85.0, -42.0), (84.0, 10.0), (61.0, 10.0), (51.0, -30.0), (8.0, -50.0), (-42.0, -38.0), (-61.0, 10.0)],
+    [(-86.0, 14.0), (-89.0, -34.0), (-61.0, -85.0), (0.0, -100.0), (53.0, -89.0), (80.0, -50.0), (75.0, 4.0), (66.0, -8.0), (60.0, -38.0), (30.0, -51.0), (-14.0, -39.0), (-38.0, 26.0)],
+    [(-88.0, 22.0), (-92.0, -28.0), (-66.0, -83.0), (0.0, -99.0), (49.0, -91.0), (77.0, -62.0), (77.0, -44.0), (70.0, -46.0), (60.0, -51.0), (34.0, -45.0), (8.0, -14.0), (-14.0, 32.0)],
+    [(-86.0, 40.0), (-92.0, -30.0), (-60.0, -84.0), (0.0, -99.0), (54.0, -86.0), (86.0, -44.0), (82.0, -10.0), (72.0, -16.0), (62.0, -10.0), (54.0, 8.0), (46.0, 32.0), (24.0, 62.0)],
+    [(-86.0, 40.0), (-90.0, -32.0), (-56.0, -85.0), (0.0, -99.0), (56.0, -85.0), (90.0, -32.0), (86.0, 40.0), (62.0, 70.0), (32.0, 80.0), (0.0, 82.0), (-32.0, 80.0), (-62.0, 70.0)],
+]
+
+/// All of the hair, down to the nape.
+priv const SID_MASS: [[(f32, f32); 12]; 5] = [
+    [(0.0, -98.0), (54.0, -86.0), (82.0, -44.0), (82.0, 4.0), (78.0, 46.0), (62.0, 82.0), (0.0, 92.0), (-62.0, 82.0), (-78.0, 46.0), (-82.0, 4.0), (-82.0, -44.0), (-54.0, -86.0)],
+    [(0.0, -98.0), (50.0, -88.0), (77.0, -52.0), (76.0, -6.0), (68.0, 42.0), (56.0, 82.0), (0.0, 92.0), (-54.0, 92.0), (-80.0, 64.0), (-86.0, 18.0), (-87.0, -30.0), (-60.0, -80.0)],
+    [(0.0, -98.0), (46.0, -90.0), (72.0, -62.0), (62.0, -22.0), (36.0, 30.0), (14.0, 82.0), (-16.0, 96.0), (-54.0, 95.0), (-80.0, 68.0), (-88.0, 24.0), (-91.0, -24.0), (-66.0, -78.0)],
+    [(0.0, -98.0), (54.0, -86.0), (84.0, -46.0), (84.0, 2.0), (76.0, 48.0), (56.0, 86.0), (0.0, 97.0), (-46.0, 94.0), (-76.0, 66.0), (-86.0, 20.0), (-90.0, -26.0), (-62.0, -80.0)],
+    [(0.0, -98.0), (56.0, -84.0), (88.0, -34.0), (87.0, 12.0), (78.0, 56.0), (52.0, 90.0), (0.0, 98.0), (-52.0, 90.0), (-78.0, 56.0), (-87.0, 12.0), (-88.0, -34.0), (-56.0, -84.0)],
+]
+
+/// Locks that flick out at the ends as (round, down, reach). They break the hair's edge from every side.
+priv const SID_FLICKS: [(f32, f32, f32); 17] = [
+    (96.0, 20.0, 11.0), (104.0, 52.0, 14.0), (112.0, 84.0, 17.0), (128.0, -10.0, 9.0), (134.0, 36.0, 13.0), (142.0, 70.0, 15.0), (160.0, 90.0, 13.0),
+    (176.0, 24.0, 8.0), (184.0, 60.0, 9.0), (200.0, 90.0, 13.0), (218.0, 70.0, 15.0), (226.0, 36.0, 13.0), (232.0, -10.0, 9.0), (248.0, 84.0, 17.0),
+    (256.0, 52.0, 14.0), (264.0, 20.0, 11.0), (240.0, -40.0, 8.0),
+]
+
+/// Lighter locks swept back from the brow, as (round, up) on the skull.
+priv const SID_LOCKS: [[(f32, f32); 4]; 14] = [
+    [(26.0, 36.0), (6.0, 48.0), (-24.0, 56.0), (-58.0, 52.0)], [(34.0, 42.0), (14.0, 58.0), (-24.0, 68.0), (-72.0, 62.0)], [(18.0, 31.0), (-6.0, 40.0), (-34.0, 44.0), (-62.0, 36.0)],
+    [(4.0, 28.0), (-18.0, 33.0), (-42.0, 33.0), (-68.0, 22.0)], [(-34.0, 24.0), (-52.0, 22.0), (-68.0, 12.0), (-80.0, -2.0)], [(44.0, 32.0), (56.0, 40.0), (72.0, 40.0), (90.0, 30.0)],
+    [(40.0, 48.0), (60.0, 56.0), (84.0, 52.0), (108.0, 40.0)], [(-78.0, 46.0), (-94.0, 36.0), (-108.0, 20.0), (-116.0, 0.0)], [(-90.0, 60.0), (-112.0, 46.0), (-130.0, 26.0), (-138.0, 4.0)],
+    [(-120.0, 62.0), (-142.0, 46.0), (-156.0, 24.0), (-160.0, 0.0)], [(170.0, 64.0), (172.0, 44.0), (178.0, 22.0), (174.0, 0.0)], [(130.0, 60.0), (142.0, 42.0), (146.0, 20.0), (142.0, -2.0)],
+    [(100.0, 56.0), (114.0, 38.0), (120.0, 18.0), (116.0, -4.0)], [(56.0, 24.0), (66.0, 24.0), (78.0, 16.0), (86.0, 2.0)],
+]
+
+/// Small locks that fall on the brow.
+priv const SID_WISPS: [[(f32, f32); 4]; 6] = [
+    [(22.0, 52.0), (6.0, 44.0), (-10.0, 37.0), (-20.0, 38.0)], [(-2.0, 50.0), (-20.0, 40.0), (-36.0, 30.0), (-46.0, 30.0)], [(26.0, 50.0), (38.0, 42.0), (48.0, 33.0), (56.0, 32.0)],
+    [(-54.0, 30.0), (-64.0, 10.0), (-68.0, -10.0), (-62.0, -26.0)], [(54.0, 30.0), (64.0, 10.0), (68.0, -10.0), (62.0, -26.0)], [(14.0, 50.0), (2.0, 41.0), (-4.0, 33.0), (2.0, 28.0)],
+]
+
+/// The mass of hair with its flicked ends. `sway` and `drop` let the ends lag behind the head.
+priv fn sid_mass<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, sway: f32, drop: f32) {
+    let flicks = ""
+    let strands = ""
+    for (round, down, reach) in SID_FLICKS {
+        let out = aarya.rig.sin_deg(round + h.yaw)
+        let depth = aarya.rig.cos_deg(round + h.yaw)
+        let low = aarya.rig.clamp01((down + 20.0) / 120.0)
+        // The hair draws in a little toward the nape.
+        let x = (82.0 - std.f32.max(down - 40.0, 0.0) * 0.3) * out
+        let p = pt(x + sway * low, down + h.nod * 60.0 * depth + drop * low)
+        taper(mut flicks, [pt(p.x - out * 16.0, p.y - 24.0), pt(p.x - out * 2.0, p.y - 8.0), pt(p.x + out * reach * 0.55, p.y + 1.0), pt(p.x + out * reach, p.y - reach * 0.55)], 11.0)
+        taper(mut strands, [pt(p.x - out * 30.0, p.y - 34.0), pt(p.x - out * 16.0, p.y - 14.0), pt(p.x - out * 3.0, p.y - 4.0), pt(p.x + out * reach * 0.4, p.y)], 1.7)
+    }
+    outlined(mut v, SID_HAIR, 0.0, flicks)
+    outlined(mut v, SID_HAIR, 0.0, blob(h.outline(SID_MASS)))
+    paint(mut v, SID_HAIR.fill, flicks)
+    paint(mut v, SID_HAIR_LIGHT, strands)
+}
+
+/// The hair behind the face and neck, drawn before the trunk.
+priv fn sid_hair<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = head_of(shot.bones)
+    at(mut v, h.at, h.turn, SID_HEAD, SID_HEAD)
+    sid_mass(mut v, h, shot.drop.x * -1.6, shot.hair)
+    v.close()
+}
+
+priv fn sid_head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = head_of(shot.bones)
+    at(mut v, h.at, h.turn, SID_HEAD, SID_HEAD)
+    let sway = shot.drop.x * -1.6
+    group(mut v, "face") { v =>
+        if h.yaw < 165.0 {
+            let outline = h.outline(SID_JAW)
+            outlined(mut v, SID_SKIN, 0.0, blob(outline))
+            features(mut v, "sid-eye", h, shot.pose, shot.mouth, SID_FACE)
+            sid_mark(mut v, h)
+        }
+    }
+    group(mut v, "fringe") { v =>
+        outlined(mut v, SID_HAIR, 0.0, blob(h.outline(SID_FRINGE)))
+        let wisps = ""
+        for w in SID_WISPS { h.lock(mut wisps, w, 5.0, 74.0) }
+        paint(mut v, SID_HAIR.fill, wisps)
+        let locks = ""
+        for k in SID_LOCKS { h.lock(mut locks, k, 2.4, 90.0) }
+        paint(mut v, SID_HAIR_LIGHT, locks)
+    }
+    // From behind, the hair covers the neck.
+    group(mut v, "nape") { v => if h.yaw > 90.0 { sid_mass(mut v, h, sway, shot.hair) } }
+    for side in [-1.0f32, 1.0] {
+        group(mut v, if side < 0.0 { "ear-r" } else { "ear-l" }) { v =>
+            if ear(mut v, h, side, SID_FACE) is .Some(p) { sid_earring(mut v, p, sway - h.turn) }
+        }
+    }
+    v.close()
+}
+
+/// The pale mark on his brow.
+priv fn sid_mark<Msg: std.Storable>(mut v: web.View<Msg>, h: Head) {
+    let s = h.spot(0.0, 19.0, 70.0)
+    if s.narrow < 0.2 { return }
+    let w = 5.4 * s.narrow
+    let d = ""
+    place(mut d, "M", pt(s.at.x - w, s.at.y - 11.0))
+    place(mut d, "C", pt(s.at.x - w, s.at.y + 14.0))
+    place(mut d, " ", pt(s.at.x + w, s.at.y + 14.0))
+    place(mut d, " ", pt(s.at.x + w, s.at.y - 11.0))
+    stroke(mut v, 0xfff3d2, 2.4, d)
+    let dot = ""
+    oval(mut dot, pt(s.at.x, s.at.y + 2.0), 2.0 * s.narrow, 2.2)
+    paint(mut v, 0xe08a3a, dot)
+}
+
+priv fn sid_earring<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32) {
+    at(mut v, p, turn, 1.0, 1.0)
+    paint(mut v, SID_GOLD.deep, "M-5.500 3A5.500 6 0 1 1 5.500 3A5.500 6 0 1 1-5.500 3ZM-11 22A11 12 0 1 1 11 22A11 12 0 1 1-11 22Z")
+    paint(mut v, SID_GOLD.fill, "M-4.300 3A4.300 4.800 0 1 1 4.300 3A4.300 4.800 0 1 1-4.300 3ZM-9.600 22A9.600 10.600 0 1 1 9.600 22A9.600 10.600 0 1 1-9.600 22Z")
+    paint(mut v, 0x2f7d5a, "M-4 21A4 5 0 1 1 4 21A4 5 0 1 1-4 21Z")
+    paint(mut v, SID_PEARL, "M-12 32A4 4 0 1 1-4 32A4 4 0 1 1-12 32ZM4 32A4 4 0 1 1 12 32A4 4 0 1 1 4 32ZM-4.500 38A4.500 4.500 0 1 1 4.500 38A4.500 4.500 0 1 1-4.500 38Z")
+    v.close()
+}

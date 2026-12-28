@@ -1,0 +1,45 @@
+/// Queen Maha Maya's build and colours, after reference.png. She stands a little over six heads tall.
+namespace aarya.ui.figure
+
+pub const MAHAMAYA: aarya.rig.Body = aarya.rig.Body {
+    hip: 18.0, thigh: 118.0, shin: 110.0, ankle: 20.0, foot: 22.0, sole: 8.0, toe: 6.0,
+    waist: 54.0, shoulder: 72.0, shoulder_out: 36.0, neck: 96.0, head: 57.0,
+    upper_arm: 68.0, forearm: 58.0, seat: 30.0, knee: 26.0,
+}
+/// Where her palms meet, in the order of `Pose.limb`.
+priv const MAYA_PALMS: [f32; 10] = [0.0, 10.0, 18.6, 48.1, 136.8, 26.1, 20.4, 44.1, 0.0, 0.0]
+/// Her head is drawn at about twice its size.
+priv const MAYA_HEAD: f32 = 0.48
+
+priv const MAYA_SKIN: Tint = Tint { fill: 0xfbcfa4, line: 0xbb7748, far: 0xf0bb8c }
+priv const MAYA_CREAM: Tint = Tint { fill: 0xfdf3da, line: 0xbf9c5e, far: 0xeedfb8 }
+/// The lower layer of the skirt.
+priv const MAYA_SHADE: Tint = Tint { fill: 0xf5e5c0, line: 0xb8935a, far: 0xeedfb8 }
+priv const MAYA_CREASE: u32 = 0xdfc793
+priv const MAYA_SILK: Tint = Tint { fill: 0xf3cf74, line: 0xb07e2a, far: 0xe0b655 }
+priv const MAYA_SILK_CREASE: u32 = 0xcf9d3d
+priv const MAYA_GOLD: Gold = Gold { fill: 0xe3aa3d, deep: 0x94601c, pale: 0xffe8a6 }
+priv const MAYA_PEARL: u32 = 0xfbf3e2
+priv const MAYA_HAIR: Tint = Tint { fill: 0x33201a, line: 0x1f120e, far: 0x33201a }
+priv const MAYA_HAIR_LIGHT: u32 = 0x5e3d2e
+/// Her face follows her painting in reference.png and the way temple art shows the mother of the Buddha: a full
+/// soft oval, lowered eyes under heavy lids, arched brows and a small, gentle smile.
+priv const MAYA_FACE: FaceLook = FaceLook {
+    skin: 0xfbcfa4, line: 0xc07a4c, slim: 0.84, blush: 0xf07f62, ink: 0x2b1610, iris: 0x4e2c1c, brow: 0x3c231a, lip: 0xe27868, lip_line: 0xa2443a,
+    eye: 14.8, eye_round: 24.5, eye_up: -8.0, eye_open: 0.62, lid: 3.6, lowered: 2.4, wing: 3.0, lash: 5.5, brow_width: 4.2, brow_up: 13.5, brow_reach: 4.0,
+    nose_up: -30.0, mouth_up: -42.0, mouth: 11.4, lip_full: 1.1, gentle: 0.6, ear: 1.1, ear_round: 86.0, ear_up: -12.0,
+}
+
+/// Half widths of her arm.
+priv const MAYA_ARM: [f32; 9] = [11.0, 11.2, 10.2, 9.2, 8.8, 8.8, 8.2, 7.0, 6.0]
+
+priv fn maya_girths() -> Vec<Girth> {
+    // Shoulders, bust, a narrow waist and full hips; the skirt closes at the knees and opens at the hem.
+    let table: [(f32, f32, f32, f32); 22] = [
+        (-288.0, 62.0, 48.0, 0.0), (-262.0, 54.0, 43.0, 0.0), (-225.0, 46.0, 38.0, 0.0), (-185.0, 42.0, 35.0, 0.0), (-145.0, 43.0, 35.0, 0.0), (-105.0, 47.0, 37.0, 0.0),
+        (-70.0, 50.0, 39.0, 0.0), (-48.0, 48.5, 38.0, 0.0), (-28.0, 42.0, 33.0, 0.0), (-10.0, 34.0, 27.0, 0.0), (6.0, 29.5, 24.0, 0.0),
+        (18.0, 29.0, 23.0, 0.0), (32.0, 32.0, 25.0, 2.0), (44.0, 36.0, 30.0, 5.0), (54.0, 37.5, 31.0, 6.0), (64.0, 36.5, 27.0, 3.0),
+        (74.0, 36.0, 21.0, 0.0), (81.0, 33.0, 18.0, 0.0), (89.0, 21.0, 14.0, 0.0), (95.0, 13.0, 12.0, 0.0), (101.0, 11.0, 11.0, 0.0), (120.0, 10.5, 10.5, 0.0),
+    ]
+    [Girth { up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
+}

@@ -1,0 +1,76 @@
+/// Vectors and bone frames. Angles are in degrees. On screen x is right, y is down and z is toward the viewer.
+namespace aarya.rig
+
+priv const DEG: f32 = 0.017453292
+
+@derive(Copy, Show)
+pub struct V3 { pub x: f32, pub y: f32, pub z: f32 }
+
+pub fn v3(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+pub fn V3.plus(a: V3, b: V3) -> V3 { V3 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z } }
+pub fn V3.minus(a: V3, b: V3) -> V3 { V3 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z } }
+pub fn V3.times(a: V3, k: f32) -> V3 { V3 { x: a.x * k, y: a.y * k, z: a.z * k } }
+pub fn V3.toward(a: V3, b: V3, t: f32) -> V3 { a.plus(b.minus(a).times(t)) }
+pub fn V3.length(a: V3) -> f32 { (a.x * a.x + a.y * a.y + a.z * a.z).sqrt() }
+
+pub fn sin_deg(a: f32) -> f32 { (a * DEG).sin() }
+pub fn cos_deg(a: f32) -> f32 { (a * DEG).cos() }
+pub fn atan_deg(y: f32, x: f32) -> f32 { y.atan2(x) / DEG }
+pub fn clamp01(x: f32) -> f32 { std.f32.clamp(x, 0.0, 1.0) }
+
+priv fn blend(a: V3, ka: f32, b: V3, kb: f32) -> V3 { a.times(ka).plus(b.times(kb)) }
+
+/// A bone's axes: `l` to the character's left, `d` along the bone (down when standing), `f` forward.
+@derive(Copy, Show)
+pub struct Frame { pub l: V3, pub d: V3, pub f: V3 }
+
+/// Facing the viewer at 0, screen right at 90, away at 180.
+pub fn Frame.facing(yaw: f32) -> Frame {
+    let s = sin_deg(yaw)
+    let c = cos_deg(yaw)
+    Frame { l: v3(c, 0.0, -s), d: v3(0.0, 1.0, 0.0), f: v3(s, 0.0, c) }
+}
+
+/// Swings the bone's end forward.
+pub fn Frame.swing(m: Frame, a: f32) -> Frame {
+    let s = sin_deg(a)
+    let c = cos_deg(a)
+    Frame { l: m.l, d: blend(m.d, c, m.f, s), f: blend(m.f, c, m.d, -s) }
+}
+
+/// Moves the bone's end to the character's left.
+pub fn Frame.lift(m: Frame, a: f32) -> Frame {
+    let s = sin_deg(a)
+    let c = cos_deg(a)
+    Frame { l: blend(m.l, c, m.d, -s), d: blend(m.l, s, m.d, c), f: m.f }
+}
+
+/// Turns about the bone, toward the character's left.
+pub fn Frame.turn(m: Frame, a: f32) -> Frame {
+    let s = sin_deg(a)
+    let c = cos_deg(a)
+    Frame { l: blend(m.l, c, m.f, -s), d: m.d, f: blend(m.l, s, m.f, c) }
+}
+
+/// The point at `p` in this frame, measured from the bone's start.
+pub fn Frame.at(m: Frame, p: V3) -> V3 {
+    m.l.times(p.x).plus(m.d.times(p.y)).plus(m.f.times(p.z))
+}
+
+/// A damped spring. `pull` is its frequency in radians per second; `damping` 1 settles without overshoot.
+@derive(Copy)
+pub struct Spring { pub x: f32 = 0.0, pub v: f32 = 0.0 }
+
+pub fn Spring.follow(mut s: Spring, target: f32, pull: f32, damping: f32, dt: f32) {
+    // Two half steps keep the stiffest springs stable at 30 frames a second.
+    for _ in 0..2 {
+        s.v += (pull * pull * (target - s.x) - 2.0 * damping * pull * s.v) * dt * 0.5
+        s.x += s.v * dt * 0.5
+    }
+}
+
+/// A repeatable number in 0..1 for the `n`th event.
+pub fn chance(n: f32) -> f32 {
+    let x = (n * 12.9898 + 4.1).sin() * 437.58
+    x - x.floor()
+}

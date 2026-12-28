@@ -1,0 +1,125 @@
+namespace aarya.rig
+
+/// Bone lengths of one character, in drawing units.
+@derive(Copy)
+pub struct Body {
+    /// From the middle of the hips to each hip joint.
+    pub hip: f32
+    pub thigh: f32
+    pub shin: f32
+    /// Ankle to sole.
+    pub ankle: f32
+    /// Ankle to the ball of the foot, then the foot's radius at the heel and at the toes.
+    pub foot: f32
+    pub sole: f32
+    pub toe: f32
+    /// Hips to waist.
+    pub waist: f32
+    /// Waist to shoulder height, and out to each shoulder.
+    pub shoulder: f32
+    pub shoulder_out: f32
+    /// Waist to the base of the neck, and on to the middle of the head.
+    pub neck: f32
+    pub head: f32
+    pub upper_arm: f32
+    pub forearm: f32
+    /// Radii that rest on the ground when sitting.
+    pub seat: f32
+    pub knee: f32
+}
+
+/// `start` to `joint` to `end`, with the frames of both bones and of the hand or foot.
+@derive(Copy)
+pub struct Limb {
+    pub start: V3
+    pub joint: V3
+    pub end: V3
+    pub upper: Frame
+    pub lower: Frame
+    pub tip: Frame
+}
+
+/// Every bone in place. The origin is on the ground under the character.
+/// Limbs are indexed by side: 0 is the character's right, 1 the left.
+@derive(Copy)
+pub struct Skeleton {
+    pub hips: V3
+    pub pelvis: Frame
+    pub waist: V3
+    pub chest: Frame
+    pub neck: V3
+    pub head: V3
+    pub skull: Frame
+    pub arms: [Limb; 2]
+    pub legs: [Limb; 2]
+}
+
+/// The heel and the ball of the foot, `sole` and `toe` above whatever the foot stands on.
+pub fn Body.heel(b: Body, leg: Limb) -> V3 { leg.end.plus(leg.tip.at(v3(0.0, -6.0, b.sole - b.ankle))) }
+pub fn Body.ball(b: Body, leg: Limb) -> V3 { leg.end.plus(leg.tip.at(v3(0.0, b.foot, b.toe - b.ankle))) }
+
+/// Places the bones for a pose, facing `yaw`, with the lowest part of the body on the ground.
+pub fn Body.solve(b: Body, p: Pose, yaw: f32) -> Skeleton {
+    let ground = Frame.facing(yaw + p.v[HIP_TURN])
+    let pelvis = ground.lift(p.v[HIP_ROLL]).swing(-p.v[LEAN])
+    let legs = [b.leg(p, ground, pelvis, 0), b.leg(p, ground, pelvis, 1)]
+    let low = b.seat
+    for leg in legs {
+        low = std.f32.max(low, leg.joint.y + b.knee)
+        low = std.f32.max(low, b.heel(leg).y + b.sole)
+        low = std.f32.max(low, b.ball(leg).y + b.toe)
+    }
+    let hips = ground.l.times(p.v[SHIFT]).plus(v3(0.0, -low - p.v[HOP], 0.0))
+    for i in 0..2u64 {
+        legs[i].start = legs[i].start.plus(hips)
+        legs[i].joint = legs[i].joint.plus(hips)
+        legs[i].end = legs[i].end.plus(hips)
+    }
+    let waist = hips.plus(pelvis.at(v3(0.0, -b.waist, 0.0)))
+    let chest = pelvis.turn(p.v[CHEST_TURN]).lift(p.v[CHEST_ROLL]).swing(-p.v[CHEST_BEND])
+    let neck = waist.plus(chest.at(v3(0.0, -b.neck, 0.0)))
+    // The head keeps half of the trunk's tilt, which holds the eyes level.
+    let level = Frame.facing(atan_deg(chest.f.x, chest.f.z))
+    let base = Frame { l: chest.l.toward(level.l, 0.5), d: chest.d.toward(level.d, 0.5), f: chest.f.toward(level.f, 0.5) }
+    let skull = base.turn(p.v[HEAD_TURN]).lift(p.v[HEAD_ROLL]).swing(-p.v[HEAD_NOD])
+    Skeleton {
+        hips, pelvis, waist, chest, neck, skull, legs,
+        head: neck.plus(skull.at(v3(0.0, -b.head, 2.0))),
+        arms: [b.arm(p, waist, chest, 0), b.arm(p, waist, chest, 1)],
+    }
+}
+
+priv fn side_sign(side: u64) -> f32 { if side == 0 { -1.0 } else { 1.0 } }
+
+priv fn Body.arm(b: Body, p: Pose, waist: V3, chest: Frame, side: u64) -> Limb {
+    let s = side_sign(side)
+    let at = ARM_R + side * 10
+    // A breath raises the shoulders a little.
+    let start = waist.plus(chest.at(v3(s * b.shoulder_out, -b.shoulder - p.v[BREATH] * 1.6, 0.0)))
+    let upper = chest.turn(s * p.v[at + SPLAY]).lift(s * p.v[at + LIFT]).swing(p.v[at + SWING]).turn(-s * p.v[at + TWIST])
+    let joint = start.plus(upper.d.times(b.upper_arm))
+    let lower = upper.swing(p.v[at + BEND])
+    let end = joint.plus(lower.d.times(b.forearm))
+    let tip = lower.swing(p.v[at + TIP]).lift(s * p.v[at + TIP_LIFT]).turn(-s * p.v[at + PALM])
+    Limb { start, joint, end, upper, lower, tip }
+}
+
+/// Measured from the hips; `solve` then finds the ground.
+priv fn Body.leg(b: Body, p: Pose, ground: Frame, pelvis: Frame, side: u64) -> Limb {
+    let s = side_sign(side)
+    let at = LEG_R + side * 10
+    let reach = b.thigh + b.shin
+    // Shifting the hips leans both legs back over the planted feet.
+    let lean = atan_deg(p.v[SHIFT], reach)
+    let crouch = p.v[CROUCH]
+    let start = pelvis.at(v3(s * b.hip, 0.0, 0.0))
+    let swing = p.v[at + SWING] + crouch
+    let bend = p.v[at + BEND] + crouch * 2.0
+    let upper = ground.turn(s * p.v[at + SPLAY]).lift(s * p.v[at + LIFT] - lean).swing(swing).turn(-s * p.v[at + TWIST])
+    let joint = start.plus(upper.d.times(b.thigh))
+    let lower = upper.swing(-bend)
+    let end = joint.plus(lower.d.times(b.shin))
+    // `TIP` counts from flat ground, so standing and walking feet need no correction.
+    let tip = lower.swing(bend - swing + 90.0 + p.v[at + TIP])
+    Limb { start, joint, end, upper, lower, tip }
+}
