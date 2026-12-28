@@ -1,0 +1,99 @@
+namespace aarya.design
+
+pub const BIRTHPLACES: [str; 4] = ["Lumbini", "Bodh Gaya", "Sarnath", "Kusinara"]
+pub const STEPS: [str; 5] = ["Birth at Lumbini", "The four sights", "Leaving the palace", "Under the Bodhi tree", "The first teaching"]
+priv const RIGHT_ANSWER: u32 = 0u32
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    OpenPetal
+    ResetPetals
+    Press
+    Pick(u32)
+    Check
+    NextQuestion
+    Step(u32)
+    ResetPath
+    AddPoints
+    AddDay
+    Sound
+    ShowPath(bool)
+    Name
+    Toast
+}
+
+pub struct State {
+    pub petals: u32
+    pub picked: Option<u32>
+    pub checked: bool
+    pub steps_done: u32
+    pub points: u32
+    pub points_seq: u32
+    pub days: u32
+    pub sound: bool
+    pub path_view: bool
+    pub name: str
+    pub name_error: str
+    pub toast: str
+    pub toast_seq: u32
+}
+
+pub fn start(_init: str) -> State {
+    State {
+        petals: 3, picked: .None, checked: false, steps_done: 2, points: 120, points_seq: 0, days: 4,
+        sound: true, path_view: true, name: "", name_error: "", toast: "", toast_seq: 0,
+    }
+}
+
+pub fn State.is_right(s: State) -> bool { s.picked == .Some(RIGHT_ANSWER) }
+
+priv fn say(mut s: State, text: str, mut cmds: web.Cmds<Msg>) {
+    s.toast = text.clone()
+    s.toast_seq += 1
+    cmds.timeout(s.toast_seq, 2600)
+}
+
+pub fn on(mut s: State, move msg: Msg, ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
+    match msg {
+        .OpenPetal => { if s.petals < aarya.ui.PETALS { s.petals += 1 } }
+        .ResetPetals => { s.petals = 0 }
+        .Press => {}
+        .Pick(i) => { if !s.checked { s.picked = .Some(i) } }
+        .Check => { if s.picked is .Some(_) { s.checked = true } }
+        .NextQuestion => {
+            s.picked = .None
+            s.checked = false
+        }
+        .Step(i) => {
+            if i == s.steps_done {
+                s.steps_done += 1
+                say(mut s, "${STEPS[i.to_u64()]} finished", mut cmds)
+            }
+        }
+        .ResetPath => { s.steps_done = 0 }
+        .AddPoints => {
+            s.points += 10
+            s.points_seq += 1
+        }
+        .AddDay => { s.days = if s.days >= 7 { 0 } else { s.days + 1 } }
+        .Sound => { s.sound = !s.sound }
+        .ShowPath(p) => { s.path_view = p }
+        .Name => {
+            s.name = ev.value.clone()
+            s.name_error = if s.name.len() > 0 && s.name.trim().len() < 2 { "Use at least 2 letters." } else { "" }
+        }
+        .Toast => say(mut s, "Progress saved", mut cmds)
+    }
+    true
+}
+
+/// Only the newest toast's timer may dismiss it.
+pub fn notify(mut s: State, ev: web.HostEvent) -> bool {
+    if ev is .Timeout(id) {
+        if id == s.toast_seq && !s.toast.is_empty() {
+            s.toast = ""
+            return true
+        }
+    }
+    false
+}

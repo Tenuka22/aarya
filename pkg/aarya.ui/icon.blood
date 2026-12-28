@@ -1,0 +1,20 @@
+namespace aarya.ui
+
+@derive(Copy, Eq, Show)
+pub enum Icon { Check, Cross, Lock, Flame, Star, Book }
+
+/// Decorative glyph in the current text colour. The control around it carries the name.
+pub fn icon<Msg: std.Storable>(mut v: web.View<Msg>, kind: Icon) {
+    v.svg("0 0 24 24") { v =>
+        v.class(if kind is .Flame { "icon icon-flame" } else { "icon" })
+        v.aria_hidden()
+        v.svg_path(match kind {
+            .Check => "M9.6 18.6 3.4 12.4l2.5-2.5 3.7 3.7 8.5-8.5 2.5 2.5z",
+            .Cross => "M12 9.5 17.3 4.2 19.8 6.7 14.5 12l5.3 5.3-2.5 2.5L12 14.5l-5.3 5.3-2.5-2.5L9.5 12 4.2 6.7l2.5-2.5z",
+            .Lock => "M7 10V7.5a5 5 0 0 1 10 0V10h1.5v10.5h-13V10zm3 0h4V7.5a2 2 0 0 0-4 0z",
+            .Flame => "M12.4 2c.5 4.2 5.9 6.3 5.9 12a6.3 6.3 0 0 1-12.6 0c0-2.8 1.5-4.6 2.8-6 .2 1.5.8 2.4 1.7 2.9C9.9 7.5 10.6 4.3 12.4 2z",
+            .Star => "m12 2.600 2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500l-5.900 3.100 1.200-6.500L2.500 9.500l6.600-.900z",
+            .Book => "M3 5c3.200-.900 6-.600 8.200 1v13.500C9 18 6.200 17.700 3 18.500zm18 0c-3.200-.900-6-.600-8.200 1v13.500c2.200-1.500 5-1.800 8.200-1z",
+        })
+    }
+}

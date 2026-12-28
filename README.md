@@ -18,8 +18,12 @@ Both views read the same lesson graph and share one progress record.
 |---|---|
 | `pkg/aarya.core` | Lesson types, prerequisite graph, path and progress logic. No I/O (`caps: []`). |
 | `pkg/aarya.content` | Every lesson, written as Blood code. |
+| `pkg/aarya.ui` | Shared components: typed views in Blood, looks and motion in `aarya.css`. |
+| `apps/design` | The `/design` gallery, one WebAssembly island. |
+| `apps/web` | Builds the static site into `target/web`. |
+| `apps/server` | HTTP API over the lessons. Also serves the built site. |
 
-Also in the repo: `apps/server`, an HTTP API over the lessons. Planned, not built yet: web app (WebAssembly), iOS, Android, desktop.
+Planned, not built yet: lesson pages, iOS, Android, desktop.
 See [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ## Develop
@@ -33,8 +37,15 @@ blood test
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
 
-## Run the server
+## Run it
 ```sh
-docker compose up --build        # http://127.0.0.1:8080/health and /lessons
+docker compose up --build        # http://127.0.0.1:8080/design/
 ```
-Or without Docker: `blood run aarya.server.main` (listens on 127.0.0.1:8080).
+Or without Docker (needs `wasm-ld`, part of LLVM):
+
+```sh
+sh scripts/build-web.sh          # set BLOOD to the compiler path if it is not on PATH
+blood run aarya.server.main
+```
+
+The API answers at `/health` and `/lessons`.

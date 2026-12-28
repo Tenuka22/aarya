@@ -1,0 +1,187 @@
+namespace aarya.design
+
+priv fn heading(mut v: web.View<Msg>, title: str, body: str) {
+    v.div { v =>
+        v.class("part-head")
+        v.h2 { v => v.text(title) }
+        v.p { v => v.text(body) }
+    }
+}
+
+priv fn hero(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("hero")
+        v.div { v =>
+            v.class("hero-copy")
+            v.p { v => v.class("hero-name"); v.attr("lang", "si"); v.text("ආර්ය") }
+            v.h1 { v => v.text("The Aarya design system") }
+            v.p { v => v.text("Finish a lesson and a petal opens. Eight petals make a full lotus, one for each part of the Noble Eightfold Path.") }
+            v.div { v =>
+                v.class("row")
+                if s.petals < aarya.ui.PETALS {
+                    aarya.ui.button(mut v, "Open a petal", .Reward, true, .OpenPetal)
+                } else {
+                    aarya.ui.button(mut v, "Close the lotus", .Reward, true, .ResetPetals)
+                }
+            }
+        }
+        aarya.ui.lotus(mut v, s.petals)
+    }
+}
+
+priv fn colours(mut v: web.View<Msg>) {
+    let names = ["Mural red", "Gamboge", "Leaf", "Nil blue", "Lotus", "Ink"]
+    let uses = ["Main actions", "Rewards and points", "Correct answers", "Links and focus", "Petals and tints", "Text"]
+    let classes = ["red", "yellow", "green", "blue", "pink", "ink"]
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Colour", "Taken from Kandyan temple murals: flat pigment on a white wall, held by a dark line.")
+        v.ul { v =>
+            v.class("swatches")
+            for i in 0..names.len() {
+                v.li { v =>
+                    v.class("swatch swatch-${classes[i]}")
+                    v.strong { v => v.text(names[i]) }
+                    v.span { v => v.text(uses[i]) }
+                }
+            }
+        }
+    }
+}
+
+priv fn lettering(mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Type", "Yaldevi carries Sinhala and English in one voice.")
+        v.div { v =>
+            v.class("type")
+            v.p { v => v.class("type-xl"); v.attr("lang", "si"); v.text("බුද්ධ චරිතය") }
+            v.p { v => v.class("type-l"); v.text("The life of the Buddha") }
+            v.p { v => v.class("type-m"); v.text("Prince Siddhattha was born at Lumbini, in a garden between two towns.") }
+        }
+    }
+}
+
+priv fn buttons(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Buttons", "Each one sits on a ledge and sinks when pressed.")
+        v.div { v =>
+            v.class("row")
+            aarya.ui.button(mut v, "Start lesson", .Primary, true, .Press)
+            aarya.ui.button(mut v, "Claim points", .Reward, true, .AddPoints)
+            aarya.ui.button(mut v, "Save progress", .Success, true, .Toast)
+            aarya.ui.button(mut v, "Skip", .Quiet, true, .Press)
+            aarya.ui.button(mut v, "Locked", .Primary, false, .Press)
+        }
+        aarya.ui.points(mut v, s.points, s.points_seq)
+    }
+}
+
+priv fn question(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Question", "Choices lift when picked, bounce when right and shake when wrong.")
+        v.div { v =>
+            v.class("quiz")
+            aarya.ui.progress_bar(mut v, "Lesson progress", if s.checked && s.is_right() { 75 } else { 50 })
+            v.h3 { v => v.text("Where was Siddhattha born?") }
+            v.div { v =>
+                v.class("choices")
+                for i in 0..4u32 {
+                    let mine = s.picked == .Some(i)
+                    let look = if !mine { aarya.ui.ChoiceState.Idle }
+                        else if !s.checked { aarya.ui.ChoiceState.Picked }
+                        else if s.is_right() { aarya.ui.ChoiceState.Correct }
+                        else { aarya.ui.ChoiceState.Wrong }
+                    aarya.ui.choice(mut v, BIRTHPLACES[i.to_u64()], look, s.checked, .Pick(i))
+                }
+            }
+            if !s.checked {
+                aarya.ui.button(mut v, "Check", .Primary, s.picked is .Some(_), .Check)
+            } else if s.is_right() {
+                aarya.ui.verdict(mut v, true, "That's right", "He was born at Lumbini, in present-day Nepal.", "Continue", .NextQuestion)
+            } else {
+                aarya.ui.verdict(mut v, false, "Not quite", "That place comes later in his life. Think of a garden.", "Try again", .NextQuestion)
+            }
+        }
+    }
+}
+
+priv fn journey(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Two ways to learn", "The guided path and the topic browser show the same lessons. Press the moving step to finish it.")
+        v.div { v =>
+            v.class("journey")
+            v.div { v =>
+                v.class("segment")
+                v.role("group")
+                v.aria_label("Way to learn")
+                v.data("on", if s.path_view { "first" } else { "second" })
+                aarya.ui.segment_option(mut v, "Guided path", s.path_view, .ShowPath(true))
+                aarya.ui.segment_option(mut v, "Topics", !s.path_view, .ShowPath(false))
+            }
+            if s.path_view {
+                v.ol { v =>
+                    v.key("path")
+                    v.class("path")
+                    for i in 0..5u32 {
+                        let st = if i < s.steps_done { aarya.ui.StepState.Done }
+                            else if i == s.steps_done { aarya.ui.StepState.Current }
+                            else { aarya.ui.StepState.Locked }
+                        aarya.ui.path_step(mut v, STEPS[i.to_u64()], st, .Step(i))
+                    }
+                }
+                if s.steps_done == 5 { aarya.ui.button(mut v, "Start the path again", .Quiet, true, .ResetPath) }
+            } else {
+                v.div { v =>
+                    v.key("topics")
+                    v.class("topics")
+                    aarya.ui.topic_tile(mut v, "Buddha", "2 lessons", .Red, 5, .Press)
+                    aarya.ui.topic_tile(mut v, "Dhamma", "Coming soon", .Yellow, 2, .Press)
+                    aarya.ui.topic_tile(mut v, "Sangha", "Coming soon", .Blue, 0, .Press)
+                }
+            }
+        }
+    }
+}
+
+priv fn habits(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Streak", "One mark for each day of practice.")
+        v.div { v =>
+            v.class("stack")
+            aarya.ui.streak(mut v, s.days)
+            aarya.ui.button(mut v, if s.days >= 7 { "Start a new week" } else { "Finish today" }, .Quiet, true, .AddDay)
+        }
+    }
+}
+
+priv fn forms(s: State, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("part")
+        heading(mut v, "Settings and loading", "Fields explain themselves. A lesson that is still loading keeps its shape.")
+        v.div { v =>
+            v.class("stack")
+            aarya.ui.field(mut v, "name", "Your name", s.name, "Shown on your progress page.", s.name_error, .Name)
+            aarya.ui.toggle(mut v, "Lesson sounds", s.sound, .Sound)
+            aarya.ui.lesson_loading(mut v)
+        }
+    }
+}
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.main_el { v =>
+        hero(s, mut v)
+        colours(mut v)
+        lettering(mut v)
+        buttons(s, mut v)
+        question(s, mut v)
+        journey(s, mut v)
+        habits(s, mut v)
+        forms(s, mut v)
+        if !s.toast.is_empty() { aarya.ui.toast(mut v, s.toast, s.toast_seq) }
+    }
+}

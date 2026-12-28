@@ -5,7 +5,7 @@ Aarya is intended to run everywhere. Only the web target and a local server are 
 | Target | Status | Notes |
 |---|---|---|
 | Server | Building | `apps/server`, Blood `http.Api` service. Runs locally and in Docker. |
-| Web (WebAssembly) | Next | `wasm32-unknown-unknown`, the browser target. Candidates: `blood-web` (islands, WebGL2) or `ui.web` (same `ui.App` code as desktop). Decide in a spike. |
+| Web (WebAssembly) | Building | `blood-web` islands on `wasm32-unknown-unknown`. The `/design` gallery runs; lesson pages are next. `blood-web` calls itself experimental, so it is pinned to one commit. |
 | iOS | Planned | Blood `staticlib` (`ios-arm64`) behind a native shell, or the web build in a WebView. Needs macOS. |
 | Android | Planned | Blood `cdylib` (`android-arm64`), `pkg/jni`, or the web build in a WebView. |
 | macOS / Linux desktop | Planned | `pkg/ui` runs natively. |

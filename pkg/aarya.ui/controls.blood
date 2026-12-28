@@ -1,0 +1,87 @@
+/// Buttons, choices, switches and fields. Every control is a real HTML control.
+namespace aarya.ui
+
+@derive(Copy, Eq, Show)
+pub enum Tone { Primary, Reward, Success, Quiet }
+
+priv fn Tone.class(t: Tone) -> str {
+    match t {
+        .Primary => "btn btn-primary",
+        .Reward => "btn btn-reward",
+        .Success => "btn btn-success",
+        .Quiet => "btn btn-quiet",
+    }
+}
+
+pub fn button<Msg: std.Storable>(mut v: web.View<Msg>, label: str, tone: Tone, enabled: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class(tone.class())
+    v.disabled(!enabled)
+    v.on_click(move msg)
+    v.text(label)
+    v.close()
+}
+
+@derive(Copy, Eq, Show)
+pub enum ChoiceState { Idle, Picked, Correct, Wrong }
+
+pub fn choice<Msg: std.Storable>(mut v: web.View<Msg>, label: str, state: ChoiceState, locked: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class(match state {
+        .Idle => "choice",
+        .Picked => "choice is-picked",
+        .Correct => "choice is-correct",
+        .Wrong => "choice is-wrong",
+    })
+    v.aria("pressed", if state is .Idle { "false" } else { "true" })
+    v.disabled(locked)
+    v.on_click(move msg)
+    v.span { v => v.text(label) }
+    if state is .Correct { icon(mut v, .Check) }
+    if state is .Wrong { icon(mut v, .Cross) }
+    v.close()
+}
+
+pub fn toggle<Msg: std.Storable>(mut v: web.View<Msg>, label: str, on: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("toggle")
+    v.role("switch")
+    v.aria("checked", if on { "true" } else { "false" })
+    v.on_click(move msg)
+    v.span { v => v.text(label) }
+    v.span { v => v.class("toggle-track"); v.aria_hidden(); v.span { v => v.class("toggle-thumb") } }
+    v.close()
+}
+
+/// One option of a two-way switch. Wrap a pair in an element with class `segment`.
+pub fn segment_option<Msg: std.Storable>(mut v: web.View<Msg>, label: str, on: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("segment-option")
+    v.aria("pressed", if on { "true" } else { "false" })
+    v.on_click(move msg)
+    v.text(label)
+    v.close()
+}
+
+/// `error` is empty while the value is fine.
+pub fn field<Msg: std.Storable>(mut v: web.View<Msg>, id: str, label: str, value: str, hint: str, error: str, move msg: Msg) {
+    let bad = !error.is_empty()
+    let _ = v.open("div")
+    v.class(if bad { "field is-bad" } else { "field" })
+    v.label { v => v.attr("for", id); v.text(label) }
+    let _ = v.open("input")
+    v.id(id)
+    v.type_attr("text")
+    v.attr("autocomplete", "off")
+    v.value_prop(value)
+    v.aria("invalid", if bad { "true" } else { "false" })
+    v.aria("describedby", "$id-note")
+    v.on_input(move msg)
+    v.close()
+    v.p { v => v.id("$id-note"); v.class("field-note"); v.text(if bad { error } else { hint }) }
+    v.close()
+}
