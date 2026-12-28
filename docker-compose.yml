@@ -1,15 +1,26 @@
+# Ports are published on loopback only. Drop "127.0.0.1:" to expose them on the network.
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   server:
-    build: .
-    ports:
-      # Loopback only. Change to "8080:8080" to expose on the network.
-      - "127.0.0.1:8080:8080"
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    <<: *app
+    build: { context: ., target: server }
+    ports: ["127.0.0.1:8080:8080"]
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ok <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+  web:
+    <<: *app
+    build: { context: ., target: web }
+    ports: ["127.0.0.1:4000:4000"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/4000 && printf 'GET /design/ HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
       interval: 10s
       timeout: 3s
       retries: 3
