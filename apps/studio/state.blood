@@ -1,0 +1,96 @@
+namespace aarya.studio
+
+/// What a character is asked to say. Greeting only, not lesson content.
+priv const LINE: str = "Welcome, my friend. Please come and walk with me."
+/// Body angles the view buttons choose between.
+pub const VIEWS: [(str, f32); 4] = [("Front", 0.0), ("Three-quarter", 28.0), ("Side", 56.0), ("Back", 180.0)]
+pub const FACES: [(str, aarya.rig.Expression); 3] = [("Calm", .Calm), ("Eyes closed", .Closed), ("Smile", .Smile)]
+
+/// Longest stretch of time one frame may play, so a tab left alone does not leap ahead.
+priv const LONGEST: f32 = 0.1
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    Act(u32)
+    View(u32)
+    Face(u32)
+    Speak
+    Rig
+    Reference
+}
+
+pub struct State {
+    /// Who the studio shows, named by the island's initial state.
+    pub who: aarya.characters.Who
+    pub moves: aarya.rig.Moves
+    pub actor: aarya.rig.Actor
+    /// The view the reader chose. A state may turn the character away from it for a while.
+    pub view: f32
+    /// The reader asked for less motion, so poses change without playing.
+    pub still: bool
+    /// Draws the bones over a faded character, and shows the painting beside it.
+    pub rig: bool
+    pub reference: bool
+}
+
+pub fn start(init: str) -> State {
+    let who = aarya.characters.Who.from_slug(init) ?? .Siddhartha
+    let moves = who.moves()
+    let actor = aarya.rig.Actor.new(who.body(), moves, 0, VIEWS[1].1, LINE)
+    State { who, moves: move moves, actor: move actor, view: VIEWS[1].1, still: false, rig: false, reference: false }
+}
+
+/// Commands the page needs once the island is live.
+pub fn wake(mut cmds: web.Cmds<Msg>) {
+    cmds.match_media(1, "(prefers-reduced-motion: reduce)")
+    cmds.raf(1)
+}
+
+pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut _cmds: web.Cmds<Msg>) -> bool {
+    match msg {
+        .Act(i) => act(mut s, i)
+        .View(i) => {
+            s.view = VIEWS[i.to_u64()].1
+            s.actor.facing = s.view
+        }
+        .Face(i) => { s.actor.expression = FACES[i.to_u64()].1 }
+        .Speak => s.actor.speech.speak(!s.actor.speech.on)
+        .Rig => { s.rig = !s.rig }
+        .Reference => { s.reference = !s.reference }
+    }
+    if s.still { s.actor.jump(s.moves, s.actor.machine.act) }
+    true
+}
+
+priv fn act(mut s: State, i: u32) {
+    let was_speaking = s.moves.acts[s.actor.machine.act.to_u64()].speaks
+    s.actor.machine.go(s.moves, i)
+    let next = s.moves.acts[i.to_u64()]
+    s.actor.facing = next.facing ?? s.view
+    if next.speaks != was_speaking { s.actor.speech.speak(next.speaks) }
+}
+
+pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool {
+    match ev {
+        .Frame(_, f) => {
+            if s.still { return false }
+            cmds.raf(1)
+            play(mut s, std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST))
+            true
+        }
+        .Media(_, less) => {
+            if s.still && !less { cmds.raf(1) }
+            s.still = less
+            if less { s.actor.jump(s.moves, s.actor.machine.act) }
+            less
+        }
+        _ => false
+    }
+}
+
+/// Plays `seconds` in steps short enough for the springs.
+pub fn play(mut s: State, seconds: f32) {
+    if seconds <= 0.0 { return }
+    let steps = (seconds * 60.0 - 0.01).floor().to_u32() + 1
+    for _ in 0..steps { s.actor.step(s.moves, seconds / steps.to_f32()) }
+}

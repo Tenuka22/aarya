@@ -1,0 +1,64 @@
+/// A turning head. Features sit at angles on the skull and slide round it; outlines blend between
+/// drawings made for the front, three-quarter, side, back three-quarter and back.
+namespace aarya.figure
+
+/// Where a feature lands: its place, how much it narrows, and its depth from 1 in front to -1 behind.
+@derive(Copy)
+pub struct Spot { pub at: Pt, pub narrow: f32, pub depth: f32 }
+
+@derive(Copy)
+pub struct Head { pub yaw: f32, pub nod: f32, pub turn: f32, pub at: Pt }
+
+pub fn head_of(bones: aarya.rig.Skeleton) -> Head {
+    let up = bones.skull.d.times(-1.0)
+    // Turns past 90 come back from -180, so carry them on to 270.
+    let yaw = aarya.rig.atan_deg(bones.skull.f.x, bones.skull.f.z)
+    Head {
+        yaw: if yaw < -90.0 { yaw + 360.0 } else { yaw },
+        nod: up.z, turn: aarya.rig.atan_deg(up.x, -up.y), at: flat(bones.head),
+    }
+}
+
+/// `round` counts from the nose to the character's left, `up` from the middle of the head.
+pub fn Head.spot(h: Head, round: f32, up: f32, radius: f32) -> Spot {
+    let a = round + h.yaw
+    let level = aarya.rig.cos_deg(up)
+    let depth = aarya.rig.cos_deg(a)
+    Spot {
+        at: pt(radius * aarya.rig.sin_deg(a) * level, -radius * aarya.rig.sin_deg(up) + h.nod * radius * depth * level),
+        narrow: depth, depth: depth * level,
+    }
+}
+
+/// Blends an outline drawn at 0, 45, 90, 135 and 180 degrees.
+pub fn Head.outline(h: Head, views: [[(f32, f32); 12]; 5]) -> Vec<Pt> {
+    let at = h.yaw / 45.0
+    let i = std.f32.clamp(at.floor(), 0.0, 3.0).to_u64()
+    let k = std.f32.clamp(at - i.to_f32(), -0.5, 1.5)
+    [pt(std.f32.lerp(views[i][n].0, views[i + 1][n].0, k), std.f32.lerp(views[i][n].1, views[i + 1][n].1, k)) for n in 0..12u64]
+}
+
+/// Adds a lock of hair along (round, up) places on the skull: thin at both ends, `half` wide between.
+/// It thins out toward the edge of the head and is gone behind it.
+pub fn Head.lock(h: Head, mut d: str, points: [(f32, f32); 4], half: f32, radius: f32) {
+    let near: Vec<Pt> = []
+    let far: Vec<Pt> = []
+    let shown: f32 = 0.0
+    for i in 0..4u64 {
+        let s = h.spot(points[i].0, points[i].1, radius)
+        let a = h.spot(points[if i > 0 { i - 1 } else { 0 }].0, points[if i > 0 { i - 1 } else { 0 }].1, radius).at
+        let b = h.spot(points[if i < 3 { i + 1 } else { 3 }].0, points[if i < 3 { i + 1 } else { 3 }].1, radius).at
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
+        let w = half * (if i == 0 || i == 3 { 0.15 } else { 1.0 }) * std.f32.smoothstep(0.0, 0.3, s.depth)
+        shown = std.f32.max(shown, w)
+        near.push(pt(s.at.x - dy / length * w, s.at.y + dx / length * w))
+        far.push(pt(s.at.x + dy / length * w, s.at.y - dx / length * w))
+    }
+    if shown < 0.1 { return }
+    far.reverse()
+    trace(mut d, near, true)
+    trace(mut d, far, false)
+    d.push("Z")
+}

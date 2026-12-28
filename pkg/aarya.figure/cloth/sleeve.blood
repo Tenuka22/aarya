@@ -1,0 +1,61 @@
+/// The sleeve of a draped shawl.
+namespace aarya.figure
+
+/// Cloth over the shoulder and upper arm, down to `reach` of it. It widens as it falls and swings a
+/// little behind the body. Over the joint cloth and chest are one piece, so no line parts them there.
+pub fn sleeve<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, swing: aarya.rig.V3, reach: f32, r: (f32, f32), tint: Tint, crease: u32, far: f32, gold: Gold, part: Part) {
+    let a = flat(l.start)
+    let end = l.start.toward(l.joint, reach).plus(swing.times(0.15))
+    let b = flat(end)
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.05)
+    // A place `down` the sleeve from 0 to 1 and `across` it from -1 to 1.
+    let half = [r.0, r.0 + (r.1 - r.0) * 0.45, r.0 + (r.1 - r.0) * 0.72, r.0 + (r.1 - r.0) * 0.9, r.1]
+    let left: Vec<Pt> = []
+    let right: Vec<Pt> = []
+    for i in 0..5u64 {
+        let k = i.to_f32() / 4.0
+        let m = a.toward(b, k)
+        left.push(pt(m.x + dy / length * half[i], m.y - dx / length * half[i]))
+        right.push(pt(m.x - dy / length * half[i], m.y + dx / length * half[i]))
+    }
+    let first: u64 = if part is .Upper { 2 } else { 0 }
+    let lines = ""
+    trace(mut lines, left[first..5], true)
+    trace(mut lines, right[first..5], true)
+    if part is .Rim {
+        place(mut lines, "M", right[0])
+        arc(mut lines, r.0, r.0, true, left[0])
+    }
+    stroke(mut v, tint.line, 2.6, lines)
+    let front = hoop_front(l.upper.d, r.1)
+    let d = ""
+    trace(mut d, left, true)
+    place(mut d, "Q", pt(b.x + front.x * 1.2, b.y + front.y * 1.2))
+    place(mut d, " ", right[4])
+    right.reverse()
+    trace(mut d, right, false)
+    arc(mut d, r.0, r.0, true, left[0])
+    d.push("Z")
+    paint(mut v, tint.at(far), d)
+    // Folds fall from the shoulder and spread toward the hem.
+    let creases = ""
+    for (from, to, start) in [(0.5f32, 0.72f32, 0.2f32), (0.1, 0.3, 0.05), (-0.25, -0.12, 0.3), (-0.4, -0.55, 0.1)] {
+        let line: Vec<Pt> = []
+        for i in 0..4u32 {
+            // Drawn from the hem up, so each fold runs out near the shoulder.
+            let k = 0.96 - i.to_f32() / 3.0 * (0.96 - start)
+            let m = a.toward(b, k)
+            let w = (r.0 + (r.1 - r.0) * k) * std.f32.lerp(from, to, k)
+            line.push(pt(m.x + dy / length * w, m.y - dx / length * w))
+        }
+        taper(mut creases, line, 1.5)
+    }
+    paint(mut v, crease, creases)
+    let hem = ""
+    hoop(mut hem, end.plus(l.upper.d.times(-2.5)), l.upper.d, r.1)
+    stroke(mut v, gold.deep, 6.6, hem)
+    stroke(mut v, gold.fill, 5.2, hem)
+    stroke(mut v, gold.pale, 1.0, hem)
+}

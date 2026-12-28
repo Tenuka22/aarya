@@ -1,0 +1,155 @@
+/// The trunk's surface. A place on it is two numbers, the angle round the waist and the height above it,
+/// so whatever is painted there turns, bends and hangs with the character from any side.
+namespace aarya.figure
+
+/// The trunk's cross-section `up` from the waist: half its width, half its depth, and how far forward it sits.
+@derive(Copy)
+pub struct Girth { pub up: f32, pub wide: f32, pub deep: f32, pub forward: f32 }
+
+pub struct Trunk {
+    pub bones: aarya.rig.Skeleton
+    pub body: aarya.rig.Body
+    pub girths: Vec<Girth>
+    /// Nothing is drawn above this height.
+    pub top: f32
+    pub hem: aarya.rig.V3
+    pub breath: f32
+    /// The angles where the skirt turns out of sight, at every `LEVEL` down from the waist.
+    priv limits: Vec<(f32, f32)>
+}
+
+/// Units between the heights at which the skirt's edges are looked up, and how many there are.
+priv const LEVEL: f32 = 20.0
+
+priv const LEVELS: u32 = 17
+
+/// Angles tried at each height.
+priv const TRIES: u64 = 15
+
+pub fn Trunk.new(shot: aarya.rig.Shot, body: aarya.rig.Body, move girths: Vec<Girth>, top: f32) -> Trunk {
+    let t = Trunk { bones: shot.bones, body, girths: move girths, top, hem: shot.hem, breath: shot.pose.v[aarya.rig.BREATH], limits: [] }
+    let limits = [t.outermost(i.to_f32() * -LEVEL) for i in 0..LEVELS]
+    t.limits = move limits
+    t
+}
+
+/// A leg that swings pushes the cloth out past the round shape of the hips. This finds the angles
+/// that lie farthest left and right on screen at one height; the cloth beyond them faces away.
+priv fn Trunk.outermost(t: Trunk, up: f32) -> (f32, f32) {
+    let (from, to) = t.view_of(true)
+    let step = (to - from) / (TRIES - 1).to_f32()
+    let x = [t.point(from + i.to_f32() * step, up, 0.0).x for i in 0..TRIES]
+    let left: u64 = 0
+    let right = TRIES - 1
+    for i in 1..TRIES / 2 { if x[i] < x[left] { left = i } }
+    for i in TRIES / 2..TRIES - 1 { if x[i] > x[right] { right = i } }
+    (from + peak(x, left) * step, from + peak(x, right) * step)
+}
+
+/// The place of the peak near sample `i`, between the samples.
+priv fn peak(x: [f32], i: u64) -> f32 {
+    if i == 0 || i + 1 == x.len() { return i.to_f32() }
+    let bend = x[i - 1] - 2.0 * x[i] + x[i + 1]
+    if bend.abs() < 0.001 { return i.to_f32() }
+    i.to_f32() + std.f32.clamp((x[i - 1] - x[i + 1]) * 0.5 / bend, -0.5, 0.5)
+}
+
+/// The angles in view, from screen left to screen right.
+priv fn in_view(facing: aarya.rig.Frame) -> (f32, f32) {
+    let right = aarya.rig.atan_deg(facing.l.x, 0.74 * facing.f.x)
+    (right - 180.0, right)
+}
+
+pub fn Trunk.view_of(t: Trunk, below: bool) -> (f32, f32) { in_view(if below { t.bones.pelvis } else { t.bones.chest }) }
+
+/// The first and last angle in sight at a height.
+pub fn Trunk.ends(t: Trunk, up: f32, below: bool) -> (f32, f32) {
+    if !below || up >= 0.0 { return t.view_of(below) }
+    let at = std.f32.min(-up / LEVEL, (LEVELS - 1).to_f32() - 0.001)
+    let i = at.floor().to_u64()
+    let k = at - i.to_f32()
+    (std.f32.lerp(t.limits[i].0, t.limits[i + 1].0, k), std.f32.lerp(t.limits[i].1, t.limits[i + 1].1, k))
+}
+
+/// `round` moved to the nearest angle in sight at that height.
+fn Trunk.seen(t: Trunk, round: f32, up: f32, below: bool) -> f32 {
+    let (from, to) = t.view_of(below)
+    let middle = (from + to) * 0.5
+    let off = std.f32.rem_euclid(round - middle + 180.0, 360.0) - 180.0
+    let (first, last) = t.ends(up, below)
+    std.f32.clamp(middle + off, first, last)
+}
+
+/// How squarely the surface at `round` faces the viewer, from 1 through 0 at the edge to -1 behind.
+pub fn Trunk.square(t: Trunk, round: f32, below: bool) -> f32 {
+    let frame = if below { t.bones.pelvis } else { t.bones.chest }
+    let n = frame.at(aarya.rig.v3(aarya.rig.sin_deg(round), 0.0, aarya.rig.cos_deg(round)))
+    n.z
+}
+
+fn Trunk.girth(t: Trunk, up: f32) -> Girth {
+    let n = t.girths.len()
+    if up <= t.girths[0].up { return Girth { up, ..t.girths[0] } }
+    for i in 1..n {
+        let b = t.girths[i]
+        if up <= b.up {
+            let a = t.girths[i - 1]
+            let k = (up - a.up) / (b.up - a.up)
+            return Girth { up, wide: std.f32.lerp(a.wide, b.wide, k), deep: std.f32.lerp(a.deep, b.deep, k), forward: std.f32.lerp(a.forward, b.forward, k) }
+        }
+    }
+    Girth { up, ..t.girths[n - 1] }
+}
+
+/// The point on the surface at an angle and height, `out` units above the skin.
+pub fn Trunk.point(t: Trunk, round: f32, up: f32, out: f32) -> aarya.rig.V3 {
+    let g = t.girth(up)
+    let swell = 1.0 + t.breath * 0.025 * aarya.rig.clamp01(up / 50.0)
+    let p = aarya.rig.v3((g.wide * swell + out) * aarya.rig.sin_deg(round), -up, (g.deep * swell + out) * aarya.rig.cos_deg(round) + g.forward)
+    let b = t.bones
+    let from_hips = b.hips.plus(b.pelvis.at(aarya.rig.v3(p.x, p.y - t.body.waist, p.z)))
+    if up < 0.0 { return t.hang(from_hips, round, -up) }
+    let from_chest = b.waist.plus(b.chest.at(p))
+    from_hips.toward(from_chest, std.f32.smoothstep(0.0, 45.0, up))
+}
+
+/// Cloth below the waist follows the thigh it lies on. The back only follows a leg that moves back.
+priv fn Trunk.hang(t: Trunk, p: aarya.rig.V3, round: f32, down: f32) -> aarya.rig.V3 {
+    let depth = down - t.body.waist
+    let b = t.bones
+    let loose = aarya.rig.clamp01(depth / 70.0)
+    let q = p.plus(t.hem.times(loose))
+    if depth <= 0.0 { return q }
+    let left = std.f32.smoothstep(-0.55, 0.55, aarya.rig.sin_deg(round))
+    let front = aarya.rig.cos_deg(round)
+    // Sitting gathers the cloth into the lap, so less of it reaches past the knees.
+    let raised = aarya.rig.clamp01(1.0 - b.legs[0].upper.d.y) * (1.0 - left) + aarya.rig.clamp01(1.0 - b.legs[1].upper.d.y) * left
+    let lies = depth * (1.0 - 0.42 * raised)
+    let ahead_of = aarya.rig.v3(b.pelvis.f.x, 0.0, b.pelvis.f.z)
+    let moved = aarya.rig.v3(0.0, 0.0, 0.0)
+    for side in 0..2u64 {
+        let leg = b.legs[side]
+        let share = if side == 1 { left } else { 1.0 - left }
+        let on_leg = leg_point(t.body, leg, lies)
+        let still = leg.start.plus(b.pelvis.d.times(depth))
+        let shift = on_leg.minus(still)
+        // Only the push forward or back fades on the far side of the cloth. Fading the sideways
+        // part too made the cloth jump whenever a straight leg swayed through the middle.
+        let ahead = shift.x * ahead_of.x + shift.z * ahead_of.z
+        let along = if ahead * front >= 0.0 { 0.0 } else { front.abs() * -0.75 }
+        moved = moved.plus(shift.plus(ahead_of.times(ahead * along)).times(share))
+        // On a raised thigh the cloth lies close instead of standing off it.
+        let fold = aarya.rig.clamp01(1.0 - leg.upper.d.y)
+        let off = q.minus(still)
+        moved = moved.plus(aarya.rig.v3(off.x, 0.0, off.z).times(-0.6 * fold * share))
+    }
+    let r = q.plus(moved)
+    // Cloth rests on the ground, it does not sink into it.
+    aarya.rig.v3(r.x, std.f32.min(r.y, -3.0), r.z)
+}
+
+/// Cloth lies along the thigh and hangs straight down past the knee.
+priv fn leg_point(body: aarya.rig.Body, leg: aarya.rig.Limb, depth: f32) -> aarya.rig.V3 {
+    if depth < body.thigh { leg.start.toward(leg.joint, depth / body.thigh) }
+    else { leg.joint.plus(aarya.rig.v3(0.0, depth - body.thigh, 0.0)) }
+}

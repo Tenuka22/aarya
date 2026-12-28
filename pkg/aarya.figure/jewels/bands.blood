@@ -1,0 +1,24 @@
+/// Gold bands round the arms.
+namespace aarya.figure
+
+/// Rings round the forearm at places `along` it.
+pub fn bangles<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, along: [f32], radius: f32, width: f32, gold: Gold) {
+    let d = ""
+    for k in along { hoop(mut d, l.joint.toward(l.end, k), l.lower.d, radius) }
+    stroke(mut v, gold.deep, width + 1.4, d)
+    stroke(mut v, gold.fill, width, d)
+    beads(mut v, gold.pale, width * 0.42, d)
+}
+
+/// A gold band on the upper arm with a stone on its outer side.
+pub fn armlet<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, along: f32, radius: f32, gold: Gold) {
+    let c = l.start.toward(l.joint, along)
+    let d = ""
+    hoop(mut d, c, l.upper.d, radius)
+    stroke(mut v, gold.deep, 6.4, d)
+    stroke(mut v, gold.fill, 5.0, d)
+    stroke(mut v, gold.pale, 1.0, d)
+    let front = l.upper.f.plus(l.upper.l.times(if side == 0 { -0.9 } else { 0.9 }))
+    let face = front.times(1.0 / front.length())
+    if face.z > 0.12 { setting(mut v, flat(c.plus(face.times(radius))), 0.72 * std.f32.min(face.z + 0.2, 1.0), 0.72, gold) }
+}

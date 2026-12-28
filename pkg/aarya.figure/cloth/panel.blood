@@ -1,0 +1,100 @@
+/// Cloth between two edges on the body's surface. What passes the edge of the view slides along it and
+/// thins to nothing.
+namespace aarya.figure
+
+/// Heights round the body. The angle runs from -180 to 180: 0 is the front and 90 the character's left.
+@derive(Copy)
+pub struct Stop { pub round: f32, pub up: f32 }
+
+pub fn stop(round: f32, up: f32) -> Stop { Stop { round, up } }
+
+/// The height of an edge at an angle, on a smooth curve through its stops. An edge that goes all
+/// the way round names -180 but not 180; its curve closes on itself.
+pub fn height(edge: [Stop], round: f32) -> f32 {
+    let n = edge.len()
+    if n == 1 { return edge[0].up }
+    let r = std.f32.rem_euclid(round - edge[0].round, 360.0) + edge[0].round
+    let i: u64 = 0
+    while i + 1 < n && edge[i + 1].round < r { i += 1 }
+    let a = edge[i]
+    let b = edge[(i + 1) % n]
+    let before = edge[(i + n - 1) % n]
+    let after = edge[(i + 2) % n]
+    let span = gap(a, b)
+    aarya.rig.hermite((r - a.round) / span, a.up, (b.up - before.up) / (gap(before, a) + span) * span, b.up, (after.up - a.up) / (span + gap(b, after)) * span)
+}
+
+/// Degrees from one stop round to the next.
+priv fn gap(a: Stop, b: Stop) -> f32 { if b.round > a.round { b.round - a.round } else { b.round - a.round + 360.0 } }
+
+/// The part of a garment in view, as angles from screen left to screen right.
+@derive(Copy)
+pub struct Span { pub from: f32, pub to: f32, pub below: bool, pub back: bool = false }
+
+/// What can be seen of cloth that runs from angle `a` to `b`, if any.
+pub fn Trunk.span(t: Trunk, a: f32, b: f32, below: bool) -> Option<Span> {
+    let (from, to) = t.view_of(below)
+    let best = Span { from: 0.0, to: 0.0, below }
+    for turn in [-360.0f32, 0.0, 360.0] {
+        let low = std.f32.max(from, a + turn)
+        let high = std.f32.min(to, b + turn)
+        if high - low > best.to - best.from { best = Span { from: low, to: high, below } }
+    }
+    if best.to - best.from < 1.0 { .None } else { .Some(best) }
+}
+
+/// Everything in view, for cloth that goes all the way round.
+pub fn Trunk.all(t: Trunk, below: bool) -> Span {
+    let (from, to) = t.view_of(below)
+    Span { from, to, below }
+}
+
+/// The side turned away from the viewer, for the inside of a hanging cloth.
+pub fn Trunk.behind(t: Trunk, below: bool) -> Span {
+    let (from, to) = t.view_of(below)
+    Span { from: to, to: from + 360.0, below, back: true }
+}
+
+priv const STEPS: u64 = 13
+
+/// The place on a garment. The side in view stops where it turns away; the inside of a cloth does not.
+priv fn Trunk.lay(t: Trunk, s: Span, round: f32, up: f32, out: f32) -> Pt {
+    flat(t.point(if s.back { round } else { t.seen(round, up, s.below) }, up, out))
+}
+
+pub fn Trunk.edge(t: Trunk, s: Span, edge: [Stop], out: f32) -> Vec<Pt> {
+    let points: Vec<Pt> = []
+    for i in 0..STEPS {
+        let round = std.f32.lerp(s.from, s.to, i.to_f32() / (STEPS - 1).to_f32())
+        points.push(t.lay(s, round, std.f32.min(height(edge, round), t.top), out))
+    }
+    points
+}
+
+priv fn Trunk.side(t: Trunk, s: Span, round: f32, low: [Stop], high: [Stop], out: f32) -> Vec<Pt> {
+    let a = std.f32.min(height(low, round), t.top)
+    let b = std.f32.min(height(high, round), t.top)
+    [t.lay(s, round, std.f32.lerp(a, b, i.to_f32() / 7.0), out) for i in 0..8u64]
+}
+
+/// The cloth between two edges, over `s`.
+pub fn Trunk.cut(t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32) -> str {
+    let top = t.edge(s, high, out)
+    top.reverse()
+    let down = t.side(s, s.from, low, high, out)
+    down.reverse()
+    let d = ""
+    trace(mut d, t.edge(s, low, out), true)
+    trace(mut d, t.side(s, s.to, low, high, out), false)
+    trace(mut d, top, false)
+    trace(mut d, down, false)
+    d.push("Z")
+    d
+}
+
+/// The shade on the side turned from the light, which falls from the upper right.
+pub fn shade<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32, below: bool, ink: u32) {
+    let (from, _) = t.view_of(below)
+    if s.from > from + 30.0 { return }
+    tinted(mut v, ink, ".2", t.cut(Span { to: std.f32.min(from + 46.0, s.to), ..s }, low, high, out))
+}

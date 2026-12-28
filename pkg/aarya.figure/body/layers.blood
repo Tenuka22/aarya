@@ -1,0 +1,52 @@
+/// Which limbs lie over the trunk and which under it, and the shadow on the ground.
+namespace aarya.figure
+
+/// The far shoulder is always hidden behind the trunk. Facing the viewer, both are in front.
+/// The limit lies midway between the front and three-quarter views, so idling never crosses it.
+priv fn upper_in_front(b: aarya.rig.Skeleton, side: u64) -> bool { b.arms[side].start.z - b.waist.z > -10.0 }
+
+/// A far forearm comes to the front only when it reaches well forward.
+priv fn fore_in_front(b: aarya.rig.Skeleton, side: u64) -> bool {
+    let a = b.arms[side]
+    let reach = (a.joint.z + a.end.z) * 0.5 - a.start.z
+    a.start.z - b.waist.z + if reach.abs() > 16.0 { reach } else { 0.0 } > -10.0
+}
+
+/// Both arms' layers that lie wholly over or under the trunk, the left arm first.
+pub fn arms<Msg: std.Storable>(mut v: web.View<Msg>, b: aarya.rig.Skeleton, over: bool, draw: (mut web.View<Msg>, u64, Part) -> ()) {
+    for side in [1u64, 0] {
+        if !over { group(mut v, "rim-$side") { v => draw(mut v, side, .Rim) } }
+        if fore_in_front(b, side) == over {
+            group(mut v, if over { "fore-over-$side" } else { "fore-under-$side" }) { v => draw(mut v, side, if upper_in_front(b, side) || !over { .Fore } else { .ForeAlone }) }
+        }
+    }
+}
+
+/// The upper arm over the trunk, when it is on the near side.
+pub fn shoulders<Msg: std.Storable>(mut v: web.View<Msg>, b: aarya.rig.Skeleton, side: u64, draw: (mut web.View<Msg>, u64, Part) -> ()) {
+    if upper_in_front(b, side) { group(mut v, "upper-$side") { v => draw(mut v, side, .Upper) } }
+}
+
+/// The leg nearer the viewer. Standing legs are level, so the right one wins a tie.
+pub fn near_leg(b: aarya.rig.Skeleton) -> u64 { if leg_depth(b.legs[0]) > leg_depth(b.legs[1]) - 6.0 { 0 } else { 1 } }
+
+priv fn leg_depth(l: aarya.rig.Limb) -> f32 { l.start.z + l.joint.z + l.end.z }
+
+/// The soft patch on the ground under the feet or lap.
+pub fn shadow<Msg: std.Storable>(mut v: web.View<Msg>, b: aarya.rig.Skeleton, hop: f32) {
+    let left = b.hips.x - 40.0
+    let right = b.hips.x + 40.0
+    for leg in b.legs {
+        for p in [leg.joint, leg.end] {
+            // Raised feet cast less.
+            let near = 1.0 - aarya.rig.clamp01(-p.y / 170.0)
+            left = std.f32.min(left, b.hips.x + (p.x - 26.0 - b.hips.x) * near)
+            right = std.f32.max(right, b.hips.x + (p.x + 26.0 - b.hips.x) * near)
+        }
+    }
+    let _ = v.open_svg("ellipse")
+    v.attr("fill", "#5b3a1e")
+    v.attr("opacity", ".16")
+    oval_attrs(mut v, pt((left + right) * 0.5, 1.0), (right - left) * 0.5 - hop * 0.2, 11.0)
+    v.close()
+}

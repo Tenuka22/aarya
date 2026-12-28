@@ -1,0 +1,67 @@
+/// The cream cloth across his chest and the red shawl over his left shoulder and arm.
+namespace aarya.characters.siddhartha
+
+priv const SHOULDERS: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 104.0 }]
+priv const CHEST_LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -6.0 }]
+
+/// The cream cloth's upper edge, from under the right arm to the left shoulder.
+priv const SASH: [aarya.figure.Stop; 7] = [
+    .{ round: -180.0, up: 82.0 }, .{ round: -120.0, up: 50.0 }, .{ round: -75.0, up: 44.0 }, .{ round: -30.0, up: 60.0 },
+    .{ round: 8.0, up: 84.0 }, .{ round: 40.0, up: 99.0 }, .{ round: 120.0, up: 101.0 },
+]
+
+/// The red shawl's upper edge over it.
+priv const SHAWL: [aarya.figure.Stop; 7] = [
+    .{ round: -180.0, up: 58.0 }, .{ round: -120.0, up: 22.0 }, .{ round: -75.0, up: 13.0 }, .{ round: -30.0, up: 26.0 },
+    .{ round: 4.0, up: 50.0 }, .{ round: 30.0, up: 86.0 }, .{ round: 66.0, up: 100.0 },
+]
+
+priv const SASH_FOLDS: [[(f32, f32); 4]; 4] = [
+    [(-96.0, 38.0), (-60.0, 40.0), (-24.0, 56.0), (14.0, 80.0)], [(-92.0, 30.0), (-56.0, 31.0), (-20.0, 46.0), (14.0, 72.0)],
+    [(-86.0, 22.0), (-54.0, 23.0), (-24.0, 35.0), (0.0, 54.0)], [(130.0, 86.0), (150.0, 78.0), (172.0, 72.0), (200.0, 66.0)],
+]
+
+priv const SHAWL_FOLDS: [[(f32, f32); 4]; 8] = [
+    [(-90.0, 8.0), (-40.0, 14.0), (4.0, 34.0), (34.0, 84.0)], [(-50.0, 6.0), (-10.0, 14.0), (20.0, 38.0), (44.0, 90.0)],
+    [(0.0, 6.0), (24.0, 18.0), (44.0, 46.0), (54.0, 88.0)], [(30.0, 6.0), (50.0, 20.0), (66.0, 48.0), (72.0, 84.0)],
+    [(-176.0, 48.0), (-150.0, 32.0), (-122.0, 16.0), (-96.0, 8.0)], [(170.0, 60.0), (-166.0, 38.0), (-140.0, 20.0), (-118.0, 8.0)],
+    [(130.0, 84.0), (150.0, 56.0), (170.0, 30.0), (190.0, 8.0)], [(104.0, 82.0), (112.0, 56.0), (124.0, 30.0), (140.0, 8.0)],
+]
+
+priv const CHEST_FLOWERS: [(f32, f32, f32); 6] = [(26.0, 58.0, 0.55), (42.0, 34.0, 0.5), (12.0, 26.0, 0.5), (-30.0, 13.0, 0.45), (150.0, 50.0, 0.55), (-160.0, 24.0, 0.5)]
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    aarya.figure.outlined(mut v, SKIN, 0.0, t.cut(s, CHEST_LOW, SHOULDERS, 0.0))
+    aarya.figure.shade(mut v, t, s, CHEST_LOW, SHOULDERS, 0.0, false, SKIN.line)
+    aarya.figure.folds(mut v, t, FACE.line, 0.8, [
+        [(-12.0, 91.0), (-28.0, 91.5), (-44.0, 90.0), (-58.0, 90.0)],
+        [(-140.0, 80.0), (-146.0, 72.0), (-150.0, 64.0), (-152.0, 56.0)],
+    ], 0.2, false)
+    aarya.figure.group(mut v, "sash") { v =>
+        aarya.figure.outlined(mut v, CREAM, 0.0, t.cut(s, CHEST_LOW, SASH, 1.2))
+        aarya.figure.shade(mut v, t, s, CHEST_LOW, SASH, 1.2, false, CREAM.line)
+        aarya.figure.folds(mut v, t, CREASE, 1.5, SASH_FOLDS, 1.4, false)
+    }
+    aarya.figure.group(mut v, "shawl") { v =>
+        aarya.figure.outlined(mut v, RED, 0.0, t.cut(s, CHEST_LOW, SHAWL, 2.4))
+        aarya.figure.shade(mut v, t, s, CHEST_LOW, SHAWL, 2.4, false, RED.line)
+        aarya.figure.folds(mut v, t, RED.line, 1.6, SHAWL_FOLDS, 2.6, false)
+        aarya.figure.motifs(mut v, t, CHEST_FLOWERS, 2.6, false, MOTIF)
+        // The border down the shawl, from the shoulder into the belt.
+        aarya.figure.trim(mut v, t, aarya.figure.drawn([(66.0, 100.0), (64.0, 90.0), (62.0, 80.0), (60.0, 70.0), (58.0, 60.0), (55.0, 50.0), (52.0, 40.0), (49.0, 30.0), (46.0, 20.0), (43.0, 10.0), (40.0, 0.0)]), 4.4, 2.8, false, GOLD)
+    }
+}
+
+/// Bare on the right with an armlet; the shawl falls over the left upper arm.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, far, ARM, 0.92, part)
+    if part.has_hand() {
+        aarya.figure.bangles(mut v, l, [0.86, 0.93], 8.6, 3.6, GOLD)
+        return
+    }
+    if side == 0 { aarya.figure.armlet(mut v, l, side, 0.46, 12.6, GOLD) }
+    else { aarya.figure.sleeve(mut v, l, shot.hem, 0.74, (13.0, 18.0), RED, RED.line, far, GOLD, part) }
+}

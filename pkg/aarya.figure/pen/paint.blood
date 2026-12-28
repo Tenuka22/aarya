@@ -1,0 +1,112 @@
+/// Colours, and the elements that put a path on the page.
+namespace aarya.figure
+
+/// A colour as 0xRRGGBB.
+priv fn blend_colour(a: u32, b: u32, t: f32) -> u32 {
+    let k = (std.f32.clamp(t, 0.0, 1.0) * 256.0).to_u32()
+    let red = ((a >> 16) * (256 - k) + (b >> 16) * k) >> 8
+    let green = (((a >> 8) & 255) * (256 - k) + ((b >> 8) & 255) * k) >> 8
+    let blue = ((a & 255) * (256 - k) + (b & 255) * k) >> 8
+    (red << 16) | (green << 8) | blue
+}
+
+priv const HEX: str = "0123456789abcdef"
+
+pub fn colour(c: u32) -> str {
+    let s = "#"
+    for i in 0..6u32 { s.push_byte(HEX.byte(((c >> (20 - i * 4)) & 15).to_u64())) }
+    s
+}
+
+/// A limb's colour, the line that parts it from what lies behind, and both when it is on the far side.
+@derive(Copy)
+pub struct Tint { pub fill: u32, pub line: u32, pub far: u32 }
+
+pub fn Tint.at(t: Tint, far: f32) -> u32 { blend_colour(t.fill, t.far, far) }
+
+pub fn paint<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("d", d)
+    v.close()
+}
+
+/// A see-through area, for shade and sheer cloth.
+pub fn tinted<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, opacity: str, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("fill-opacity", opacity)
+    v.attr("d", d)
+    v.close()
+}
+
+pub fn stroke<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, width: f32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", "none")
+    v.attr("stroke", colour(ink))
+    let w = ""
+    num(mut w, width)
+    v.attr("stroke-width", w)
+    v.attr("d", d)
+    v.close()
+}
+
+/// A string of round beads along a path.
+pub fn beads<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, size: f32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", "none")
+    v.attr("stroke", colour(ink))
+    let w = ""
+    num(mut w, size)
+    let gap = "0 "
+    num(mut gap, size + 0.8)
+    v.attr("stroke-width", w)
+    v.attr("stroke-dasharray", gap)
+    v.attr("d", d)
+    v.close()
+}
+
+/// One shape from overlapping pieces, with a thin line round the whole.
+pub fn outlined<Msg: std.Storable>(mut v: web.View<Msg>, tint: Tint, far: f32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(tint.at(far)))
+    v.attr("stroke", colour(tint.line))
+    v.attr("stroke-width", "2.6")
+    v.attr("paint-order", "stroke")
+    v.attr("d", d)
+    v.close()
+}
+
+priv fn oval_attrs<Msg: std.Storable>(mut v: web.View<Msg>, c: Pt, rx: f32, ry: f32) {
+    for (name, x) in [("cx", c.x), ("cy", c.y), ("rx", rx), ("ry", ry)] {
+        let s = ""
+        num(mut s, std.f32.max(x, if name == "rx" || name == "ry" { 0.0 } else { x }))
+        v.attr(name, s)
+    }
+}
+
+/// Opens a group moved to `p`, turned by `turn` degrees and scaled. Close it with `v.close()`.
+pub fn at<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy: f32) {
+    let t = "translate("
+    num(mut t, p.x)
+    t.push(" ")
+    num(mut t, p.y)
+    t.push(") rotate(")
+    num(mut t, turn)
+    t.push(") scale(")
+    // Hundredths, as a tenth would step visibly.
+    num(mut t, sx * 100.0)
+    t.push("e-2 ")
+    num(mut t, sy * 100.0)
+    t.push("e-2)")
+    let _ = v.open_svg("g")
+    v.attr("transform", t)
+}
+
+/// A keyed layer, so a limb that changes depth keeps its elements.
+pub fn group<Msg: std.Storable>(mut v: web.View<Msg>, key: str, body: (mut web.View<Msg>) -> ()) {
+    let _ = v.open_svg("g")
+    v.key(key)
+    body(mut v)
+    v.close()
+}

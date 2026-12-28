@@ -1,0 +1,72 @@
+/// The sheer silk shawl over both arms that falls behind her.
+namespace aarya.characters.mahamaya
+
+/// The shawl's shape behind her, wide at the elbows.
+priv const SHAWL_HEM: [aarya.figure.Stop; 8] = [
+    .{ round: 78.0, up: -128.0 }, .{ round: 100.0, up: -168.0 }, .{ round: 128.0, up: -150.0 }, .{ round: 158.0, up: -178.0 },
+    .{ round: 190.0, up: -162.0 }, .{ round: 222.0, up: -178.0 }, .{ round: 256.0, up: -150.0 }, .{ round: 284.0, up: -112.0 },
+]
+
+/// The shawl hangs from the shoulders round her back. `near` draws the part that faces the viewer.
+priv fn shawl<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, near: bool) {
+    let s = if near {
+        let .Some(s) = t.span(78.0, 284.0, true) else { return }
+        let turn: f32 = if s.from < -20.0 { 360.0 } else { 0.0 }
+        let s = aarya.figure.Span { from: s.from + turn, to: s.to + turn, ..s }
+        // A sliver would show as a stray line.
+        if s.to - s.from < 8.0 { return }
+        s
+    } else {
+        // The rest of it, behind the body.
+        let back = t.behind(true)
+        let turn: f32 = if back.from > 78.0 + 180.0 { -360.0 } else { 0.0 }
+        aarya.figure.Span { from: std.f32.max(78.0, back.from + turn), to: std.f32.min(284.0, back.to + turn), ..back }
+    }
+    let top: Vec<aarya.figure.Pt> = []
+    let left: Vec<aarya.figure.Pt> = []
+    let right: Vec<aarya.figure.Pt> = []
+    let hem: Vec<aarya.figure.Pt> = []
+    let inner: Vec<aarya.figure.Pt> = []
+    for i in 0..21u32 {
+        let round = std.f32.lerp(s.from, s.to, i.to_f32() / 20.0)
+        top.push(shawl_at(t, round, 0.0))
+        hem.push(shawl_at(t, round, 1.0))
+        inner.push(shawl_at(t, round, 0.955))
+    }
+    for i in 1..6u32 {
+        left.push(shawl_at(t, s.from, 1.0 - i.to_f32() / 6.0))
+        right.push(shawl_at(t, s.to, i.to_f32() / 6.0))
+    }
+    let d = ""
+    aarya.figure.trace(mut d, top, true)
+    aarya.figure.trace(mut d, right, false)
+    let back = [hem[20 - i] for i in 0..21u64]
+    aarya.figure.trace(mut d, back, false)
+    aarya.figure.trace(mut d, left, false)
+    d.push("Z")
+    let _ = v.open_svg("g")
+    v.attr("opacity", if near { ".78" } else { ".88" })
+    aarya.figure.outlined(mut v, SILK, if near { 0.0 } else { 0.5 }, d)
+    let lines = ""
+    for i in 0..10u32 {
+        let round = 88.0 + i.to_f32() * 21.0
+        if round > s.from + 3.0 && round < s.to - 3.0 { aarya.figure.trace(mut lines, [shawl_at(t, round + 4.0, 0.12), shawl_at(t, round, 0.4), shawl_at(t, round - 2.0, 0.66), shawl_at(t, round, 0.9)], true) }
+    }
+    aarya.figure.stroke(mut v, SILK_CREASE, 1.8, lines)
+    // Cut square, so the border ends with the cloth.
+    v.attr("stroke-linecap", "butt")
+    let edge = aarya.figure.line_of(inner)
+    aarya.figure.stroke(mut v, GOLD.deep, 8.4, edge)
+    aarya.figure.stroke(mut v, GOLD.fill, 7.0, edge)
+    aarya.figure.stroke(mut v, GOLD.pale, 1.1, edge)
+    v.close()
+}
+
+/// A point on the shawl, `down` from 0 at the shoulders to 1 at its hem. It swings out from the body and lags behind it.
+priv fn shawl_at(t: aarya.figure.Trunk, round: f32, down: f32) -> aarya.figure.Pt {
+    let low = aarya.figure.height(SHAWL_HEM, round)
+    let up = std.f32.lerp(80.0, low, down)
+    let wave = aarya.rig.sin_deg(round * 6.0) * 4.0 * down * down
+    let p = t.point(round, up, 3.0 + 26.0 * std.f32.smoothstep(0.0, 0.55, down) + wave)
+    aarya.figure.flat(p.plus(t.hem.times(down * 0.8)))
+}

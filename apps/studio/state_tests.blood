@@ -1,0 +1,40 @@
+namespace aarya.studio
+
+priv fn send(mut s: State, msg: Msg) {
+    let cmds = web.Cmds.new<Msg>()
+    let _ = on(mut s, msg, web.Event.empty(), mut cmds)
+}
+
+test "walking turns to the side and other states return to the chosen view" {
+    let s = start("")
+    send(mut s, .View(1))
+    send(mut s, .Act(1))
+    assert s.actor.facing == 54.0
+    send(mut s, .Act(0))
+    assert s.actor.facing == 28.0
+}
+
+test "talking moves the lips only while it lasts" {
+    let s = start("")
+    send(mut s, .Act(5))
+    assert s.actor.speech.on
+    send(mut s, .Act(0))
+    assert !s.actor.speech.on
+}
+
+test "lips keep moving through a change of state" {
+    let s = start("")
+    send(mut s, .Speak)
+    send(mut s, .Act(4))
+    assert s.actor.speech.on
+}
+
+test "less motion changes the pose at once and plays no frames" {
+    let s = start("")
+    let cmds = web.Cmds.new<Msg>()
+    assert notify(mut s, .Media(1, true), mut cmds)
+    let standing = s.actor.shot.bones.head.y
+    send(mut s, .Act(4))
+    assert s.actor.shot.bones.head.y > standing + 50.0
+    assert !notify(mut s, .Frame(1, web.FrameEvent.parse("16,16,1,1,1,0")), mut cmds)
+}

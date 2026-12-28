@@ -1,0 +1,111 @@
+namespace aarya.characters
+
+priv const FRAME: f32 = 0.016666667
+
+/// The largest distance any joint moves in one frame.
+priv fn leap(a: aarya.rig.Skeleton, b: aarya.rig.Skeleton) -> f32 {
+    let most = a.head.minus(b.head).length()
+    for i in 0..2u64 {
+        for (p, q) in [(a.arms[i].joint, b.arms[i].joint), (a.arms[i].end, b.arms[i].end), (a.legs[i].joint, b.legs[i].joint), (a.legs[i].end, b.legs[i].end)] {
+            most = std.f32.max(most, p.minus(q).length())
+        }
+    }
+    most
+}
+
+/// Runs from every state into every other, both settled and cut short, and checks each frame.
+priv fn every_change(body: aarya.rig.Body, moves: aarya.rig.Moves) {
+    let n = moves.acts.len().to_u32()
+    for from in 0..n {
+        for to in 0..n {
+            for wait in [20u32, 170] {
+                let a = aarya.rig.Actor.new(body, moves, 0, 0.0, "Hello.")
+                a.machine.go(moves, from)
+                for _ in 0..wait { a.step(moves, FRAME) }
+                a.machine.go(moves, to)
+                for _ in 0..150u32 {
+                    let before = a.shot.bones
+                    a.step(moves, FRAME)
+                    let now = a.shot.bones
+                    assert leap(before, now) < 24.0
+                    let low: f32 = body.seat + now.hips.y
+                    for leg in now.legs {
+                        low = std.f32.max(low, std.f32.max(leg.joint.y + body.knee, std.f32.max(body.heel(leg).y + body.sole, body.ball(leg).y + body.toe)))
+                    }
+                    assert low.abs() < 0.1
+                }
+            }
+        }
+    }
+}
+
+test "every character changes state without a jump and stays on the ground" {
+    for who in EVERYONE { every_change(who.body(), who.moves()) }
+}
+
+test "palms meet in front of the chest" {
+    for who in EVERYONE {
+        let b = who.body().solve(who.moves().acts[2].hold.sample(0.0), 0.0)
+        assert b.arms[0].end.minus(b.arms[1].end).length() < 24.0
+        assert b.arms[0].end.z - b.waist.z > 30.0
+    }
+}
+
+test "leaving meditation stands up before walking" {
+    let moves = Who.Siddhartha.moves()
+    let a = aarya.rig.Actor.new(Who.Siddhartha.body(), moves, 4, 0.0, "")
+    a.machine.go(moves, 1)
+    a.facing = 90.0
+    for _ in 0..30u32 { a.step(moves, FRAME) }
+    assert a.machine.leaving()
+    for _ in 0..180u32 { a.step(moves, FRAME) }
+    assert !a.machine.leaving()
+    assert a.shot.bones.hips.y < -140.0
+}
+
+/// Runs `check` on every character's clothes through every loop, seen from the front, side and back.
+priv fn through_loops(check: (aarya.figure.Trunk, aarya.figure.Trunk) -> ()) {
+    for who in EVERYONE {
+        let body = who.body()
+        let moves = who.moves()
+        for act in 0..moves.acts.len().to_u32() {
+            for facing in [0.0f32, 28.0, 56.0, 180.0] {
+                let a = aarya.rig.Actor.new(body, moves, act, facing, "")
+                for _ in 0..90u32 {
+                    let before = aarya.figure.Trunk.new(a.shot, body, who.girths(), 100.0)
+                    a.step(moves, FRAME)
+                    check(before, aarya.figure.Trunk.new(a.shot, body, who.girths(), 100.0))
+                }
+            }
+        }
+    }
+}
+
+test "cloth hangs without a jump from one frame to the next" {
+    through_loops { before, now =>
+        for i in 0..24u32 {
+            let round = i.to_f32() * 15.0
+            for up in [-60.0f32, -140.0, -220.0] { assert now.point(round, up, 0.0).minus(before.point(round, up, 0.0)).length() < 9.0 }
+        }
+    }
+}
+
+test "no cloth shows past the edges of the skirt" {
+    through_loops { _, now =>
+        for up in [-40.0f32, -100.0, -160.0, -220.0] {
+            let (first, last) = now.ends(up, true)
+            let left = now.point(first, up, 0.0).x
+            let right = now.point(last, up, 0.0).x
+            let (from, to) = now.view_of(true)
+            for i in 0..31u32 {
+                let x = now.point(std.f32.lerp(from, to, i.to_f32() / 30.0), up, 0.0).x
+                assert x > left - 1.5 && x < right + 1.5
+            }
+        }
+    }
+}
+
+test "an address finds its character" {
+    for who in EVERYONE { assert Who.from_slug(who.slug()) == .Some(who) }
+    assert Who.from_slug("nobody") == .None
+}

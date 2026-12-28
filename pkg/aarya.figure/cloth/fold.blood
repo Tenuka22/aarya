@@ -1,0 +1,55 @@
+/// Folds and woven flowers on the cloth.
+namespace aarya.figure
+
+/// 1 on cloth in sight, falling to 0 where it turns away.
+priv fn Trunk.clear_of_edge(t: Trunk, round: f32, up: f32, below: bool) -> f32 {
+    let (from, to) = t.view_of(below)
+    let middle = (from + to) * 0.5
+    let at = middle + std.f32.rem_euclid(round - middle + 180.0, 360.0) - 180.0
+    let (first, last) = t.ends(up, below)
+    std.f32.smoothstep(0.0, 12.0, std.f32.min(at - first, last - at))
+}
+
+/// Adds a fold: a line that starts thin, swells to `half` and ends thin. It narrows as it turns away.
+priv fn Trunk.fold(t: Trunk, mut d: str, points: [(f32, f32)], half: f32, out: f32, below: bool) {
+    let n = points.len()
+    let middle = [flat(t.point(t.seen(p.0, p.1, below), p.1, out)) for p in points]
+    let near: Vec<Pt> = []
+    let far: Vec<Pt> = []
+    for i in 0..n {
+        let a = middle[if i > 0 { i - 1 } else { 0 }]
+        let b = middle[if i + 1 < n { i + 1 } else { i }]
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
+        let k = i.to_f32() / (n - 1).to_f32()
+        let w = half * std.f32.max(4.0 * k * (1.0 - k), 0.12) * std.f32.smoothstep(0.02, 0.35, t.square(points[i].0, below)) * t.clear_of_edge(points[i].0, points[i].1, below)
+        near.push(pt(middle[i].x - dy / length * w, middle[i].y + dx / length * w))
+        far.push(pt(middle[i].x + dy / length * w, middle[i].y - dx / length * w))
+    }
+    far.reverse()
+    trace(mut d, near, true)
+    trace(mut d, far, false)
+    d.push("Z")
+}
+
+pub fn folds<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, ink: u32, half: f32, lines: [[(f32, f32); 4]], out: f32, below: bool) {
+    let d = ""
+    for line in lines { t.fold(mut d, line, half, out, below) }
+    paint(mut v, ink, d)
+}
+
+/// Woven flowers as (round, up, size).
+pub fn motifs<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, spots: [(f32, f32, f32)], out: f32, below: bool, ink: u32) {
+    for (round, up, size) in spots {
+        let k = t.square(round, below) * t.clear_of_edge(round, up, below)
+        if k > 0.12 { flower(mut v, flat(t.point(round, up, out)), size * k, size, ink) }
+    }
+}
+
+/// A woven flower with five petals.
+priv fn flower<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, sx: f32, sy: f32, ink: u32) {
+    at(mut v, p, 0.0, sx, sy)
+    paint(mut v, ink, "M0-1.5C-4-5-3-9 0-10 3-9 4-5 0-1.5zM1.5 0C4-4 8-4 9.5-2 9 1 5 3 1.5 0zM-1.5 0C-4-4-8-4-9.5-2-9 1-5 3-1.5 0zM1 1.4C5 2 7 5 5.500 8 2.500 8.500 0 6 1 1.400zM-1 1.400C-5 2-7 5-5.500 8-2.500 8.500 0 6-1 1.400z")
+    v.close()
+}

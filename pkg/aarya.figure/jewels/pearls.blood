@@ -1,0 +1,23 @@
+/// Strings of pearls.
+namespace aarya.figure
+
+/// Round beads along a line on the surface, the ones in view only.
+pub fn pearls<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, points: [(f32, f32)], count: u64, size: f32, out: f32, below: bool, fill: u32, line: u32) {
+    let d = ""
+    let last = points.len() - 1
+    for i in 0..count {
+        let at = i.to_f32() / (count - 1).to_f32() * last.to_f32()
+        let j = std.num.min(at.floor().to_u64(), last - 1)
+        let k = at - j.to_f32()
+        let round = std.f32.lerp(points[j].0, points[j + 1].0, k)
+        let up = std.f32.lerp(points[j].1, points[j + 1].1, k)
+        let r = size * std.f32.smoothstep(-0.1, 0.15, t.square(round, below))
+        if r > 0.3 { oval(mut d, flat(t.point(round, up, out)), r, r) }
+    }
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("stroke", colour(line))
+    v.attr("stroke-width", ".8")
+    v.attr("d", d)
+    v.close()
+}

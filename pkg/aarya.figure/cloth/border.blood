@@ -1,0 +1,79 @@
+/// Woven borders along an edge or down a line.
+namespace aarya.figure
+
+/// The colours of a woven border.
+@derive(Copy)
+pub struct Gold { pub fill: u32, pub deep: u32, pub pale: u32 }
+
+/// A place on a trimmed edge. Every other one is `odd`, so ornament stays put on the cloth.
+@derive(Copy)
+pub struct Mark { pub round: f32, pub up: f32, pub odd: bool }
+
+/// Degrees between the marks of an ornament.
+priv const PITCH: f32 = 6.0
+
+/// The marks along an edge, moved up by `raise`, with one at each end of the view.
+pub fn Trunk.along(t: Trunk, s: Span, edge: [Stop], raise: f32) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    marks.push(Mark { round: s.from, up: std.f32.min(height(edge, s.from) + raise, t.top), odd: false })
+    let i = (s.from / PITCH).floor() + 1.0
+    while i * PITCH < s.to - 0.5 {
+        let round = i * PITCH
+        if round > s.from + 0.5 { marks.push(Mark { round, up: std.f32.min(height(edge, round) + raise, t.top), odd: std.f32.rem_euclid(i, 2.0) > 0.5 }) }
+        i += 1.0
+    }
+    marks.push(Mark { round: s.to, up: std.f32.min(height(edge, s.to) + raise, t.top), odd: false })
+    marks
+}
+
+/// Marks along a line drawn anywhere on the surface.
+pub fn drawn(points: [(f32, f32)]) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    let odd = false
+    for i in 0..points.len() {
+        marks.push(Mark { round: points[i].0, up: points[i].1, odd })
+        odd = !odd
+    }
+    marks
+}
+
+/// The line moved sideways over the surface. `sway` moves odd and even marks opposite ways.
+pub fn Trunk.beside(t: Trunk, line: [Mark], by: f32, sway: f32, out: f32, below: bool) -> Vec<Pt> {
+    let n = line.len()
+    let points: Vec<Pt> = []
+    for i in 0..n {
+        let a = line[if i > 0 { i - 1 } else { 0 }]
+        let b = line[if i + 1 < n { i + 1 } else { i }]
+        let m = line[i]
+        let degree = std.f32.max(t.girth(m.up).wide, 8.0) * 0.01745
+        let across = (b.round - a.round) * degree
+        let rise = b.up - a.up
+        let length = std.f32.max((across * across + rise * rise).sqrt(), 0.01)
+        let off = by + if i == 0 || i + 1 == n { 0.0 } else if m.odd { sway } else { -sway }
+        let up = m.up + across / length * off
+        points.push(flat(t.point(t.seen(m.round - rise / length * off / degree, up, below), up, out)))
+    }
+    points
+}
+
+/// A strip of even width along a line.
+pub fn Trunk.ribbon(t: Trunk, line: [Mark], half: f32, out: f32, below: bool) -> str {
+    let d = ""
+    trace(mut d, t.beside(line, half, 0.0, out, below), true)
+    let back = t.beside(line, -half, 0.0, out, below)
+    back.reverse()
+    trace(mut d, back, false)
+    d.push("Z")
+    d
+}
+
+/// A woven border: a dark edge, a gold strip and a vine that winds along it.
+pub fn trim<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, line: [Mark], half: f32, out: f32, below: bool, gold: Gold) {
+    // A line wholly out of view would fold back on itself.
+    if !line.any({ m => t.square(m.round, below) > 0.0 }) { return }
+    paint(mut v, gold.deep, t.ribbon(line, half + 0.8, out, below))
+    paint(mut v, gold.fill, t.ribbon(line, half, out, below))
+    if half < 2.4 { return }
+    stroke(mut v, gold.deep, 1.1, line_of(t.beside(line, 0.0, half * 0.5, out, below)))
+    stroke(mut v, gold.pale, 0.9, line_of(t.beside(line, 0.0, half * -0.5, out, below)))
+}

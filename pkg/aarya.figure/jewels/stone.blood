@@ -1,0 +1,33 @@
+/// Green stones in gold, pinned to the body.
+namespace aarya.figure
+
+/// A flower of gold and pearls round a green stone, pinned to the surface at an angle and height.
+pub fn brooch<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, round: f32, up: f32, size: f32, out: f32, below: bool, gold: Gold) {
+    let k = t.square(round, below)
+    if k < 0.12 { return }
+    setting(mut v, flat(t.point(round, up, out)), size * k, size, gold)
+}
+
+pub fn setting<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, sx: f32, sy: f32, gold: Gold) {
+    at(mut v, p, 0.0, sx, sy)
+    let petals = ""
+    for i in 0..10u32 {
+        let a = i.to_f32() * 36.0
+        oval(mut petals, pt(aarya.rig.sin_deg(a) * 8.6, aarya.rig.cos_deg(a) * 10.0), 3.3, 3.3)
+    }
+    outlined(mut v, Tint { fill: gold.fill, line: gold.deep, far: gold.fill }, 0.0, petals)
+    paint(mut v, gold.fill, "M-8.500 0A8.500 10 0 1 1 8.500 0A8.500 10 0 1 1-8.500 0Z")
+    paint(mut v, gold.deep, "M-6 0A6 7.500 0 1 1 6 0A6 7.500 0 1 1-6 0Z")
+    paint(mut v, 0x2f7d5a, "M-4.800 0A4.800 6.200 0 1 1 4.800 0A4.800 6.200 0 1 1-4.800 0Z")
+    paint(mut v, 0xb9e4cb, "M.4-2.600A1.500 1.700 0 1 1 3.400-2.600A1.500 1.700 0 1 1 .4-2.600Z")
+    v.close()
+}
+
+/// A green stone in a gold setting, about 20 units wide before scaling.
+pub fn jewel<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy: f32, gold: u32) {
+    at(mut v, p, turn, sx, sy)
+    paint(mut v, gold, "M0-11C5-11 6-8 8-6 11-3 11 3 8 6 6 8 5 11 0 11-5 11-6 8-8 6-11 3-11-3-8-6-6-8-5-11 0-11Z")
+    paint(mut v, 0x2f7d5a, "M0-6A5 6 0 1 1 0 6A5 6 0 1 1 0-6Z")
+    paint(mut v, 0x8fd0ae, "M-2-3A1.6 1.6 0 1 1-2 0A1.6 1.6 0 1 1-2-3Z")
+    v.close()
+}
