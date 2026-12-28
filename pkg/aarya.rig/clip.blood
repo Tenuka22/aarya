@@ -1,0 +1,88 @@
+namespace aarya.rig
+
+/// How a value travels to a key from the one before it.
+@derive(Copy, Eq, Show)
+pub enum Ease {
+    /// A smooth curve through every key, resting only at peaks and ends.
+    Flow
+    /// Gathers speed.
+    In
+    /// Arrives gently.
+    Out
+    /// Passes the key and settles back.
+    Back
+}
+
+@derive(Copy)
+pub struct Key { pub at: f32, pub value: f32, pub ease: Ease }
+
+pub struct Track { pub channel: u64, pub keys: Vec<Key> }
+
+/// A timeline. `base` holds the channels that no track moves.
+pub struct Clip {
+    pub seconds: f32
+    pub loops: bool
+    pub base: Pose
+    pub tracks: Vec<Track>
+}
+
+pub fn key(at: f32, value: f32) -> Key { Key { at, value, ease: .Flow } }
+pub fn key_by(at: f32, value: f32, ease: Ease) -> Key { Key { at, value, ease } }
+pub fn track(channel: u64, move keys: Vec<Key>) -> Track { Track { channel, keys: move keys } }
+
+pub fn Clip.once(seconds: f32, base: Pose, move tracks: Vec<Track>) -> Clip {
+    Clip { seconds, loops: false, base, tracks: move tracks }
+}
+
+/// In a loop every track's last key falls on `seconds` and repeats the first.
+pub fn Clip.cycle(seconds: f32, base: Pose, move tracks: Vec<Track>) -> Clip {
+    Clip { seconds, loops: true, base, tracks: move tracks }
+}
+
+pub fn Clip.still(base: Pose) -> Clip { Clip.cycle(1.0, base, []) }
+
+pub fn Clip.sample(c: Clip, time: f32) -> Pose {
+    let t = if c.loops { std.f32.rem_euclid(time, c.seconds) } else { std.f32.clamp(time, 0.0, c.seconds) }
+    let p = c.base
+    for tr in c.tracks { p.v[tr.channel] = tr.value(t, c.loops) }
+    p
+}
+
+fn Track.value(tr: Track, t: f32, loops: bool) -> f32 {
+    let n = tr.keys.len()
+    if t <= tr.keys[0].at { return tr.keys[0].value }
+    let i: u64 = 1
+    while i < n && tr.keys[i].at < t { i += 1 }
+    if i >= n { return tr.keys[n - 1].value }
+    let a = tr.keys[i - 1]
+    let b = tr.keys[i]
+    let span = b.at - a.at
+    let u = (t - a.at) / span
+    match b.ease {
+        .Flow => hermite(u, a.value, tr.slope(i - 1, loops) * span, b.value, tr.slope(i, loops) * span)
+        .In => std.f32.lerp(a.value, b.value, u * u * u)
+        .Out => std.f32.lerp(a.value, b.value, 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u))
+        .Back => {
+            let w = u - 1.0
+            std.f32.lerp(a.value, b.value, 1.0 + w * w * (2.7 * w + 1.7))
+        }
+    }
+}
+
+/// The curve's speed through key `i`. Peaks and the ends of a single pass are still.
+priv fn Track.slope(tr: Track, i: u64, loops: bool) -> f32 {
+    let n = tr.keys.len()
+    let k = tr.keys[i]
+    if (i == 0 || i == n - 1) && !loops { return 0.0 }
+    let seconds = tr.keys[n - 1].at - tr.keys[0].at
+    let (before, before_at) = if i == 0 { (tr.keys[n - 2].value, tr.keys[n - 2].at - seconds) } else { (tr.keys[i - 1].value, tr.keys[i - 1].at) }
+    let (after, after_at) = if i == n - 1 { (tr.keys[1].value, tr.keys[1].at + seconds) } else { (tr.keys[i + 1].value, tr.keys[i + 1].at) }
+    if (k.value - before) * (after - k.value) <= 0.0 { return 0.0 }
+    (after - before) / (after_at - before_at)
+}
+
+pub fn hermite(u: f32, a: f32, a_speed: f32, b: f32, b_speed: f32) -> f32 {
+    let u2 = u * u
+    let u3 = u2 * u
+    (2.0 * u3 - 3.0 * u2 + 1.0) * a + (u3 - 2.0 * u2 + u) * a_speed + (3.0 * u2 - 2.0 * u3) * b + (u3 - u2) * b_speed
+}

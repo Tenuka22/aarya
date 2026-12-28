@@ -1,0 +1,74 @@
+/// Mouth shapes for speech. They play over any state and know nothing about it.
+namespace aarya.rig
+
+/// A mouth: how far it opens, how much wider or narrower than at rest, and how much teeth and tongue show.
+@derive(Copy)
+pub struct Mouth {
+    pub open: f32 = 0.0
+    pub wide: f32 = 0.0
+    pub teeth: f32 = 0.0
+    pub tongue: f32 = 0.0
+}
+
+@derive(Copy)
+priv struct Cue { until: f32, mouth: Mouth }
+
+pub struct Speech {
+    priv cues: Vec<Cue>
+    priv time: f32
+    pub on: bool
+}
+
+/// Seconds of silence before the line repeats.
+priv const REST: f32 = 1.1
+
+/// The mouth shape and length of one letter. `.None` for letters that show nothing new.
+priv fn viseme(letter: u8) -> Option<(Mouth, f32)> {
+    match letter | 0x20u8 {
+        'a' => .Some((Mouth { open: 1.0, wide: 0.05, teeth: 0.5, tongue: 0.7 }, 0.14))
+        'e' => .Some((Mouth { open: 0.6, wide: 0.25, teeth: 0.7, tongue: 0.4 }, 0.12))
+        'i' | 'y' => .Some((Mouth { open: 0.4, wide: 0.4, teeth: 0.9, tongue: 0.2 }, 0.11))
+        'o' => .Some((Mouth { open: 0.85, wide: -0.42, teeth: 0.0, tongue: 0.3 }, 0.15))
+        'u' | 'w' => .Some((Mouth { open: 0.4, wide: -0.62, teeth: 0.0, tongue: 0.0 }, 0.12))
+        'm' | 'b' | 'p' => .Some((Mouth { open: 0.0, wide: -0.08, teeth: 0.0, tongue: 0.0 }, 0.09))
+        'f' | 'v' => .Some((Mouth { open: 0.18, wide: 0.0, teeth: 1.0, tongue: 0.0 }, 0.09))
+        'l' | 'd' | 't' | 'n' => .Some((Mouth { open: 0.38, wide: 0.05, teeth: 0.6, tongue: 1.0 }, 0.07))
+        's' | 'z' | 'c' | 'j' | 'x' => .Some((Mouth { open: 0.22, wide: 0.2, teeth: 1.0, tongue: 0.0 }, 0.08))
+        'r' | 'k' | 'g' | 'q' => .Some((Mouth { open: 0.34, wide: -0.12, teeth: 0.3, tongue: 0.3 }, 0.06))
+        _ => .None
+    }
+}
+
+/// Times the mouth from spelling, one viseme per letter that shapes it.
+pub fn Speech.of(text: str) -> Speech {
+    let cues: Vec<Cue> = []
+    let at: f32 = 0.0
+    let last: u8 = 0
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        let (mouth, seconds) = if c == '.' || c == '?' || c == '!' { (Mouth {}, 0.5f32) }
+            else if c == ',' { (Mouth {}, 0.26f32) }
+            else if c == ' ' { (Mouth { open: 0.1 }, 0.04f32) }
+            else if c == last { continue }
+            else if viseme(c) is .Some(m) { m }
+            else { continue }
+        last = c
+        at += seconds
+        cues.push(Cue { until: at, mouth })
+    }
+    cues.push(Cue { until: at + REST, mouth: Mouth {} })
+    Speech { cues: move cues, time: 0.0, on: false }
+}
+
+/// Starts the line from its first word, or stops it.
+pub fn Speech.speak(mut s: Speech, on: bool) {
+    if on && !s.on { s.time = 0.0 }
+    s.on = on
+}
+
+pub fn Speech.step(mut s: Speech, dt: f32) -> Mouth {
+    if !s.on { return Mouth {} }
+    s.time = std.f32.rem_euclid(s.time + dt, s.cues[s.cues.len() - 1].until)
+    for c in s.cues { if s.time < c.until { return c.mouth } }
+    Mouth {}
+}

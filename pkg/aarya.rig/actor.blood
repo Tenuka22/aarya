@@ -1,0 +1,194 @@
+/// One character on stage: the state machine with the always-on layers over it.
+namespace aarya.rig
+
+@derive(Copy, Eq, Show)
+pub enum Expression { Calm, Closed, Smile }
+
+/// A character ready to draw.
+@derive(Copy)
+pub struct Shot {
+    pub bones: Skeleton
+    pub pose: Pose
+    pub mouth: Mouth
+    /// How far loose parts trail the body: hem and earrings sideways and forward, hair downward.
+    pub hem: V3
+    pub drop: V3
+    pub hair: f32
+}
+
+pub struct Actor {
+    pub machine: Machine
+    pub speech: Speech
+    pub expression: Expression
+    /// Where the character should face, in degrees.
+    pub facing: f32
+    priv body: Body
+    priv clock: f32
+    /// `facing`, held back until the character is on their feet again.
+    priv heading: f32
+    priv head_yaw: Spring
+    priv body_yaw: Spring
+    priv face: [Spring; 3]
+    priv lips: [Spring; 4]
+    priv idle: Spring
+    priv anchors: [Spring; 5]
+    pub shot: Shot
+}
+
+pub fn Actor.new(body: Body, moves: Moves, act: u32, facing: f32, line: str) -> Actor {
+    let machine = Machine.new(moves, act)
+    let pose = moves.acts[act.to_u64()].hold.sample(0.0)
+    let bones = body.solve(pose, facing)
+    let a = Actor {
+        machine, speech: Speech.of(line), expression: .Calm, facing, body, clock: 0.0, heading: facing,
+        head_yaw: Spring { x: facing }, body_yaw: Spring { x: facing },
+        face: [Spring {}; 3], lips: [Spring {}; 4], idle: Spring { x: 1.0 }, anchors: [Spring {}; 5],
+        shot: Shot { bones, pose, mouth: Mouth {}, hem: v3(0.0, 0.0, 0.0), drop: v3(0.0, 0.0, 0.0), hair: 0.0 },
+    }
+    a.rest_loose_parts()
+    a
+}
+
+/// Shows a state's settled pose without any motion.
+pub fn Actor.jump(mut a: Actor, moves: Moves, act: u32) {
+    a.machine.jump(moves, act)
+    a.heading = a.facing
+    a.head_yaw = Spring { x: a.facing }
+    a.body_yaw = Spring { x: a.facing }
+    let pose = moves.acts[act.to_u64()].hold.sample(0.0)
+    let shut = if moves.acts[act.to_u64()].eyes_shut { 1.0 } else { 0.0 }
+    let (lids, brows, smile) = a.expression.face(shut)
+    a.face = [Spring { x: lids }, Spring { x: brows }, Spring { x: smile }]
+    pose.set(LIDS, lids)
+    pose.set(BROWS, brows)
+    pose.set(SMILE, smile)
+    a.shot.pose = pose
+    a.shot.mouth = Mouth {}
+    a.shot.bones = a.body.solve(pose, a.facing)
+    a.rest_loose_parts()
+}
+
+priv fn Actor.rest_loose_parts(mut a: Actor) {
+    let hips = a.shot.bones.hips
+    let head = a.shot.bones.head
+    a.anchors = [Spring { x: hips.x }, Spring { x: hips.z }, Spring { x: head.x }, Spring { x: head.z }, Spring { x: head.y }]
+    a.shot.hem = v3(0.0, 0.0, 0.0)
+    a.shot.drop = v3(0.0, 0.0, 0.0)
+    a.shot.hair = 0.0
+}
+
+/// Lids, brows and smile.
+priv fn Expression.face(e: Expression, shut: f32) -> (f32, f32, f32) {
+    match e {
+        .Calm => (shut, 0.0, 0.6)
+        .Closed => (1.0, 0.1, 0.6)
+        .Smile => (std.f32.max(shut, 0.08), 0.6, 1.15)
+    }
+}
+
+pub fn Actor.step(mut a: Actor, moves: Moves, dt: f32) {
+    a.clock += dt
+    let act = moves.acts[a.machine.act.to_u64()]
+    let p = a.machine.step(moves, dt)
+    a.idle.follow(if a.machine.leaving() { 1.0 } else { act.idle }, 4.0, 1.0, dt)
+    a.turn(mut p, dt)
+    breathe(mut p, a.clock, a.idle.x)
+    let mouth = a.talk(mut p, dt)
+    a.feel(mut p, if act.eyes_shut { 1.0 } else { 0.0 }, dt)
+    let bones = a.body.solve(p, a.body_yaw.x)
+    a.shot = Shot { bones, pose: p, mouth, hem: a.shot.hem, drop: a.shot.drop, hair: a.shot.hair }
+    a.trail(dt)
+}
+
+/// The head leads a turn, the body follows it, and the feet step round.
+priv fn Actor.turn(mut a: Actor, mut p: Pose, dt: f32) {
+    if !a.machine.leaving() { a.heading = a.facing }
+    a.head_yaw.follow(a.heading, 9.0, 1.0, dt)
+    a.body_yaw.follow(a.head_yaw.x, 8.0, 0.85, dt)
+    p.add(HEAD_TURN, a.head_yaw.x - a.body_yaw.x)
+    let effort = clamp01(a.body_yaw.v.abs() / 130.0) * a.idle.x
+    let step = sin_deg(a.body_yaw.x * 6.0)
+    for (leg, lift) in [(LEG_R, step), (LEG_L, -step)] {
+        let up = std.f32.max(lift, 0.0) * effort
+        p.add(leg + SWING, up * 18.0)
+        p.add(leg + BEND, up * 38.0)
+        p.add(leg + TIP, -up * 14.0)
+    }
+    p.add(CROUCH, effort * 4.0)
+}
+
+/// Breathing, a slow shift of weight and small head movements. Their rhythms never line up.
+priv fn breathe(mut p: Pose, t: f32, much: f32) {
+    let breath = 0.5 - 0.5 * cos_deg(t * 95.0)
+    p.add(BREATH, breath)
+    p.add(CHEST_BEND, -breath * 0.9)
+    p.add(HEAD_NOD, breath * 0.8)
+    for arm in [ARM_R, ARM_L] { p.add(arm + LIFT, breath * 0.9 * much) }
+    let sway = sin_deg(t * 51.0) * much
+    p.add(SHIFT, sway * 2.4)
+    p.add(HIP_ROLL, sway * 0.7)
+    p.add(CHEST_ROLL, -sway * 1.3)
+    p.add(HEAD_ROLL, (sin_deg(t * 51.0 - 40.0) * 1.1 + sin_deg(t * 83.0) * 0.7) * much)
+    p.add(HEAD_TURN, (sin_deg(t * 37.0) * 2.6 + sin_deg(t * 71.0 + 20.0) * 1.2) * much)
+    p.add(HEAD_NOD, sin_deg(t * 63.0) * 0.8 * much)
+    p.add(ARM_R + SWING, sin_deg(t * 51.0 - 70.0) * 1.4 * much)
+    p.add(ARM_L + SWING, sin_deg(t * 51.0 - 110.0) * 1.4 * much)
+    // The eyes jump to a new point every few seconds, mostly straight ahead.
+    let spell = (t / 2.6).floor()
+    if chance(spell) > 0.55 {
+        p.add(LOOK_X, (chance(spell + 0.5) - 0.5) * 1.6 * much)
+        p.add(LOOK_Y, (chance(spell + 0.25) - 0.5) * 0.7 * much)
+    }
+}
+
+/// How shut a blink holds the lids at time `t`: quick down, slower up, now and then twice.
+pub fn blink(t: f32) -> f32 {
+    let spell = (t / 3.7).floor()
+    let since = t - spell * 3.7 - 0.6 - chance(spell) * 1.9
+    let second = if chance(spell + 0.7) > 0.75 { lid(since - 0.3) } else { 0.0 }
+    std.f32.max(lid(since), second)
+}
+
+priv fn lid(t: f32) -> f32 {
+    if t < 0.0 || t > 0.24 { 0.0 } else if t < 0.07 { t / 0.07 } else if t < 0.1 { 1.0 } else { (0.24 - t) / 0.14 }
+}
+
+/// Speech drives the lips, and the head and brows stress the open vowels.
+priv fn Actor.talk(mut a: Actor, mut p: Pose, dt: f32) -> Mouth {
+    let want = a.speech.step(dt)
+    let aim = [want.open, want.wide, want.teeth, want.tongue]
+    for i in 0..4u64 { a.lips[i].follow(aim[i], 42.0, 0.85, dt) }
+    if a.speech.on {
+        p.add(HEAD_NOD, sin_deg(a.clock * 190.0) * 1.6 + a.lips[0].x * 1.4)
+        p.add(HEAD_ROLL, sin_deg(a.clock * 74.0) * 1.8)
+        p.add(BROWS, 0.3 + sin_deg(a.clock * 113.0) * 0.3)
+    }
+    Mouth { open: clamp01(a.lips[0].x), wide: a.lips[1].x, teeth: clamp01(a.lips[2].x), tongue: clamp01(a.lips[3].x) }
+}
+
+/// The chosen expression, then blinks over it. A quick turn also draws a blink.
+priv fn Actor.feel(mut a: Actor, mut p: Pose, shut: f32, dt: f32) {
+    let (lids, brows, smile) = a.expression.face(shut)
+    a.face[0].follow(lids, 11.0, 1.0, dt)
+    a.face[1].follow(brows, 12.0, 0.7, dt)
+    a.face[2].follow(smile, 10.0, 0.8, dt)
+    let turning = clamp01((a.head_yaw.v.abs() - 150.0) / 60.0)
+    p.add(LIDS, a.face[0].x)
+    p.set(LIDS, clamp01(std.f32.max(p.v[LIDS], std.f32.max(blink(a.clock), turning))))
+    p.add(BROWS, a.face[1].x)
+    p.add(SMILE, a.face[2].x)
+}
+
+/// Cloth, earrings and hair chase the body on springs, so they lag, overshoot and settle.
+priv fn Actor.trail(mut a: Actor, dt: f32) {
+    let hips = a.shot.bones.waist
+    let head = a.shot.bones.head
+    a.anchors[0].follow(hips.x, 13.0, 0.8, dt)
+    a.anchors[1].follow(hips.z, 13.0, 0.8, dt)
+    a.anchors[2].follow(head.x, 15.0, 0.4, dt)
+    a.anchors[3].follow(head.z, 15.0, 0.4, dt)
+    a.anchors[4].follow(head.y, 24.0, 0.4, dt)
+    a.shot.hem = v3(a.anchors[0].x - hips.x, 0.0, a.anchors[1].x - hips.z)
+    a.shot.drop = v3(a.anchors[2].x - head.x, 0.0, a.anchors[3].x - head.z)
+    a.shot.hair = std.f32.clamp(a.anchors[4].x - head.y, -9.0, 9.0)
+}

@@ -1,0 +1,344 @@
+/// The trunk and everything wrapped round it. Clothes are painted on the body's surface in two
+/// numbers: the angle round the waist and the height above it. So they turn, bend and hang with
+/// the character from any side. What passes the edge of the view slides along it and thins to nothing.
+namespace aarya.ui.figure
+
+/// The trunk's cross-section `up` from the waist: half its width, half its depth, and how far forward it sits.
+@derive(Copy)
+struct Girth { up: f32, wide: f32, deep: f32, forward: f32 }
+
+/// Heights round the body. The angle runs from -180 to 180: 0 is the front and 90 the character's left.
+@derive(Copy)
+struct Stop { round: f32, up: f32 }
+
+fn stop(round: f32, up: f32) -> Stop { Stop { round, up } }
+
+/// A place on a trimmed edge. Every other one is `odd`, so ornament stays put on the cloth.
+@derive(Copy)
+struct Mark { round: f32, up: f32, odd: bool }
+
+/// The part of a garment in view, as angles from screen left to screen right.
+@derive(Copy)
+struct Span { from: f32, to: f32 }
+
+struct Trunk {
+    bones: aarya.rig.Skeleton
+    body: aarya.rig.Body
+    girths: Vec<Girth>
+    /// Nothing is drawn above this height.
+    top: f32
+    hem: aarya.rig.V3
+    breath: f32
+}
+
+priv const STEPS: u64 = 13
+/// Degrees between the marks of an ornament.
+priv const PITCH: f32 = 6.0
+
+/// The angles in view, from screen left to screen right.
+priv fn in_view(facing: aarya.rig.Frame) -> (f32, f32) {
+    let right = aarya.rig.atan_deg(facing.l.x, 0.74 * facing.f.x)
+    (right - 180.0, right)
+}
+
+priv fn Trunk.view_of(t: Trunk, below: bool) -> (f32, f32) { in_view(if below { t.bones.pelvis } else { t.bones.chest }) }
+
+/// `round` moved to the nearest angle in view.
+priv fn Trunk.seen(t: Trunk, round: f32, below: bool) -> f32 {
+    let (from, to) = t.view_of(below)
+    let middle = (from + to) * 0.5
+    let off = std.f32.rem_euclid(round - middle + 180.0, 360.0) - 180.0
+    middle + std.f32.clamp(off, -90.0, 90.0)
+}
+
+/// How squarely the surface at `round` faces the viewer, from 1 through 0 at the edge to -1 behind.
+fn Trunk.square(t: Trunk, round: f32, below: bool) -> f32 {
+    let frame = if below { t.bones.pelvis } else { t.bones.chest }
+    let n = frame.at(aarya.rig.v3(aarya.rig.sin_deg(round), 0.0, aarya.rig.cos_deg(round)))
+    n.z
+}
+
+priv fn Trunk.girth(t: Trunk, up: f32) -> Girth {
+    let n = t.girths.len()
+    if up <= t.girths[0].up { return Girth { up, ..t.girths[0] } }
+    for i in 1..n {
+        let b = t.girths[i]
+        if up <= b.up {
+            let a = t.girths[i - 1]
+            let k = (up - a.up) / (b.up - a.up)
+            return Girth { up, wide: std.f32.lerp(a.wide, b.wide, k), deep: std.f32.lerp(a.deep, b.deep, k), forward: std.f32.lerp(a.forward, b.forward, k) }
+        }
+    }
+    Girth { up, ..t.girths[n - 1] }
+}
+
+/// The point on the surface at an angle and height, `out` units above the skin.
+fn Trunk.point(t: Trunk, round: f32, up: f32, out: f32) -> aarya.rig.V3 {
+    let g = t.girth(up)
+    let swell = 1.0 + t.breath * 0.025 * aarya.rig.clamp01(up / 50.0)
+    let p = aarya.rig.v3((g.wide * swell + out) * aarya.rig.sin_deg(round), -up, (g.deep * swell + out) * aarya.rig.cos_deg(round) + g.forward)
+    let b = t.bones
+    let from_hips = b.hips.plus(b.pelvis.at(aarya.rig.v3(p.x, p.y - t.body.waist, p.z)))
+    if up < 0.0 { return t.hang(from_hips, round, -up) }
+    let from_chest = b.waist.plus(b.chest.at(p))
+    from_hips.toward(from_chest, std.f32.smoothstep(0.0, 45.0, up))
+}
+
+/// Cloth below the waist follows the thigh it lies on. The back only follows a leg that moves back.
+priv fn Trunk.hang(t: Trunk, p: aarya.rig.V3, round: f32, down: f32) -> aarya.rig.V3 {
+    let depth = down - t.body.waist
+    let b = t.bones
+    let loose = aarya.rig.clamp01(depth / 70.0)
+    let q = p.plus(t.hem.times(loose))
+    if depth <= 0.0 { return q }
+    let left = std.f32.smoothstep(-0.55, 0.55, aarya.rig.sin_deg(round))
+    let front = aarya.rig.cos_deg(round)
+    // Sitting gathers the cloth into the lap, so less of it reaches past the knees.
+    let raised = aarya.rig.clamp01(1.0 - b.legs[0].upper.d.y) * (1.0 - left) + aarya.rig.clamp01(1.0 - b.legs[1].upper.d.y) * left
+    let lies = depth * (1.0 - 0.42 * raised)
+    let ahead_of = aarya.rig.v3(b.pelvis.f.x, 0.0, b.pelvis.f.z)
+    let moved = aarya.rig.v3(0.0, 0.0, 0.0)
+    for side in 0..2u64 {
+        let leg = b.legs[side]
+        let share = if side == 1 { left } else { 1.0 - left }
+        let on_leg = leg_point(t.body, leg, lies)
+        let still = leg.start.plus(b.pelvis.d.times(depth))
+        let shift = on_leg.minus(still)
+        // Only the push forward or back fades on the far side of the cloth. Fading the sideways
+        // part too made the cloth jump whenever a straight leg swayed through the middle.
+        let ahead = shift.x * ahead_of.x + shift.z * ahead_of.z
+        let along = if ahead * front >= 0.0 { 0.0 } else { front.abs() * -0.75 }
+        moved = moved.plus(shift.plus(ahead_of.times(ahead * along)).times(share))
+        // On a raised thigh the cloth lies close instead of standing off it.
+        let fold = aarya.rig.clamp01(1.0 - leg.upper.d.y)
+        let off = q.minus(still)
+        moved = moved.plus(aarya.rig.v3(off.x, 0.0, off.z).times(-0.6 * fold * share))
+    }
+    let r = q.plus(moved)
+    // Cloth rests on the ground, it does not sink into it.
+    aarya.rig.v3(r.x, std.f32.min(r.y, -3.0), r.z)
+}
+
+/// Cloth lies along the thigh and hangs straight down past the knee.
+priv fn leg_point(body: aarya.rig.Body, leg: aarya.rig.Limb, depth: f32) -> aarya.rig.V3 {
+    if depth < body.thigh { leg.start.toward(leg.joint, depth / body.thigh) }
+    else { leg.joint.plus(aarya.rig.v3(0.0, depth - body.thigh, 0.0)) }
+}
+
+/// The height of an edge at an angle, on a smooth curve through its stops. An edge that goes all
+/// the way round names -180 but not 180; its curve closes on itself.
+fn height(edge: [Stop], round: f32) -> f32 {
+    let n = edge.len()
+    if n == 1 { return edge[0].up }
+    let r = std.f32.rem_euclid(round - edge[0].round, 360.0) + edge[0].round
+    let i: u64 = 0
+    while i + 1 < n && edge[i + 1].round < r { i += 1 }
+    let a = edge[i]
+    let b = edge[(i + 1) % n]
+    let before = edge[(i + n - 1) % n]
+    let after = edge[(i + 2) % n]
+    let span = gap(a, b)
+    aarya.rig.hermite((r - a.round) / span, a.up, (b.up - before.up) / (gap(before, a) + span) * span, b.up, (after.up - a.up) / (span + gap(b, after)) * span)
+}
+
+/// Degrees from one stop round to the next.
+priv fn gap(a: Stop, b: Stop) -> f32 { if b.round > a.round { b.round - a.round } else { b.round - a.round + 360.0 } }
+
+/// What can be seen of cloth that runs from angle `a` to `b`, if any.
+fn Trunk.span(t: Trunk, a: f32, b: f32, below: bool) -> Option<Span> {
+    let (from, to) = t.view_of(below)
+    let best = Span { from: 0.0, to: 0.0 }
+    for turn in [-360.0f32, 0.0, 360.0] {
+        let low = std.f32.max(from, a + turn)
+        let high = std.f32.min(to, b + turn)
+        if high - low > best.to - best.from { best = Span { from: low, to: high } }
+    }
+    if best.to - best.from < 1.0 { .None } else { .Some(best) }
+}
+
+/// Everything in view, for cloth that goes all the way round.
+fn Trunk.all(t: Trunk, below: bool) -> Span {
+    let (from, to) = t.view_of(below)
+    Span { from, to }
+}
+
+/// The side turned away from the viewer, for the inside of a hanging cloth.
+fn Trunk.behind(t: Trunk, below: bool) -> Span {
+    let (from, to) = t.view_of(below)
+    Span { from: to, to: from + 360.0 }
+}
+
+priv fn Trunk.edge(t: Trunk, s: Span, edge: [Stop], out: f32) -> Vec<Pt> {
+    let points: Vec<Pt> = []
+    for i in 0..STEPS {
+        let round = std.f32.lerp(s.from, s.to, i.to_f32() / (STEPS - 1).to_f32())
+        points.push(flat(t.point(round, std.f32.min(height(edge, round), t.top), out)))
+    }
+    points
+}
+
+priv fn Trunk.side(t: Trunk, round: f32, low: [Stop], high: [Stop], out: f32) -> Vec<Pt> {
+    let a = std.f32.min(height(low, round), t.top)
+    let b = std.f32.min(height(high, round), t.top)
+    [flat(t.point(round, std.f32.lerp(a, b, i.to_f32() / 7.0), out)) for i in 0..8u64]
+}
+
+/// The cloth between two edges, over `s`.
+fn Trunk.cut(t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32) -> str {
+    let top = t.edge(s, high, out)
+    top.reverse()
+    let down = t.side(s.from, low, high, out)
+    down.reverse()
+    let d = ""
+    trace(mut d, t.edge(s, low, out), true)
+    trace(mut d, t.side(s.to, low, high, out), false)
+    trace(mut d, top, false)
+    trace(mut d, down, false)
+    d.push("Z")
+    d
+}
+
+/// The marks along an edge, moved up by `raise`, with one at each end of the view.
+fn Trunk.along(t: Trunk, s: Span, edge: [Stop], raise: f32) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    marks.push(Mark { round: s.from, up: std.f32.min(height(edge, s.from) + raise, t.top), odd: false })
+    let i = (s.from / PITCH).floor() + 1.0
+    while i * PITCH < s.to - 0.5 {
+        let round = i * PITCH
+        if round > s.from + 0.5 { marks.push(Mark { round, up: std.f32.min(height(edge, round) + raise, t.top), odd: std.f32.rem_euclid(i, 2.0) > 0.5 }) }
+        i += 1.0
+    }
+    marks.push(Mark { round: s.to, up: std.f32.min(height(edge, s.to) + raise, t.top), odd: false })
+    marks
+}
+
+/// Marks along a line drawn anywhere on the surface.
+fn drawn(points: [(f32, f32)]) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    let odd = false
+    for i in 0..points.len() {
+        marks.push(Mark { round: points[i].0, up: points[i].1, odd })
+        odd = !odd
+    }
+    marks
+}
+
+/// The line moved sideways over the surface. `sway` moves odd and even marks opposite ways.
+fn Trunk.beside(t: Trunk, line: [Mark], by: f32, sway: f32, out: f32, below: bool) -> Vec<Pt> {
+    let n = line.len()
+    let points: Vec<Pt> = []
+    for i in 0..n {
+        let a = line[if i > 0 { i - 1 } else { 0 }]
+        let b = line[if i + 1 < n { i + 1 } else { i }]
+        let m = line[i]
+        let degree = std.f32.max(t.girth(m.up).wide, 8.0) * 0.01745
+        let across = (b.round - a.round) * degree
+        let rise = b.up - a.up
+        let length = std.f32.max((across * across + rise * rise).sqrt(), 0.01)
+        let off = by + if i == 0 || i + 1 == n { 0.0 } else if m.odd { sway } else { -sway }
+        points.push(flat(t.point(t.seen(m.round - rise / length * off / degree, below), m.up + across / length * off, out)))
+    }
+    points
+}
+
+/// A strip of even width along a line.
+fn Trunk.ribbon(t: Trunk, line: [Mark], half: f32, out: f32, below: bool) -> str {
+    let d = ""
+    trace(mut d, t.beside(line, half, 0.0, out, below), true)
+    let back = t.beside(line, -half, 0.0, out, below)
+    back.reverse()
+    trace(mut d, back, false)
+    d.push("Z")
+    d
+}
+
+/// The colours of a woven border.
+@derive(Copy)
+struct Gold { fill: u32, deep: u32, pale: u32 }
+
+/// A woven border: a dark edge, a gold strip and a vine that winds along it.
+fn trim<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, line: [Mark], half: f32, out: f32, below: bool, gold: Gold) {
+    // A line wholly out of view would fold back on itself.
+    if !line.any({ m => t.square(m.round, below) > 0.0 }) { return }
+    paint(mut v, gold.deep, t.ribbon(line, half + 0.8, out, below))
+    paint(mut v, gold.fill, t.ribbon(line, half, out, below))
+    if half < 2.4 { return }
+    stroke(mut v, gold.deep, 1.1, line_of(t.beside(line, 0.0, half * 0.5, out, below)))
+    stroke(mut v, gold.pale, 0.9, line_of(t.beside(line, 0.0, half * -0.5, out, below)))
+}
+
+/// A closed shape painted on the surface, given as (round, up).
+fn Trunk.patch(t: Trunk, points: [(f32, f32)], out: f32, below: bool) -> str {
+    blob([flat(t.point(t.seen(p.0, below), p.1, out)) for p in points])
+}
+
+/// Adds a fold: a line that starts thin, swells to `half` and ends thin. It narrows as it turns away.
+fn Trunk.fold(t: Trunk, mut d: str, points: [(f32, f32)], half: f32, out: f32, below: bool) {
+    let n = points.len()
+    let middle = [flat(t.point(t.seen(p.0, below), p.1, out)) for p in points]
+    let near: Vec<Pt> = []
+    let far: Vec<Pt> = []
+    for i in 0..n {
+        let a = middle[if i > 0 { i - 1 } else { 0 }]
+        let b = middle[if i + 1 < n { i + 1 } else { i }]
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
+        let k = i.to_f32() / (n - 1).to_f32()
+        let w = half * std.f32.max(4.0 * k * (1.0 - k), 0.12) * std.f32.smoothstep(0.02, 0.35, t.square(points[i].0, below))
+        near.push(pt(middle[i].x - dy / length * w, middle[i].y + dx / length * w))
+        far.push(pt(middle[i].x + dy / length * w, middle[i].y - dx / length * w))
+    }
+    far.reverse()
+    trace(mut d, near, true)
+    trace(mut d, far, false)
+    d.push("Z")
+}
+
+fn folds<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, ink: u32, half: f32, lines: [[(f32, f32); 4]], out: f32, below: bool) {
+    let d = ""
+    for line in lines { t.fold(mut d, line, half, out, below) }
+    paint(mut v, ink, d)
+}
+
+/// The shade on the side turned from the light, which falls from the upper right.
+fn shade<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32, below: bool, ink: u32) {
+    let (from, _) = t.view_of(below)
+    if s.from > from + 30.0 { return }
+    tinted(mut v, ink, ".2", t.cut(Span { from: s.from, to: std.f32.min(from + 46.0, s.to) }, low, high, out))
+}
+
+/// Round beads along a line on the surface, the ones in view only.
+fn pearls<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, points: [(f32, f32)], count: u64, size: f32, out: f32, below: bool, fill: u32, line: u32) {
+    let d = ""
+    let last = points.len() - 1
+    for i in 0..count {
+        let at = i.to_f32() / (count - 1).to_f32() * last.to_f32()
+        let j = std.num.min(at.floor().to_u64(), last - 1)
+        let k = at - j.to_f32()
+        let round = std.f32.lerp(points[j].0, points[j + 1].0, k)
+        let up = std.f32.lerp(points[j].1, points[j + 1].1, k)
+        let r = size * std.f32.smoothstep(-0.1, 0.15, t.square(round, below))
+        if r > 0.3 { oval(mut d, flat(t.point(round, up, out)), r, r) }
+    }
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("stroke", colour(line))
+    v.attr("stroke-width", ".8")
+    v.attr("d", d)
+    v.close()
+}
+
+/// Woven flowers as (round, up, size).
+fn motifs<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, spots: [(f32, f32, f32)], out: f32, below: bool, ink: u32) {
+    for (round, up, size) in spots {
+        let k = t.square(round, below)
+        if k > 0.12 { flower(mut v, flat(t.point(round, up, out)), size * k, size, ink) }
+    }
+}
+
+fn line_of(points: [Pt]) -> str {
+    let d = ""
+    trace(mut d, points, true)
+    d
+}

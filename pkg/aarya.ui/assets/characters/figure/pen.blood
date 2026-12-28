@@ -1,0 +1,270 @@
+/// SVG path drawing for the character figures: flat shapes built from moving points.
+namespace aarya.ui.figure
+
+/// A point on the page. Depth lowers a point a little, as if seen from just above.
+@derive(Copy)
+struct Pt { x: f32, y: f32 }
+
+priv const TILT: f32 = 0.16
+
+fn pt(x: f32, y: f32) -> Pt { Pt { x, y } }
+fn flat(p: aarya.rig.V3) -> Pt { Pt { x: p.x, y: p.y + p.z * TILT } }
+fn Pt.toward(a: Pt, b: Pt, t: f32) -> Pt { Pt { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } }
+
+/// A colour as 0xRRGGBB.
+fn blend_colour(a: u32, b: u32, t: f32) -> u32 {
+    let k = (std.f32.clamp(t, 0.0, 1.0) * 256.0).to_u32()
+    let red = ((a >> 16) * (256 - k) + (b >> 16) * k) >> 8
+    let green = (((a >> 8) & 255) * (256 - k) + ((b >> 8) & 255) * k) >> 8
+    let blue = ((a & 255) * (256 - k) + (b & 255) * k) >> 8
+    (red << 16) | (green << 8) | blue
+}
+
+priv const HEX: str = "0123456789abcdef"
+
+fn colour(c: u32) -> str {
+    let s = "#"
+    for i in 0..6u32 { s.push_byte(HEX.byte(((c >> (20 - i * 4)) & 15).to_u64())) }
+    s
+}
+
+/// Appends `x` with at most one decimal.
+fn num(mut d: str, x: f32) {
+    let tenths = std.f32.round(x * 10.0).to_i64()
+    if tenths < 0 {
+        d.push_byte('-')
+        tenths = -tenths
+    }
+    std.text.push_i64(mut d, tenths / 10)
+    if tenths % 10 != 0 {
+        d.push_byte('.')
+        std.text.push_i64(mut d, tenths % 10)
+    }
+}
+
+fn place(mut d: str, command: str, p: Pt) {
+    d.push(command)
+    num(mut d, p.x)
+    d.push(" ")
+    num(mut d, p.y)
+}
+
+/// Continues a path along a smooth curve through `points`. `start` moves to the first point instead of joining it.
+fn trace(mut d: str, points: [Pt], start: bool) {
+    let n = points.len()
+    place(mut d, if start { "M" } else { "L" }, points[0])
+    for i in 1..n {
+        let a = points[i - 1]
+        let b = points[i]
+        let before = if i > 1 { points[i - 2] } else { a }
+        let after = if i + 1 < n { points[i + 1] } else { b }
+        place(mut d, "C", pt(a.x + (b.x - before.x) / 6.0, a.y + (b.y - before.y) / 6.0))
+        place(mut d, " ", pt(b.x - (after.x - a.x) / 6.0, b.y - (after.y - a.y) / 6.0))
+        place(mut d, " ", b)
+    }
+}
+
+/// A closed smooth shape through every point.
+fn blob(points: [Pt]) -> str {
+    let n = points.len()
+    let d = ""
+    place(mut d, "M", points[0])
+    for i in 0..n {
+        let before = points[(i + n - 1) % n]
+        let a = points[i]
+        let b = points[(i + 1) % n]
+        let after = points[(i + 2) % n]
+        place(mut d, "C", pt(a.x + (b.x - before.x) / 6.0, a.y + (b.y - before.y) / 6.0))
+        place(mut d, " ", pt(b.x - (after.x - a.x) / 6.0, b.y - (after.y - a.y) / 6.0))
+        place(mut d, " ", b)
+    }
+    d.push("Z")
+    d
+}
+
+fn arc(mut d: str, rx: f32, ry: f32, large: bool, to: Pt) {
+    d.push("A")
+    num(mut d, rx)
+    d.push(" ")
+    num(mut d, ry)
+    d.push(if large { " 0 1 1 " } else { " 0 0 1 " })
+    num(mut d, to.x)
+    d.push(" ")
+    num(mut d, to.y)
+}
+
+fn oval(mut d: str, c: Pt, rx: f32, ry: f32) {
+    place(mut d, "M", pt(c.x - rx, c.y))
+    arc(mut d, rx, ry, true, pt(c.x + rx, c.y))
+    arc(mut d, rx, ry, true, pt(c.x - rx, c.y))
+}
+
+/// Where the straight sides of a tapered limb leave the round end at `a`, as offsets for radius 1.
+priv fn tangent(a: Pt, ra: f32, b: Pt, rb: f32) -> Option<(Pt, Pt)> {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let length = (dx * dx + dy * dy).sqrt()
+    if length <= (ra - rb).abs() + 0.5 { return .None }
+    let ux = dx / length
+    let uy = dy / length
+    let c = (ra - rb) / length
+    let s = (1.0 - c * c).sqrt()
+    .Some((pt(ux * c - uy * s, uy * c + ux * s), pt(ux * c + uy * s, uy * c - ux * s)))
+}
+
+/// A tapered limb with round ends. One end alone is drawn when it hides the other.
+fn capsule(mut d: str, a: Pt, ra: f32, b: Pt, rb: f32) {
+    let .Some((n, m)) = tangent(a, ra, b, rb) else {
+        if ra > rb { oval(mut d, a, ra, ra) } else { oval(mut d, b, rb, rb) }
+        return
+    }
+    place(mut d, "M", pt(a.x + n.x * ra, a.y + n.y * ra))
+    arc(mut d, ra, ra, ra > rb, pt(a.x + m.x * ra, a.y + m.y * ra))
+    place(mut d, "L", pt(b.x + m.x * rb, b.y + m.y * rb))
+    arc(mut d, rb, rb, rb > ra, pt(b.x + n.x * rb, b.y + n.y * rb))
+    d.push("Z")
+}
+
+/// The two long sides of the same limb, from `from` to `to` along it, left open at the joints.
+fn sides(mut d: str, a: Pt, ra: f32, b: Pt, rb: f32, from: f32, to: f32) {
+    let .Some((n, m)) = tangent(a, ra, b, rb) else { return }
+    for k in [n, m] {
+        let start = pt(a.x + k.x * ra, a.y + k.y * ra)
+        let end = pt(b.x + k.x * rb, b.y + k.y * rb)
+        place(mut d, "M", start.toward(end, from))
+        place(mut d, "L", start.toward(end, to))
+    }
+}
+
+/// A sleeve or trouser leg: round at `a`, cut straight across at `end`, where `along` is the limb's direction.
+fn tube(mut d: str, a: Pt, ra: f32, end: aarya.rig.V3, along: aarya.rig.V3, rb: f32) {
+    let b = flat(end)
+    let .Some((n, m)) = tangent(a, ra, b, rb) else {
+        capsule(mut d, a, ra, b, rb)
+        return
+    }
+    let front = hoop_front(along, rb)
+    place(mut d, "M", pt(a.x + n.x * ra, a.y + n.y * ra))
+    arc(mut d, ra, ra, ra > rb, pt(a.x + m.x * ra, a.y + m.y * ra))
+    place(mut d, "L", pt(b.x + m.x * rb, b.y + m.y * rb))
+    place(mut d, "Q", pt(b.x + front.x * 1.2, b.y + front.y * 1.2))
+    place(mut d, " ", pt(b.x + n.x * rb, b.y + n.y * rb))
+    d.push("Z")
+}
+
+/// From the middle of a ring round `along` to its point nearest the viewer.
+fn hoop_front(along: aarya.rig.V3, radius: f32) -> Pt {
+    let near = aarya.rig.v3(-along.x * along.z, -along.y * along.z, 1.0 - along.z * along.z)
+    flat(near.times(radius / std.f32.max(near.length(), 0.05)))
+}
+
+/// The visible half of a band worn round a limb at `at`, where `along` is the limb's direction.
+fn hoop(mut d: str, at: aarya.rig.V3, along: aarya.rig.V3, radius: f32) {
+    let c = flat(at)
+    let end = flat(at.plus(along))
+    let dx = end.x - c.x
+    let dy = end.y - c.y
+    let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.05)
+    let across = pt(-dy / length * radius, dx / length * radius)
+    let front = hoop_front(along, radius)
+    place(mut d, "M", pt(c.x + across.x, c.y + across.y))
+    place(mut d, "Q", pt(c.x + front.x * 1.2, c.y + front.y * 1.2))
+    place(mut d, " ", pt(c.x - across.x, c.y - across.y))
+}
+
+fn paint<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("d", d)
+    v.close()
+}
+
+fn stroke<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, width: f32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", "none")
+    v.attr("stroke", colour(ink))
+    let w = ""
+    num(mut w, width)
+    v.attr("stroke-width", w)
+    v.attr("d", d)
+    v.close()
+}
+
+/// A string of round beads along a path.
+fn beads<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, size: f32, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", "none")
+    v.attr("stroke", colour(ink))
+    let w = ""
+    num(mut w, size)
+    let gap = "0 "
+    num(mut gap, size + 0.8)
+    v.attr("stroke-width", w)
+    v.attr("stroke-dasharray", gap)
+    v.attr("d", d)
+    v.close()
+}
+
+/// Opens a group moved to `p`, turned by `turn` degrees and scaled. Close it with `v.close()`.
+fn at<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy: f32) {
+    let t = "translate("
+    num(mut t, p.x)
+    t.push(" ")
+    num(mut t, p.y)
+    t.push(") rotate(")
+    num(mut t, turn)
+    t.push(") scale(")
+    // Hundredths, as a tenth would step visibly.
+    num(mut t, sx * 100.0)
+    t.push("e-2 ")
+    num(mut t, sy * 100.0)
+    t.push("e-2)")
+    let _ = v.open_svg("g")
+    v.attr("transform", t)
+}
+
+/// A green stone in a gold setting, about 20 units wide before scaling.
+fn jewel<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, turn: f32, sx: f32, sy: f32, gold: u32) {
+    at(mut v, p, turn, sx, sy)
+    paint(mut v, gold, "M0-11C5-11 6-8 8-6 11-3 11 3 8 6 6 8 5 11 0 11-5 11-6 8-8 6-11 3-11-3-8-6-6-8-5-11 0-11Z")
+    paint(mut v, 0x2f7d5a, "M0-6A5 6 0 1 1 0 6A5 6 0 1 1 0-6Z")
+    paint(mut v, 0x8fd0ae, "M-2-3A1.6 1.6 0 1 1-2 0A1.6 1.6 0 1 1-2-3Z")
+    v.close()
+}
+
+/// A woven flower with five petals.
+fn flower<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, sx: f32, sy: f32, ink: u32) {
+    at(mut v, p, 0.0, sx, sy)
+    paint(mut v, ink, "M0-1.5C-4-5-3-9 0-10 3-9 4-5 0-1.5zM1.5 0C4-4 8-4 9.5-2 9 1 5 3 1.5 0zM-1.5 0C-4-4-8-4-9.5-2-9 1-5 3-1.5 0zM1 1.4C5 2 7 5 5.500 8 2.500 8.500 0 6 1 1.400zM-1 1.400C-5 2-7 5-5.500 8-2.500 8.500 0 6-1 1.400z")
+    v.close()
+}
+
+/// A see-through area, for shade and sheer cloth.
+fn tinted<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, opacity: str, d: str) {
+    let _ = v.open_svg("path")
+    v.attr("fill", colour(fill))
+    v.attr("fill-opacity", opacity)
+    v.attr("d", d)
+    v.close()
+}
+
+/// Adds a curved stroke through `points` that is `half` wide at its start and runs out to a point.
+fn taper(mut d: str, points: [Pt], half: f32) {
+    let n = points.len()
+    let near: Vec<Pt> = []
+    let far: Vec<Pt> = []
+    for i in 0..n {
+        let a = points[if i > 0 { i - 1 } else { 0 }]
+        let b = points[if i + 1 < n { i + 1 } else { i }]
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
+        let w = half * (1.0 - i.to_f32() / (n - 1).to_f32() * 0.96)
+        near.push(pt(points[i].x - dy / length * w, points[i].y + dx / length * w))
+        far.push(pt(points[i].x + dy / length * w, points[i].y - dx / length * w))
+    }
+    far.reverse()
+    trace(mut d, near, true)
+    trace(mut d, far, false)
+    d.push("Z")
+}

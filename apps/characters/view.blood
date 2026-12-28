@@ -1,0 +1,69 @@
+namespace aarya.characters
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.main_el { v =>
+        v.class("studio")
+        v.h1 { v => v.text(s.who.name()) }
+        controls(s, mut v)
+        v.div { v =>
+            v.class("stage")
+            let _ = v.open_svg("svg")
+            v.attr("viewBox", "-220 -566 440 590")
+            v.attr("stroke-linecap", "round")
+            v.attr("stroke-linejoin", "round")
+            v.role("img")
+            v.aria_label("${s.who.name()}: ${s.moves.acts[s.actor.machine.act.to_u64()].name}")
+            let _ = v.open_svg("g")
+            v.attr("opacity", if s.rig { ".45" } else { "1" })
+            match s.who {
+                .Siddhartha => aarya.ui.figure.siddhartha(mut v, s.actor.shot)
+                .MahaMaya => aarya.ui.figure.mahamaya(mut v, s.actor.shot)
+            }
+            v.close()
+            if s.rig {
+                let _ = v.open_svg("g")
+                let unit = match s.who { .Siddhartha => aarya.ui.figure.siddhartha_unit(), .MahaMaya => aarya.ui.figure.mahamaya_unit() }
+                aarya.ui.figure.structure(mut v, s.actor.shot, unit)
+                v.close()
+            }
+            v.close()
+            if s.reference { v.img(s.who.reference(), "The painting ${s.who.name()} is drawn from") { v => v.class("reference") } }
+        }
+    }
+}
+
+priv fn controls(s: State, mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("controls")
+        v.fieldset { v =>
+            v.legend { v => v.text("Action") }
+            for i in 0..s.moves.acts.len() { pick(mut v, s.moves.acts[i].name, i.to_u32() == s.actor.machine.act, .Act(i.to_u32())) }
+        }
+        v.fieldset { v =>
+            v.legend { v => v.text("View") }
+            for i in 0..VIEWS.len() { pick(mut v, VIEWS[i].0, VIEWS[i].1 == s.actor.facing, .View(i.to_u32())) }
+        }
+        v.fieldset { v =>
+            v.legend { v => v.text("Expression") }
+            for i in 0..FACES.len() { pick(mut v, FACES[i].0, FACES[i].1 == s.actor.expression, .Face(i.to_u32())) }
+        }
+        v.fieldset { v =>
+            v.legend { v => v.text("Voice") }
+            pick(mut v, "Move the lips", s.actor.speech.on, .Speak)
+        }
+        v.fieldset { v =>
+            v.legend { v => v.text("Structure") }
+            pick(mut v, "Bones", s.rig, .Rig)
+            pick(mut v, "Reference", s.reference, .Reference)
+        }
+    }
+}
+
+priv fn pick(mut v: web.View<Msg>, label: str, on: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.aria("pressed", if on { "true" } else { "false" })
+    v.on_click(move msg)
+    v.text(label)
+    v.close()
+}

@@ -1,0 +1,39 @@
+namespace aarya.rig
+
+test "a blink shuts the eyes fully and opens them again" {
+    let shut: f32 = 0.0
+    let frames: u32 = 0
+    for i in 0..220u32 {
+        let lids = blink(i.to_f32() / 60.0)
+        shut = std.f32.max(shut, lids)
+        if lids > 0.0 { frames += 1 }
+    }
+    assert shut > 0.9
+    assert frames > 5 && frames < 40
+}
+
+test "speech closes the lips for m and opens them for a" {
+    let s = Speech.of("ma")
+    s.speak(true)
+    assert s.step(0.05).open == 0.0
+    assert s.step(0.1).open > 0.9
+    s.speak(false)
+    assert s.step(0.1).open == 0.0
+}
+
+test "a loop joins its end to its start without a jump" {
+    let c = walk_cycle(1.1, 1.0)
+    let a = c.sample(1.0999)
+    let b = c.sample(0.0)
+    for i in 0..CHANNELS { assert (a.v[i] - b.v[i]).abs() < 0.5 }
+}
+
+test "both legs walk the same step half a cycle apart" {
+    let c = walk_cycle(1.0, 1.0)
+    for i in 0..20u32 {
+        let t = i.to_f32() / 20.0
+        let now = c.sample(t)
+        let later = c.sample(t + 0.5)
+        for joint in [SWING, BEND, TIP] { assert (now.v[LEG_R + joint] - later.v[LEG_L + joint]).abs() < 1.5 }
+    }
+}

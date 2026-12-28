@@ -1,0 +1,84 @@
+namespace aarya.rig
+
+/// A pose is one number per channel. Angles are in degrees, lengths in drawing units.
+pub const CHANNELS: u64 = 64
+
+// Body.
+/// How far the feet leave the ground.
+pub const HOP: u64 = 0
+/// Bends both knees, keeping the feet flat.
+pub const CROUCH: u64 = 1
+/// Moves the hips to the character's left over planted feet.
+pub const SHIFT: u64 = 2
+/// Turns go to the character's left, rolls to the right.
+pub const HIP_TURN: u64 = 3
+pub const HIP_ROLL: u64 = 4
+/// Leans the whole trunk forward from the hips.
+pub const LEAN: u64 = 5
+pub const CHEST_TURN: u64 = 6
+pub const CHEST_ROLL: u64 = 7
+/// Bends the spine forward.
+pub const CHEST_BEND: u64 = 8
+pub const BREATH: u64 = 9
+pub const HEAD_TURN: u64 = 10
+pub const HEAD_ROLL: u64 = 11
+/// Lowers the chin.
+pub const HEAD_NOD: u64 = 12
+
+// Face.
+/// 0 is relaxed, 1 is shut.
+pub const LIDS: u64 = 13
+pub const LOOK_X: u64 = 14
+pub const LOOK_Y: u64 = 15
+pub const BROWS: u64 = 16
+pub const SMILE: u64 = 17
+
+// Limbs. Add one of the joints below: `ARM_R + BEND`.
+pub const ARM_R: u64 = 20
+pub const ARM_L: u64 = 30
+pub const LEG_R: u64 = 40
+pub const LEG_L: u64 = 50
+/// Turns a swung limb outward.
+pub const SPLAY: u64 = 0
+/// Raises the limb sideways, away from the body.
+pub const LIFT: u64 = 1
+pub const SWING: u64 = 2
+/// Turns the bend inward.
+pub const TWIST: u64 = 3
+/// Elbow or knee.
+pub const BEND: u64 = 4
+/// The hand's swing, or the foot's pitch from flat ground with the toes up.
+pub const TIP: u64 = 5
+pub const TIP_LIFT: u64 = 6
+/// Rolls the hand so its thumb side turns inward.
+pub const PALM: u64 = 7
+/// Shortens the fingers toward a loose fist.
+pub const CURL: u64 = 8
+pub const SPREAD: u64 = 9
+
+@derive(Copy)
+pub struct Pose { pub v: [f32; 64] }
+
+pub fn Pose.zero() -> Pose { Pose { v: [0.0; 64] } }
+
+/// Standing at ease.
+pub fn Pose.rest() -> Pose {
+    let p = Pose.zero()
+    p.both(ARM_R, [0.0, 9.0, 2.0, 8.0, 13.0, 0.0, 0.0, 20.0, 0.1, 0.0])
+    p.both(LEG_R, [0.0, 1.0, 0.0, -30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    p
+}
+
+/// Sets one limb, in the order `SPLAY` to `SPREAD`.
+pub fn Pose.limb(mut p: Pose, at: u64, joints: [f32; 10]) {
+    for i in 0..10u64 { p.v[at + i] = joints[i] }
+}
+
+/// Sets a right limb and its left twin.
+pub fn Pose.both(mut p: Pose, at: u64, joints: [f32; 10]) {
+    p.limb(at, joints)
+    p.limb(at + 10, joints)
+}
+
+pub fn Pose.set(mut p: Pose, channel: u64, value: f32) { p.v[channel] = value }
+pub fn Pose.add(mut p: Pose, channel: u64, value: f32) { p.v[channel] += value }

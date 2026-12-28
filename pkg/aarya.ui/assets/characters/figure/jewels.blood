@@ -1,0 +1,105 @@
+/// Gold worn over skin and cloth: brooches, bangles, armlets, and the sleeve of a draped shawl.
+namespace aarya.ui.figure
+
+/// A flower of gold and pearls round a green stone, pinned to the surface at an angle and height.
+fn brooch<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, round: f32, up: f32, size: f32, out: f32, below: bool, gold: Gold) {
+    let k = t.square(round, below)
+    if k < 0.12 { return }
+    setting(mut v, flat(t.point(round, up, out)), size * k, size, gold)
+}
+
+fn setting<Msg: std.Storable>(mut v: web.View<Msg>, p: Pt, sx: f32, sy: f32, gold: Gold) {
+    at(mut v, p, 0.0, sx, sy)
+    let petals = ""
+    for i in 0..10u32 {
+        let a = i.to_f32() * 36.0
+        oval(mut petals, pt(aarya.rig.sin_deg(a) * 8.6, aarya.rig.cos_deg(a) * 10.0), 3.3, 3.3)
+    }
+    outlined(mut v, Tint { fill: gold.fill, line: gold.deep, far: gold.fill }, 0.0, petals)
+    paint(mut v, gold.fill, "M-8.500 0A8.500 10 0 1 1 8.500 0A8.500 10 0 1 1-8.500 0Z")
+    paint(mut v, gold.deep, "M-6 0A6 7.500 0 1 1 6 0A6 7.500 0 1 1-6 0Z")
+    paint(mut v, 0x2f7d5a, "M-4.800 0A4.800 6.200 0 1 1 4.800 0A4.800 6.200 0 1 1-4.800 0Z")
+    paint(mut v, 0xb9e4cb, "M.4-2.600A1.500 1.700 0 1 1 3.400-2.600A1.500 1.700 0 1 1 .4-2.600Z")
+    v.close()
+}
+
+/// Rings round the forearm at places `along` it.
+fn bangles<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, along: [f32], radius: f32, width: f32, gold: Gold) {
+    let d = ""
+    for k in along { hoop(mut d, l.joint.toward(l.end, k), l.lower.d, radius) }
+    stroke(mut v, gold.deep, width + 1.4, d)
+    stroke(mut v, gold.fill, width, d)
+    beads(mut v, gold.pale, width * 0.42, d)
+}
+
+/// A gold band on the upper arm with a stone on its outer side.
+fn armlet<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, along: f32, radius: f32, gold: Gold) {
+    let c = l.start.toward(l.joint, along)
+    let d = ""
+    hoop(mut d, c, l.upper.d, radius)
+    stroke(mut v, gold.deep, 6.4, d)
+    stroke(mut v, gold.fill, 5.0, d)
+    stroke(mut v, gold.pale, 1.0, d)
+    let front = l.upper.f.plus(l.upper.l.times(if side == 0 { -0.9 } else { 0.9 }))
+    let face = front.times(1.0 / front.length())
+    if face.z > 0.12 { setting(mut v, flat(c.plus(face.times(radius))), 0.72 * std.f32.min(face.z + 0.2, 1.0), 0.72, gold) }
+}
+
+/// Cloth over the shoulder and upper arm, down to `reach` of it. It widens as it falls and swings a
+/// little behind the body. Over the joint cloth and chest are one piece, so no line parts them there.
+fn sleeve<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, swing: aarya.rig.V3, reach: f32, r: (f32, f32), tint: Tint, crease: u32, far: f32, gold: Gold, part: Part) {
+    let a = flat(l.start)
+    let end = l.start.toward(l.joint, reach).plus(swing.times(0.15))
+    let b = flat(end)
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.05)
+    // A place `down` the sleeve from 0 to 1 and `across` it from -1 to 1.
+    let half = [r.0, r.0 + (r.1 - r.0) * 0.45, r.0 + (r.1 - r.0) * 0.72, r.0 + (r.1 - r.0) * 0.9, r.1]
+    let left: Vec<Pt> = []
+    let right: Vec<Pt> = []
+    for i in 0..5u64 {
+        let k = i.to_f32() / 4.0
+        let m = a.toward(b, k)
+        left.push(pt(m.x + dy / length * half[i], m.y - dx / length * half[i]))
+        right.push(pt(m.x - dy / length * half[i], m.y + dx / length * half[i]))
+    }
+    let first: u64 = if part is .Upper { 2 } else { 0 }
+    let lines = ""
+    trace(mut lines, left[first..5], true)
+    trace(mut lines, right[first..5], true)
+    if part is .Rim {
+        place(mut lines, "M", right[0])
+        arc(mut lines, r.0, r.0, true, left[0])
+    }
+    stroke(mut v, tint.line, 2.6, lines)
+    let front = hoop_front(l.upper.d, r.1)
+    let d = ""
+    trace(mut d, left, true)
+    place(mut d, "Q", pt(b.x + front.x * 1.2, b.y + front.y * 1.2))
+    place(mut d, " ", right[4])
+    right.reverse()
+    trace(mut d, right, false)
+    arc(mut d, r.0, r.0, true, left[0])
+    d.push("Z")
+    paint(mut v, tint.at(far), d)
+    // Folds fall from the shoulder and spread toward the hem.
+    let creases = ""
+    for (from, to, start) in [(0.5f32, 0.72f32, 0.2f32), (0.1, 0.3, 0.05), (-0.25, -0.12, 0.3), (-0.4, -0.55, 0.1)] {
+        let line: Vec<Pt> = []
+        for i in 0..4u32 {
+            // Drawn from the hem up, so each fold runs out near the shoulder.
+            let k = 0.96 - i.to_f32() / 3.0 * (0.96 - start)
+            let m = a.toward(b, k)
+            let w = (r.0 + (r.1 - r.0) * k) * std.f32.lerp(from, to, k)
+            line.push(pt(m.x + dy / length * w, m.y - dx / length * w))
+        }
+        taper(mut creases, line, 1.5)
+    }
+    paint(mut v, crease, creases)
+    let hem = ""
+    hoop(mut hem, end.plus(l.upper.d.times(-2.5)), l.upper.d, r.1)
+    stroke(mut v, gold.deep, 6.6, hem)
+    stroke(mut v, gold.fill, 5.2, hem)
+    stroke(mut v, gold.pale, 1.0, hem)
+}

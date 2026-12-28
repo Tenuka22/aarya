@@ -1,0 +1,84 @@
+/// Sitting down cross-legged, meditating and getting up again.
+namespace aarya.rig
+
+priv const LAP: [f32; 10] = [0.0, 14.1, 2.2, 52.5, 73.2, 21.4, -25.4, -77.6, 0.1, 0.0]
+priv const FOLDED: [f32; 10] = [60.3, 0.0, 87.8, -78.7, 131.9, -80.0, 0.0, 0.0, 0.0, 0.0]
+priv const FOLDED_FRONT: [f32; 10] = [60.3, 0.0, 84.8, -78.7, 127.5, -80.0, 0.0, 0.0, 0.0, 0.0]
+
+priv fn seated_pose() -> Pose {
+    let p = Pose.rest()
+    p.both(ARM_R, LAP)
+    p.limb(LEG_L, FOLDED)
+    p.limb(LEG_R, FOLDED_FRONT)
+    p.set(HEAD_NOD, 4.0)
+    p
+}
+
+/// Rises for a moment, folds at the knees with the trunk forward and arms out for balance,
+/// touches down, and only then gathers the hands.
+pub fn sit_down() -> Clip {
+    let tracks: Vec<Track> = [
+        track(LEAN, [key(0.0, 0.0), key(0.2, -3.0), key(0.75, 26.0), key(1.15, 12.0), key(1.55, 0.0)]),
+        track(CHEST_BEND, [key(0.0, 0.0), key(0.8, 12.0), key(1.25, 9.0), key(1.75, -3.0), key(2.1, 0.0)]),
+        track(HEAD_NOD, [key(0.0, 0.0), key(0.22, -5.0), key(0.7, 12.0), key(1.3, 12.0), key(1.9, 2.0), key(2.2, 4.0)]),
+    ]
+    for (arm, late) in [(ARM_R, 0.0f32), (ARM_L, 0.06)] {
+        tracks.push(track(arm + LIFT, [key(0.0, 14.0), key(0.7 + late, 30.0), key(1.2 + late, 26.0), key(1.8 + late, LAP[LIFT])]))
+        tracks.push(track(arm + SWING, [key(0.0, 3.0), key(0.2, -8.0), key(0.75 + late, 34.0), key(1.2 + late, 24.0), key(1.8 + late, LAP[SWING])]))
+        tracks.push(track(arm + TWIST, [key(0.0, 8.0), key(1.1, 8.0), key(1.8 + late, LAP[TWIST])]))
+        tracks.push(track(arm + BEND, [key(0.0, 16.0), key(0.7, 34.0), key(1.2 + late, 40.0), key(1.55 + late, LAP[BEND] + 7.0), key(1.9 + late, LAP[BEND])]))
+        tracks.push(track(arm + TIP, [key(0.0, 0.0), key(0.8, -20.0), key(1.25, -18.0), key(1.95 + late, LAP[TIP])]))
+        tracks.push(track(arm + TIP_LIFT, [key(0.0, 0.0), key(1.2, 0.0), key(1.95 + late, LAP[TIP_LIFT])]))
+        tracks.push(track(arm + PALM, [key(0.0, 12.0), key(1.0, 12.0), key(1.9 + late, LAP[PALM])]))
+        tracks.push(track(arm + CURL, [key(0.0, 0.35), key(0.7, 0.1)]))
+    }
+    for (leg, swing, bend, late) in [(LEG_R, 84.8f32, 127.5f32, 0.08f32), (LEG_L, 87.8, 131.9, 0.0)] {
+        tracks.push(track(leg + SPLAY, [key(0.0, 0.0), key(0.3, 4.0), key(0.85 + late, 40.0), key(1.2 + late, 60.3)]))
+        tracks.push(track(leg + LIFT, [key(0.0, 2.5), key(0.8, 0.0)]))
+        tracks.push(track(leg + SWING, [key(0.0, 0.0), key(0.2, -1.0), key(0.7 + late, 81.0), key(1.15 + late, swing + 3.0), key(1.45 + late, swing)]))
+        tracks.push(track(leg + TWIST, [key(0.0, 0.0), key(0.45 + late, -6.0), key(1.2 + late, -78.7)]))
+        tracks.push(track(leg + BEND, [key(0.0, 0.0), key(0.2, 0.0), key(0.7 + late, 116.0), key(1.15 + late, bend + 4.0), key(1.45 + late, bend)]))
+        tracks.push(track(leg + TIP, [key(0.0, 0.0), key(0.6, 0.0), key(1.2 + late, -80.0)]))
+    }
+    Clip.once(2.25, seated_pose(), move tracks)
+}
+
+/// Slow, deep breaths.
+pub fn sit_hold() -> Clip {
+    Clip.cycle(5.6, seated_pose(), [
+        track(BREATH, [key(0.0, 0.0), key(2.3, 1.1), key(2.9, 1.1), key(5.6, 0.0)]),
+        track(CHEST_BEND, [key(0.0, 1.0), key(2.4, -1.6), key(5.6, 1.0)]),
+        track(HEAD_NOD, [key(0.0, 5.0), key(2.7, 2.6), key(5.6, 5.0)]),
+        track(ARM_R + LIFT, [key(0.0, LAP[LIFT]), key(2.5, LAP[LIFT] + 2.0), key(5.6, LAP[LIFT])]),
+        track(ARM_L + LIFT, [key(0.0, LAP[LIFT]), key(2.5, LAP[LIFT] + 2.0), key(5.6, LAP[LIFT])]),
+    ])
+}
+
+/// Leans in to gather the weight, unfolds through a squat, and overshoots a little at the top.
+pub fn stand_up() -> Clip {
+    let tracks: Vec<Track> = [
+        track(LEAN, [key(0.0, 0.0), key(0.55, 30.0), key(0.95, 18.0), key(1.45, -2.0), key(1.75, 0.0)]),
+        track(CHEST_BEND, [key(0.0, 0.0), key(0.5, 12.0), key(1.4, -3.0), key(1.75, 0.0)]),
+        track(HEAD_NOD, [key(0.0, 4.0), key(0.4, 14.0), key(1.1, 0.0), key(1.45, -4.0), key(1.75, 0.0)]),
+    ]
+    for (arm, late) in [(ARM_R, 0.0f32), (ARM_L, 0.05)] {
+        tracks.push(track(arm + LIFT, [key(0.0, LAP[LIFT]), key(0.5 + late, 30.0), key(0.9 + late, 28.0), key(1.6 + late, 14.0)]))
+        tracks.push(track(arm + SWING, [key(0.0, LAP[SWING]), key(0.6 + late, 40.0), key(1.4 + late, -6.0), key(1.75, 3.0)]))
+        tracks.push(track(arm + TWIST, [key(0.0, LAP[TWIST]), key(0.5 + late, 8.0)]))
+        tracks.push(track(arm + BEND, [key(0.0, LAP[BEND]), key(0.6 + late, 34.0), key(1.1 + late, 30.0), key(1.7, 16.0)]))
+        tracks.push(track(arm + TIP, [key(0.0, LAP[TIP]), key(0.5 + late, -16.0), key(1.4 + late, 8.0), key(1.75, 0.0)]))
+        tracks.push(track(arm + TIP_LIFT, [key(0.0, LAP[TIP_LIFT]), key(0.4, 0.0)]))
+        tracks.push(track(arm + PALM, [key(0.0, LAP[PALM]), key(0.5 + late, 13.0)]))
+        tracks.push(track(arm + CURL, [key(0.0, 0.1), key(1.2, 0.35)]))
+    }
+    for (leg, swing, bend, late) in [(LEG_R, 84.8f32, 127.5f32, 0.0f32), (LEG_L, 87.8, 131.9, 0.08)] {
+        tracks.push(track(leg + SPLAY, [key(0.0, 60.3), key(0.2, 60.3), key(0.7 + late, 26.0), key(1.3, 0.0)]))
+        tracks.push(track(leg + LIFT, [key(0.0, 0.0), key(1.4, 2.5)]))
+        tracks.push(track(leg + SWING, [key(0.0, swing), key(0.7 + late, 74.0), key(1.4 + late, -1.0), key(1.7, 0.0)]))
+        tracks.push(track(leg + TWIST, [key(0.0, -78.7), key(0.2, -78.7), key(0.7 + late, 0.0)]))
+        tracks.push(track(leg + BEND, [key(0.0, bend), key(0.3, bend + 4.0), key(0.7 + late, 122.0), key(1.42 + late, 0.0)]))
+        tracks.push(track(leg + TIP, [key(0.0, -80.0), key(0.6 + late, 0.0)]))
+    }
+    // Cut while the last sway settles, so the next state picks the movement up.
+    Clip.once(1.5, Pose.rest(), move tracks)
+}
