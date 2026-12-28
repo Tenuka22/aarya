@@ -1,7 +1,7 @@
 # Contributing
 
 - `main` is protected. Open a pull request; direct pushes are blocked, including for admins and force pushes.
-- CI (`check`) must pass and one approving review is required.
+- CI (`check`) must pass and the branch must be up to date before merging. Squash merge only; history is linear.
 - Run `blood check` and `blood test` before pushing.
 - New lessons go in `pkg/aarya.content` and must be added to `registry.blood`.
   The registry test fails if a prerequisite names a missing lesson.
