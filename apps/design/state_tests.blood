@@ -1,0 +1,59 @@
+namespace aarya.design
+
+priv fn send(mut s: State, msg: Msg) {
+    let cmds = web.Cmds.new<Msg>()
+    let _ = on(mut s, msg, web.Event.empty(), mut cmds)
+}
+
+test "the wheel never lights more spokes than it has" {
+    let s = start("")
+    for _ in 0..20 { send(mut s, .LightSpoke) }
+    assert s.spokes == aarya.ui.SPOKES
+}
+
+test "an answer cannot change after it is checked" {
+    let s = start("")
+    send(mut s, .Check)
+    assert !s.checked
+    send(mut s, .Pick(2))
+    send(mut s, .Check)
+    send(mut s, .Pick(0))
+    assert s.checked && !s.is_right()
+}
+
+test "only the current step can be finished" {
+    let s = start("")
+    send(mut s, .Step(4))
+    assert s.steps_done == 2
+    send(mut s, .Step(2))
+    assert s.steps_done == 3
+}
+
+test "an old timer does not dismiss a newer toast" {
+    let s = start("")
+    send(mut s, .Toast)
+    send(mut s, .Toast)
+    assert !notify(mut s, .Timeout(1))
+    assert !s.toast.is_empty()
+    assert notify(mut s, .Timeout(2))
+    assert s.toast.is_empty()
+}
+
+test "a lesson cannot move on until something is kept" {
+    let s = start("")
+    for _ in 0..4 { send(mut s, .Next) }
+    assert s.stage == .Keep
+    send(mut s, .Next)
+    assert s.stage == .Keep
+    send(mut s, .Keep(1))
+    send(mut s, .Next)
+    assert s.stage == .Carry
+}
+
+test "restarting a lesson clears what was kept" {
+    let s = start("")
+    for _ in 0..4 { send(mut s, .Next) }
+    send(mut s, .Keep(1))
+    for _ in 0..3 { send(mut s, .Next) }
+    assert s.stage == .Watch && !s.kept_any()
+}

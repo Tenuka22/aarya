@@ -9,11 +9,13 @@ RUN curl -fsSL https://blood-lang.org/install.sh -o /tmp/install.sh \
 ENV PATH="/root/.blood/bin:${PATH}"
 WORKDIR /src
 COPY . .
-RUN blood pkg fetch && blood build aarya.server.main -o /out/aarya-server
+RUN blood pkg fetch && sh scripts/build-web.sh && blood build aarya.server.main -o /out/aarya-server
 
 FROM ubuntu:24.04
 RUN useradd --system --uid 10001 --no-create-home aarya
 COPY --from=build /out/aarya-server /usr/local/bin/aarya-server
+WORKDIR /srv/aarya
+COPY --from=build /src/target/web target/web
 ENV AARYA_BIND_ALL=1
 USER aarya
 EXPOSE 8080

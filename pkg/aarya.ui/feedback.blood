@@ -1,0 +1,56 @@
+/// Messages that answer what the learner just did.
+namespace aarya.ui
+
+/// Slides up under a question once it is checked.
+pub fn verdict<Msg: std.Storable>(mut v: web.View<Msg>, good: bool, title: str, body: str, action: str, move msg: Msg) {
+    let _ = v.open("div")
+    v.class(if good { "verdict is-good" } else { "verdict is-bad" })
+    v.role("status")
+    v.div { v => v.p { v => v.class("verdict-title"); v.text(title) }; v.p { v => v.text(body) } }
+    button(mut v, action, if good { Tone.Success } else { Tone.Primary }, true, move msg)
+    v.close()
+}
+
+/// `seq` restarts the entrance when a new toast replaces an old one.
+pub fn toast<Msg: std.Storable>(mut v: web.View<Msg>, text: str, seq: u32) {
+    v.div { v =>
+        v.key("toast-$seq")
+        v.class("toast")
+        v.role("status")
+        icon(mut v, .Check)
+        v.span { v => v.text(text) }
+    }
+}
+
+/// The colour behind a topic's icon.
+@derive(Copy, Eq, Show)
+pub enum Tint { Red, Yellow, Blue }
+
+/// A subject in the topic browser. `open` is false until it has lessons.
+pub fn topic_tile<Msg: std.Storable>(mut v: web.View<Msg>, title: str, detail: str, glyph: Icon, tint: Tint, percent: u32, open: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("topic")
+    v.disabled(!open)
+    v.on_click(move msg)
+    let _ = v.open("span")
+    v.class(match tint { .Red => "topic-icon is-red", .Yellow => "topic-icon is-yellow", .Blue => "topic-icon is-blue" })
+    icon(mut v, glyph)
+    v.close()
+    v.span { v => v.class("topic-title"); v.text(title) }
+    v.span { v => v.class("topic-detail"); v.text(detail) }
+    if open { progress_bar(mut v, "$title progress", percent) }
+    v.close()
+}
+
+/// Placeholder while a lesson loads.
+pub fn lesson_loading<Msg: std.Storable>(mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("loading")
+        v.role("status")
+        v.aria_label("Loading lesson")
+        v.span { v => v.class("loading-dot") }
+        v.span { v => v.class("loading-line") }
+        v.span { v => v.class("loading-line short") }
+    }
+}

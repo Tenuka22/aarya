@@ -17,7 +17,7 @@ layer Aarya.Live: Aarya {
 /// Serves on 127.0.0.1:8080. Set AARYA_BIND_ALL=1 (the Docker image does) to
 /// listen on every interface so a published container port reaches it.
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, Aarya.Live, Aarya.Http.App } {
+    provide { std.sys.Host, Aarya.Live, Aarya.Http.App, Site("target/web") } {
         let all = (std.sys.Env.var("AARYA_BIND_ALL") ?? "") == "1"
         let listener = if all { http.listen_on(http.ANY_ADDR, 8080)? } else { http.listen(8080)? }
         defer { std.sys.Net.close(move listener) ?? () }

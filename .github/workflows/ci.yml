@@ -18,3 +18,5 @@ jobs:
       - run: blood pkg fetch
       - run: blood check
       - run: blood test
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: sh scripts/build-web.sh

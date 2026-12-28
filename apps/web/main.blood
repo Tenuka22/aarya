@@ -1,0 +1,49 @@
+namespace aarya.web
+
+priv fn head(title: str, description: str, css: str) -> web.Head {
+    let h = web.Head.new(title)
+    h.description = description.clone()
+    h.theme_color = "#b8321f"
+    h.color_scheme = "light"
+    h.favicon_svg("/favicon.svg")
+    h.preload_font("/fonts/yaldevi-latin.woff2")
+    h.stylesheet(css)
+    h
+}
+
+priv fn design_page(css: str, wasm: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.island_of<web.NoMsg, aarya.design.State, aarya.design.Msg>(
+        web.IslandSpec { name: "design", src: wasm.clone(), trigger: .Load },
+        aarya.design.start,
+        aarya.design.draw,
+    )
+    web.Document.from_view(head("Aarya design system", "Colours, type and animated components for Aarya.", css), v)
+}
+
+priv fn not_found_page(css: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.main_el { v =>
+        v.class("missing")
+        v.h1 { v => v.text("This page does not exist") }
+        v.p { v => v.a("/design/") { v => v.text("Go to the design system") } }
+    }
+    let d = web.Document.from_view(head("Page not found", "This page does not exist.", css), v)
+    d.in_sitemap = false
+    d
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let site = web_build.Site.new("target/web")
+        site.public_dir = "apps/web/public"
+        site.runtime_file = "apps/web/vendor/blood-dom.min.js"
+        site.emit_cf_headers = false
+        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
+        let wasm = site.add_asset("design.wasm", "target/design.wasm")?
+        site.add_page("/design", design_page(css, wasm))
+        site.add_page("/404.html", not_found_page(css))
+        let report = site.build()?
+        std.sys.Stdio.write_out(report.format_table())?
+    }
+}

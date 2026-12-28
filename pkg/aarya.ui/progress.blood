@@ -1,0 +1,64 @@
+/// Everything that shows how far a learner has come.
+namespace aarya.ui
+
+pub fn progress_bar<Msg: std.Storable>(mut v: web.View<Msg>, label: str, percent: u32) {
+    let p = if percent > 100u32 { 100u32 } else { percent }
+    v.div { v =>
+        v.class("bar")
+        v.role("progressbar")
+        v.aria_label(label)
+        v.aria("valuemin", "0")
+        v.aria("valuemax", "100")
+        v.aria("valuenow", "$p")
+        v.div { v => v.class("bar-fill"); v.style_attr("width:$p%") }
+    }
+}
+
+/// `seq` restarts the pop each time points are added.
+pub fn points<Msg: std.Storable>(mut v: web.View<Msg>, total: u32, seq: u32) {
+    v.div { v =>
+        v.class("points")
+        v.aria("live", "polite")
+        icon(mut v, .Star)
+        v.span { v => v.key("points-$seq"); v.class(if seq > 0u32 { "points-value pop" } else { "points-value" }); v.text("$total points") }
+    }
+}
+
+/// `days` counts finished days from Monday.
+pub fn streak<Msg: std.Storable>(mut v: web.View<Msg>, days: u32) {
+    let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    v.div { v =>
+        v.class("streak")
+        v.p { v => v.class("streak-count"); icon(mut v, .Flame); v.text("$days day streak") }
+        v.ol { v =>
+            for i in 0..7u64 {
+                let done = i < days.to_u64()
+                v.li { v =>
+                    v.class(if done { "day is-done" } else { "day" })
+                    v.span { v => v.class("day-mark"); if done { icon(mut v, .Check) } }
+                    v.span { v => v.text(names[i]) }
+                }
+            }
+        }
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum StepState { Done, Current, Locked }
+
+/// A stop on the guided path. The surrounding list has class `path`.
+pub fn path_step<Msg: std.Storable>(mut v: web.View<Msg>, title: str, state: StepState, move msg: Msg) {
+    let _ = v.open("li")
+    v.class(match state { .Done => "step is-done", .Current => "step is-current", .Locked => "step is-locked" })
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("step-coin")
+    v.aria_label(match state { .Done => "$title, finished", .Current => "Finish $title", .Locked => "$title, locked" })
+    v.disabled(state is .Locked)
+    v.on_click(move msg)
+    icon(mut v, match state { .Done => Icon.Check, .Current => Icon.Book, .Locked => Icon.Lock })
+    v.close()
+    if state is .Current { v.span { v => v.class("step-start"); v.aria_hidden(); v.text("Start") } }
+    v.span { v => v.class("step-title"); v.aria_hidden(); v.text(title) }
+    v.close()
+}
