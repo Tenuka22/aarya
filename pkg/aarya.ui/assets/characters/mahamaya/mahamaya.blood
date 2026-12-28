@@ -34,7 +34,7 @@ pub fn mahamaya_moves() -> aarya.rig.Moves {
 /// Draws her inside an SVG whose origin is the ground under her feet.
 pub fn mahamaya<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     let b = shot.bones
-    let t = Trunk { bones: b, body: MAHAMAYA, girths: maya_girths(), top: 104.0, hem: shot.hem, breath: shot.pose.v[aarya.rig.BREATH] }
+    let t = Trunk.new(shot, MAHAMAYA, maya_girths(), 104.0)
     let from_behind = b.chest.f.z < -0.2
     shadow(mut v, b, shot.pose.v[aarya.rig.HOP])
     group(mut v, "shawl") { v => if !from_behind { maya_shawl(mut v, t, false) } }

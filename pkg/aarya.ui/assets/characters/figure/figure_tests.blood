@@ -61,3 +61,43 @@ test "leaving meditation stands up before walking" {
     assert !a.machine.leaving()
     assert a.shot.bones.hips.y < -140.0
 }
+
+/// Runs `check` on the clothes of both characters through every loop, seen from the front, side and back.
+priv fn through_loops(check: (Trunk, Trunk) -> ()) {
+    for (body, moves, girths) in [(SIDDHARTHA, siddhartha_moves(), sid_girths()), (MAHAMAYA, mahamaya_moves(), maya_girths())] {
+        for act in 0..moves.acts.len().to_u32() {
+            for facing in [0.0f32, 28.0, 56.0, 180.0] {
+                let a = aarya.rig.Actor.new(body, moves, act, facing, "")
+                for _ in 0..90u32 {
+                    let before = Trunk.new(a.shot, body, girths.clone(), 100.0)
+                    a.step(moves, FRAME)
+                    check(before, Trunk.new(a.shot, body, girths.clone(), 100.0))
+                }
+            }
+        }
+    }
+}
+
+test "cloth hangs without a jump from one frame to the next" {
+    through_loops { before, now =>
+        for i in 0..24u32 {
+            let round = i.to_f32() * 15.0
+            for up in [-60.0f32, -140.0, -220.0] { assert now.point(round, up, 0.0).minus(before.point(round, up, 0.0)).length() < 9.0 }
+        }
+    }
+}
+
+test "no cloth shows past the edges of the skirt" {
+    through_loops { _, now =>
+        for up in [-40.0f32, -100.0, -160.0, -220.0] {
+            let (first, last) = now.ends(up, true)
+            let left = now.point(first, up, 0.0).x
+            let right = now.point(last, up, 0.0).x
+            let (from, to) = now.view_of(true)
+            for i in 0..31u32 {
+                let x = now.point(std.f32.lerp(from, to, i.to_f32() / 30.0), up, 0.0).x
+                assert x > left - 1.5 && x < right + 1.5
+            }
+        }
+    }
+}

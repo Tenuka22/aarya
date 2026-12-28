@@ -19,7 +19,7 @@ struct Mark { round: f32, up: f32, odd: bool }
 
 /// The part of a garment in view, as angles from screen left to screen right.
 @derive(Copy)
-struct Span { from: f32, to: f32 }
+struct Span { from: f32, to: f32, below: bool, back: bool = false }
 
 struct Trunk {
     bones: aarya.rig.Skeleton
@@ -29,6 +29,51 @@ struct Trunk {
     top: f32
     hem: aarya.rig.V3
     breath: f32
+    /// The angles where the skirt turns out of sight, at every `LEVEL` down from the waist.
+    priv limits: Vec<(f32, f32)>
+}
+
+/// Units between the heights at which the skirt's edges are looked up, and how many there are.
+priv const LEVEL: f32 = 20.0
+priv const LEVELS: u32 = 17
+/// Angles tried at each height.
+priv const TRIES: u64 = 15
+
+fn Trunk.new(shot: aarya.rig.Shot, body: aarya.rig.Body, move girths: Vec<Girth>, top: f32) -> Trunk {
+    let t = Trunk { bones: shot.bones, body, girths: move girths, top, hem: shot.hem, breath: shot.pose.v[aarya.rig.BREATH], limits: [] }
+    let limits = [t.outermost(i.to_f32() * -LEVEL) for i in 0..LEVELS]
+    t.limits = move limits
+    t
+}
+
+/// A leg that swings pushes the cloth out past the round shape of the hips. This finds the angles
+/// that lie farthest left and right on screen at one height; the cloth beyond them faces away.
+priv fn Trunk.outermost(t: Trunk, up: f32) -> (f32, f32) {
+    let (from, to) = t.view_of(true)
+    let step = (to - from) / (TRIES - 1).to_f32()
+    let x = [t.point(from + i.to_f32() * step, up, 0.0).x for i in 0..TRIES]
+    let left: u64 = 0
+    let right = TRIES - 1
+    for i in 1..TRIES / 2 { if x[i] < x[left] { left = i } }
+    for i in TRIES / 2..TRIES - 1 { if x[i] > x[right] { right = i } }
+    (from + peak(x, left) * step, from + peak(x, right) * step)
+}
+
+/// The place of the peak near sample `i`, between the samples.
+priv fn peak(x: [f32], i: u64) -> f32 {
+    if i == 0 || i + 1 == x.len() { return i.to_f32() }
+    let bend = x[i - 1] - 2.0 * x[i] + x[i + 1]
+    if bend.abs() < 0.001 { return i.to_f32() }
+    i.to_f32() + std.f32.clamp((x[i - 1] - x[i + 1]) * 0.5 / bend, -0.5, 0.5)
+}
+
+/// The first and last angle in sight at a height.
+fn Trunk.ends(t: Trunk, up: f32, below: bool) -> (f32, f32) {
+    if !below || up >= 0.0 { return t.view_of(below) }
+    let at = std.f32.min(-up / LEVEL, (LEVELS - 1).to_f32() - 0.001)
+    let i = at.floor().to_u64()
+    let k = at - i.to_f32()
+    (std.f32.lerp(t.limits[i].0, t.limits[i + 1].0, k), std.f32.lerp(t.limits[i].1, t.limits[i + 1].1, k))
 }
 
 priv const STEPS: u64 = 13
@@ -41,14 +86,20 @@ priv fn in_view(facing: aarya.rig.Frame) -> (f32, f32) {
     (right - 180.0, right)
 }
 
-priv fn Trunk.view_of(t: Trunk, below: bool) -> (f32, f32) { in_view(if below { t.bones.pelvis } else { t.bones.chest }) }
+fn Trunk.view_of(t: Trunk, below: bool) -> (f32, f32) { in_view(if below { t.bones.pelvis } else { t.bones.chest }) }
 
-/// `round` moved to the nearest angle in view.
-priv fn Trunk.seen(t: Trunk, round: f32, below: bool) -> f32 {
+/// `round` moved to the nearest angle in sight at that height.
+priv fn Trunk.seen(t: Trunk, round: f32, up: f32, below: bool) -> f32 {
     let (from, to) = t.view_of(below)
     let middle = (from + to) * 0.5
     let off = std.f32.rem_euclid(round - middle + 180.0, 360.0) - 180.0
-    middle + std.f32.clamp(off, -90.0, 90.0)
+    let (first, last) = t.ends(up, below)
+    std.f32.clamp(middle + off, first, last)
+}
+
+/// The place on a garment. The side in view stops where it turns away; the inside of a cloth does not.
+priv fn Trunk.lay(t: Trunk, s: Span, round: f32, up: f32, out: f32) -> Pt {
+    flat(t.point(if s.back { round } else { t.seen(round, up, s.below) }, up, out))
 }
 
 /// How squarely the surface at `round` faces the viewer, from 1 through 0 at the edge to -1 behind.
@@ -147,11 +198,11 @@ priv fn gap(a: Stop, b: Stop) -> f32 { if b.round > a.round { b.round - a.round 
 /// What can be seen of cloth that runs from angle `a` to `b`, if any.
 fn Trunk.span(t: Trunk, a: f32, b: f32, below: bool) -> Option<Span> {
     let (from, to) = t.view_of(below)
-    let best = Span { from: 0.0, to: 0.0 }
+    let best = Span { from: 0.0, to: 0.0, below }
     for turn in [-360.0f32, 0.0, 360.0] {
         let low = std.f32.max(from, a + turn)
         let high = std.f32.min(to, b + turn)
-        if high - low > best.to - best.from { best = Span { from: low, to: high } }
+        if high - low > best.to - best.from { best = Span { from: low, to: high, below } }
     }
     if best.to - best.from < 1.0 { .None } else { .Some(best) }
 }
@@ -159,39 +210,39 @@ fn Trunk.span(t: Trunk, a: f32, b: f32, below: bool) -> Option<Span> {
 /// Everything in view, for cloth that goes all the way round.
 fn Trunk.all(t: Trunk, below: bool) -> Span {
     let (from, to) = t.view_of(below)
-    Span { from, to }
+    Span { from, to, below }
 }
 
 /// The side turned away from the viewer, for the inside of a hanging cloth.
 fn Trunk.behind(t: Trunk, below: bool) -> Span {
     let (from, to) = t.view_of(below)
-    Span { from: to, to: from + 360.0 }
+    Span { from: to, to: from + 360.0, below, back: true }
 }
 
 priv fn Trunk.edge(t: Trunk, s: Span, edge: [Stop], out: f32) -> Vec<Pt> {
     let points: Vec<Pt> = []
     for i in 0..STEPS {
         let round = std.f32.lerp(s.from, s.to, i.to_f32() / (STEPS - 1).to_f32())
-        points.push(flat(t.point(round, std.f32.min(height(edge, round), t.top), out)))
+        points.push(t.lay(s, round, std.f32.min(height(edge, round), t.top), out))
     }
     points
 }
 
-priv fn Trunk.side(t: Trunk, round: f32, low: [Stop], high: [Stop], out: f32) -> Vec<Pt> {
+priv fn Trunk.side(t: Trunk, s: Span, round: f32, low: [Stop], high: [Stop], out: f32) -> Vec<Pt> {
     let a = std.f32.min(height(low, round), t.top)
     let b = std.f32.min(height(high, round), t.top)
-    [flat(t.point(round, std.f32.lerp(a, b, i.to_f32() / 7.0), out)) for i in 0..8u64]
+    [t.lay(s, round, std.f32.lerp(a, b, i.to_f32() / 7.0), out) for i in 0..8u64]
 }
 
 /// The cloth between two edges, over `s`.
 fn Trunk.cut(t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32) -> str {
     let top = t.edge(s, high, out)
     top.reverse()
-    let down = t.side(s.from, low, high, out)
+    let down = t.side(s, s.from, low, high, out)
     down.reverse()
     let d = ""
     trace(mut d, t.edge(s, low, out), true)
-    trace(mut d, t.side(s.to, low, high, out), false)
+    trace(mut d, t.side(s, s.to, low, high, out), false)
     trace(mut d, top, false)
     trace(mut d, down, false)
     d.push("Z")
@@ -236,7 +287,8 @@ fn Trunk.beside(t: Trunk, line: [Mark], by: f32, sway: f32, out: f32, below: boo
         let rise = b.up - a.up
         let length = std.f32.max((across * across + rise * rise).sqrt(), 0.01)
         let off = by + if i == 0 || i + 1 == n { 0.0 } else if m.odd { sway } else { -sway }
-        points.push(flat(t.point(t.seen(m.round - rise / length * off / degree, below), m.up + across / length * off, out)))
+        let up = m.up + across / length * off
+        points.push(flat(t.point(t.seen(m.round - rise / length * off / degree, up, below), up, out)))
     }
     points
 }
@@ -269,13 +321,22 @@ fn trim<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, line: [Mark], half: f
 
 /// A closed shape painted on the surface, given as (round, up).
 fn Trunk.patch(t: Trunk, points: [(f32, f32)], out: f32, below: bool) -> str {
-    blob([flat(t.point(t.seen(p.0, below), p.1, out)) for p in points])
+    blob([flat(t.point(t.seen(p.0, p.1, below), p.1, out)) for p in points])
+}
+
+/// 1 on cloth in sight, falling to 0 where it turns away.
+priv fn Trunk.clear_of_edge(t: Trunk, round: f32, up: f32, below: bool) -> f32 {
+    let (from, to) = t.view_of(below)
+    let middle = (from + to) * 0.5
+    let at = middle + std.f32.rem_euclid(round - middle + 180.0, 360.0) - 180.0
+    let (first, last) = t.ends(up, below)
+    std.f32.smoothstep(0.0, 12.0, std.f32.min(at - first, last - at))
 }
 
 /// Adds a fold: a line that starts thin, swells to `half` and ends thin. It narrows as it turns away.
 fn Trunk.fold(t: Trunk, mut d: str, points: [(f32, f32)], half: f32, out: f32, below: bool) {
     let n = points.len()
-    let middle = [flat(t.point(t.seen(p.0, below), p.1, out)) for p in points]
+    let middle = [flat(t.point(t.seen(p.0, p.1, below), p.1, out)) for p in points]
     let near: Vec<Pt> = []
     let far: Vec<Pt> = []
     for i in 0..n {
@@ -285,7 +346,7 @@ fn Trunk.fold(t: Trunk, mut d: str, points: [(f32, f32)], half: f32, out: f32, b
         let dy = b.y - a.y
         let length = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
         let k = i.to_f32() / (n - 1).to_f32()
-        let w = half * std.f32.max(4.0 * k * (1.0 - k), 0.12) * std.f32.smoothstep(0.02, 0.35, t.square(points[i].0, below))
+        let w = half * std.f32.max(4.0 * k * (1.0 - k), 0.12) * std.f32.smoothstep(0.02, 0.35, t.square(points[i].0, below)) * t.clear_of_edge(points[i].0, points[i].1, below)
         near.push(pt(middle[i].x - dy / length * w, middle[i].y + dx / length * w))
         far.push(pt(middle[i].x + dy / length * w, middle[i].y - dx / length * w))
     }
@@ -305,7 +366,7 @@ fn folds<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, ink: u32, half: f32,
 fn shade<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, s: Span, low: [Stop], high: [Stop], out: f32, below: bool, ink: u32) {
     let (from, _) = t.view_of(below)
     if s.from > from + 30.0 { return }
-    tinted(mut v, ink, ".2", t.cut(Span { from: s.from, to: std.f32.min(from + 46.0, s.to) }, low, high, out))
+    tinted(mut v, ink, ".2", t.cut(Span { to: std.f32.min(from + 46.0, s.to), ..s }, low, high, out))
 }
 
 /// Round beads along a line on the surface, the ones in view only.
@@ -332,7 +393,7 @@ fn pearls<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, points: [(f32, f32)
 /// Woven flowers as (round, up, size).
 fn motifs<Msg: std.Storable>(mut v: web.View<Msg>, t: Trunk, spots: [(f32, f32, f32)], out: f32, below: bool, ink: u32) {
     for (round, up, size) in spots {
-        let k = t.square(round, below)
+        let k = t.square(round, below) * t.clear_of_edge(round, up, below)
         if k > 0.12 { flower(mut v, flat(t.point(round, up, out)), size * k, size, ink) }
     }
 }
