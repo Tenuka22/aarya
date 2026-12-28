@@ -1,0 +1,53 @@
+/// Prince Siddhartha's build and colours, after reference.png. He stands five and a half heads tall, as a boy does.
+namespace aarya.characters.siddhartha
+
+pub const BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 17.0, thigh: 108.0, shin: 96.0, ankle: 20.0, foot: 22.0, sole: 9.0, toe: 6.5,
+    waist: 56.0, shoulder: 72.0, shoulder_out: 39.5, neck: 100.0, head: 53.0,
+    upper_arm: 74.0, forearm: 60.0, seat: 27.0, knee: 23.0,
+}
+
+/// His head is drawn at twice its size.
+priv const HEAD_SIZE: f32 = 0.5
+
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xf8c79c, line: 0xb8703f, far: 0xecb182 }
+
+/// The cloth wound over his chest, and the dhoti.
+priv const CREAM: aarya.figure.Tint = .{ fill: 0xfcf0d2, line: 0xc09a58, far: 0xeedcb0 }
+
+priv const CREASE: u32 = 0xdfc48c
+
+/// The red shawl, and its inside.
+priv const RED: aarya.figure.Tint = .{ fill: 0xc92a35, line: 0x7a141d, far: 0xab212c }
+
+priv const RED_DEEP: aarya.figure.Tint = .{ fill: 0x941a25, line: 0x6b1019, far: 0x941a25 }
+priv const MOTIF: u32 = 0xeb9a4a
+priv const GOLD: aarya.figure.Gold = .{ fill: 0xeeb443, deep: 0x9c5f17, pale: 0xffe39a }
+priv const SOLE: aarya.figure.Tint = .{ fill: 0xd99a35, line: 0x8a5216, far: 0xc08529 }
+priv const PEARL: u32 = 0xfdf0d6
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x3b2219, line: 0x25130d, far: 0x3b2219 }
+priv const HAIR_LIGHT: u32 = 0x5f3c2a
+
+priv const FACE: aarya.figure.FaceLook = .{
+    skin: 0xf8c79c, line: 0xbf7a4b, slim: 0.84, blush: 0xf09a78, ink: 0x2a150e, iris: 0x5f3620, brow: 0x3a2118, lip: 0xe08a78, lip_line: 0x9a4a3a,
+    eye: 13.2, eye_round: 23.0, eye_up: -8.0, brow_up: 10.0, brow_width: 5.6, nose_up: -30.0, mouth_up: -41.0, mouth: 14.0, gentle: 0.25, ear: 1.15, ear_round: 84.0, ear_up: -15.0, wing: 5.0,
+}
+
+/// Half widths of his arm, and of a trouser leg gathered at the ankle.
+priv const ARM: [f32; 9] = [12.5, 13.6, 12.6, 11.2, 10.6, 10.8, 10.2, 8.8, 7.4]
+
+priv const LEG: [f32; 9] = [24.0, 26.0, 25.0, 23.0, 22.5, 22.5, 21.5, 19.0, 13.0]
+
+pub fn girths() -> Vec<aarya.figure.Girth> {
+    // A boy's trunk: straight sides, a soft belly, narrow shoulders. Below the hips it is the shawl's cut.
+    let table: [(f32, f32, f32, f32); 17] = [
+        (-240.0, 52.0, 42.0, 0.0), (-200.0, 48.0, 39.0, 0.0), (-150.0, 45.0, 36.0, 0.0), (-90.0, 44.0, 35.0, 0.0), (-56.0, 43.0, 34.0, 0.0),
+        (-25.0, 40.0, 31.0, 0.0), (0.0, 35.0, 27.0, 1.0), (20.0, 35.0, 26.0, 2.0), (45.0, 39.0, 27.0, 1.0), (65.0, 41.0, 27.0, 1.0),
+        (80.0, 44.0, 25.0, 0.0), (87.0, 42.0, 23.0, 0.0), (94.0, 34.0, 20.0, 0.0), (100.0, 24.0, 17.5, 0.0), (106.0, 17.5, 16.5, 0.0),
+        (111.0, 16.0, 16.0, 0.0), (125.0, 16.0, 16.0, 0.0),
+    ]
+    [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
+}
+
+/// How tall the head is from crown to chin.
+pub fn unit() -> f32 { 177.0 * HEAD_SIZE }

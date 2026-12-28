@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 BLOOD="${BLOOD:-blood}"
 mkdir -p target
-for island in design characters; do
+for island in design studio; do
   "$BLOOD" build "aarya.$island.root" -o "target/$island.wasm" --emit cdylib --target wasm32-unknown-unknown --opt z
 done
 "$BLOOD" run aarya.web.build.main

@@ -1,0 +1,65 @@
+/// The mouth, at rest and in speech.
+namespace aarya.figure
+
+/// One closed mouth shape: shut, its two lips meet in a single line.
+priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, smile: f32, mouth: aarya.rig.Mouth, look: FaceLook) {
+    let s = h.spot(0.0, look.mouth_up, 80.0)
+    if s.depth < -0.2 { return }
+    let near = std.f32.max(s.narrow, 0.0)
+    let half = look.mouth * (0.42 + 0.58 * near)
+    // From the side only the near half shows, so it moves in from the edge.
+    let c = pt(s.at.x - half * 0.8 * (1.0 - near), s.at.y)
+    let w = half * (1.0 + mouth.wide * 0.6 + smile * 0.14)
+    let corner = c.y - (smile + look.gentle) * 2.4
+    let top = c.y + (smile + look.gentle) * 2.6 - mouth.open * 2.0
+    let low = top + mouth.open * 19.0
+    let full = ""
+    place(mut full, "M", pt(c.x - w * 0.94, corner))
+    place(mut full, "C", pt(c.x - w * 0.5, top - 6.4 * look.lip_full))
+    place(mut full, " ", pt(c.x - w * 0.16, top - 7.2 * look.lip_full))
+    place(mut full, " ", pt(c.x, top - 4.4 * look.lip_full))
+    place(mut full, "C", pt(c.x + w * 0.16, top - 7.2 * look.lip_full))
+    place(mut full, " ", pt(c.x + w * 0.5, top - 6.4 * look.lip_full))
+    place(mut full, " ", pt(c.x + w * 0.94, corner))
+    place(mut full, "C", pt(c.x + w * 0.56, low + 9.6 * look.lip_full))
+    place(mut full, " ", pt(c.x - w * 0.56, low + 9.6 * look.lip_full))
+    place(mut full, " ", pt(c.x - w * 0.94, corner))
+    paint(mut v, look.lip, full)
+    let shine = ""
+    oval(mut shine, pt(c.x + w * 0.12, low + 3.8), w * 0.26, 1.2)
+    tinted(mut v, 0xffffff, ".35", shine)
+    // Shut, the lower lip follows the upper one exactly.
+    let part = 0.6 + 0.25 * mouth.open
+    let d = ""
+    place(mut d, "M", pt(c.x - w, corner))
+    place(mut d, "C", pt(c.x - w * 0.6, top))
+    place(mut d, " ", pt(c.x + w * 0.6, top))
+    place(mut d, " ", pt(c.x + w, corner))
+    place(mut d, "C", pt(c.x + w * part, low))
+    place(mut d, " ", pt(c.x - w * part, low))
+    place(mut d, " ", pt(c.x - w, corner))
+    d.push("Z")
+    paint(mut v, 0x7c2a26, d)
+    let tongue = ""
+    if mouth.open > 0.3 {
+        let y = std.f32.lerp(corner, low, 0.44 + 0.14 * (1.0 - mouth.tongue))
+        place(mut tongue, "M", pt(c.x - w * 0.55, y))
+        place(mut tongue, "Q", pt(c.x, y - 3.0))
+        place(mut tongue, " ", pt(c.x + w * 0.55, y))
+        place(mut tongue, "C", pt(c.x + w * 0.5, low - 2.0))
+        place(mut tongue, " ", pt(c.x - w * 0.5, low - 2.0))
+        place(mut tongue, " ", pt(c.x - w * 0.55, y))
+    }
+    paint(mut v, 0xe07a72, tongue)
+    let teeth = ""
+    if mouth.open > 0.12 && mouth.teeth > 0.15 {
+        let drop = std.f32.min((low - top) * 0.34, 4.5 * mouth.teeth)
+        place(mut teeth, "M", pt(c.x - w * 0.86, corner + 0.6))
+        place(mut teeth, "Q", pt(c.x, top))
+        place(mut teeth, " ", pt(c.x + w * 0.86, corner + 0.6))
+        place(mut teeth, "Q", pt(c.x, top + drop * 2.0))
+        place(mut teeth, " ", pt(c.x - w * 0.86, corner + 0.6))
+    }
+    paint(mut v, 0xffffff, teeth)
+    stroke(mut v, look.lip_line, 1.7, d)
+}

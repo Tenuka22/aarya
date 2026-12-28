@@ -1,0 +1,50 @@
+/// His cream dhoti, gathered at the ankles over gold sandals.
+namespace aarya.characters.siddhartha
+
+/// One dhoti leg with its gold border, over the sandalled foot.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, side, SKIN, far, .Some(SOLE))
+    straps(mut v, l, side)
+    let s = aarya.figure.slices(aarya.figure.flat(l.start), aarya.figure.flat(l.joint), aarya.figure.flat(l.end.toward(l.joint, 0.1)), LEG)
+    aarya.figure.limb(mut v, s, CREAM, far, 0, true)
+    // Cloth gathers into the ankle, so its folds run together there.
+    let creases = ""
+    for (from, start, to) in [(-0.62f32, 5u64, -0.4f32), (-0.2, 4, -0.1), (0.24, 5, 0.2), (0.66, 6, 0.55)] {
+        let line = [s[i].edge(std.f32.lerp(from, to, (i - start).to_f32() / (10 - start).to_f32())) for i in start..11u64]
+        aarya.figure.trace(mut creases, line, true)
+    }
+    aarya.figure.stroke(mut v, CREASE, 1.8, creases)
+    // The border winds down the front of the leg and round its hem.
+    let border = ""
+    aarya.figure.trace(mut border, [s[1].edge(1.0), s[3].edge(0.94), s[5].edge(0.76), s[7].edge(0.44), s[8].edge(0.05), s[9].edge(-0.35), s[10].edge(-0.8)], true)
+    aarya.figure.stroke(mut v, GOLD.deep, 5.6, border)
+    aarya.figure.stroke(mut v, GOLD.fill, 4.2, border)
+    aarya.figure.stroke(mut v, GOLD.pale, 1.0, border)
+    let hem = ""
+    aarya.figure.trace(mut hem, [s[10].edge(-1.0), aarya.figure.pt(s[10].at.x + (s[10].at.x - s[9].at.x) * 0.22, s[10].at.y + (s[10].at.y - s[9].at.y) * 0.22), s[10].edge(1.0)], true)
+    aarya.figure.stroke(mut v, GOLD.deep, 7.0, hem)
+    aarya.figure.stroke(mut v, GOLD.fill, 5.4, hem)
+    aarya.figure.stroke(mut v, GOLD.pale, 1.0, hem)
+}
+
+/// Gold straps, a jewel on the instep and a cuff at the ankle.
+priv fn straps<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64) {
+    let heel = BODY.heel(l)
+    let ball = BODY.ball(l)
+    let inner = l.tip.l.times(if side == 0 { 1.0 } else { -1.0 })
+    let instep = l.end.toward(ball, 0.62).plus(l.tip.f.times(7.0))
+    let d = ""
+    for k in [-10.0f32, 10.0] {
+        aarya.figure.place(mut d, "M", aarya.figure.flat(ball.plus(inner.times(k)).plus(l.tip.f.times(-4.0))))
+        aarya.figure.place(mut d, "Q", aarya.figure.flat(ball.plus(inner.times(k * 0.8)).plus(l.tip.f.times(6.0))))
+        aarya.figure.place(mut d, " ", aarya.figure.flat(instep))
+        aarya.figure.place(mut d, "Q", aarya.figure.flat(l.end.plus(inner.times(k * 0.9)).plus(l.tip.d.times(5.0))))
+        aarya.figure.place(mut d, " ", aarya.figure.flat(heel.plus(inner.times(k * 0.95)).plus(l.tip.f.times(4.0))))
+    }
+    aarya.figure.stroke(mut v, GOLD.deep, 4.4, d)
+    aarya.figure.stroke(mut v, GOLD.fill, 3.0, d)
+    let p = aarya.figure.flat(instep)
+    aarya.figure.jewel(mut v, p, 0.0, 0.42, 0.42, GOLD.fill)
+}

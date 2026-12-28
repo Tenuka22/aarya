@@ -1,0 +1,74 @@
+/// Her belt, collar, chains and earrings.
+namespace aarya.characters.mahamaya
+
+priv fn belt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(true)
+    let line = t.along(s, SKIRT_TOP, 0.0)
+    // Strings of pearls hang from the belt.
+    let swags: Vec<(f32, f32)> = []
+    for i in 0..41u32 {
+        let round = i.to_f32() * 9.0 - 180.0
+        swags.push((round, aarya.figure.height(SKIRT_TOP, round) - if i % 2 == 0 { 8.5 } else { 12.5 }))
+    }
+    aarya.figure.pearls(mut v, t, swags, 81, 1.5, 3.4, true, PEARL, GOLD.deep)
+    aarya.figure.paint(mut v, GOLD.deep, t.ribbon(line, 7.6, 3.0, true))
+    aarya.figure.paint(mut v, GOLD.fill, t.ribbon(line, 6.6, 3.0, true))
+    for by in [-4.8f32, 4.8] { aarya.figure.stroke(mut v, GOLD.deep, 1.0, aarya.figure.line_of(t.beside(line, by, 0.0, 3.2, true))) }
+    aarya.figure.stroke(mut v, GOLD.pale, 1.2, aarya.figure.line_of(t.beside(line, 0.0, 2.6, 3.2, true)))
+    aarya.figure.stroke(mut v, GOLD.deep, 1.2, aarya.figure.line_of(t.beside(line, 0.0, -2.6, 3.2, true)))
+    aarya.figure.pearls(mut v, t, [(-5.0, -32.0), (-5.0, -45.0)], 5, 1.7, 5.0, true, PEARL, GOLD.deep)
+    aarya.figure.pearls(mut v, t, [(0.0, -33.0), (0.0, -51.0)], 6, 1.8, 5.0, true, PEARL, GOLD.deep)
+    aarya.figure.pearls(mut v, t, [(5.0, -32.0), (5.0, -45.0)], 5, 1.7, 5.0, true, PEARL, GOLD.deep)
+    aarya.figure.brooch(mut v, t, 0.0, -20.0, 1.15, 5.0, true, GOLD)
+}
+
+/// Collar, and silver chains that meet in a brooch.
+priv fn neck<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let b = t.bones
+    let d = ""
+    let foot = aarya.figure.flat(b.neck.plus(b.chest.d.times(2.0)))
+    let top = aarya.figure.flat(b.neck.toward(b.head, 0.5))
+    aarya.figure.capsule(mut d, foot, 11.0, top, 10.4)
+    aarya.figure.paint(mut v, SKIN.fill, d)
+    let edges = ""
+    aarya.figure.sides(mut edges, foot, 11.0, top, 10.4, 0.1, 1.0)
+    aarya.figure.stroke(mut v, SKIN.line, 1.4, edges)
+    let under = ""
+    let chin = aarya.figure.flat(b.neck.toward(b.head, 0.34))
+    aarya.figure.oval(mut under, chin, 10.2, 7.0)
+    aarya.figure.tinted(mut v, SKIN.line, ".4", under)
+    // Two soft folds on the neck, a mark of beauty in the old paintings.
+    let rings = ""
+    for k in [0.34f32, 0.1] {
+        let m = foot.toward(top, k)
+        aarya.figure.place(mut rings, "M", aarya.figure.pt(m.x - 8.0, m.y))
+        aarya.figure.place(mut rings, "Q", aarya.figure.pt(m.x, m.y + 4.0))
+        aarya.figure.place(mut rings, " ", aarya.figure.pt(m.x + 7.0, m.y + 0.6))
+    }
+    aarya.figure.stroke(mut v, FACE.line, 0.7, rings)
+    let chains: [[(f32, f32); 5]; 4] = [
+        [(-92.0, 92.0), (-62.0, 84.0), (-36.0, 76.0), (-16.0, 66.0), (0.0, 58.0)], [(92.0, 92.0), (62.0, 84.0), (36.0, 76.0), (16.0, 66.0), (0.0, 58.0)],
+        [(0.0, 56.0), (-14.0, 48.0), (-30.0, 42.0), (-52.0, 37.0), (-84.0, 34.0)], [(2.0, 56.0), (-8.0, 46.0), (-22.0, 38.0), (-44.0, 32.0), (-80.0, 29.0)],
+    ]
+    for c in chains { aarya.figure.pearls(mut v, t, c, 23, 1.25, 3.4, false, 0xe9e5dc, 0x8d8676) }
+    aarya.figure.brooch(mut v, t, 0.0, 57.0, 0.72, 4.4, false, GOLD)
+    let collar: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 98.0 }, .{ round: -90.0, up: 95.0 }, .{ round: 0.0, up: 87.0 }, .{ round: 90.0, up: 95.0 }]
+    let line = t.along(t.all(false), collar, 0.0)
+    aarya.figure.paint(mut v, GOLD.deep, t.ribbon(line, 4.6, 2.0, false))
+    aarya.figure.paint(mut v, GOLD.fill, t.ribbon(line, 3.8, 2.0, false))
+    aarya.figure.pearls(mut v, t, [(p.round, p.up) for p in t.along(aarya.figure.Span { from: -96.0, to: 96.0, below: false }, collar, 0.0)], 13, 1.8, 2.4, false, PEARL, GOLD.deep)
+    aarya.figure.brooch(mut v, t, 0.0, 86.0, 0.44, 3.4, false, GOLD)
+}
+
+/// Two gold rings, the lower one thick at the bottom.
+priv fn earring<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.figure.Pt, turn: f32) {
+    aarya.figure.at(mut v, p, turn, 1.0, 1.0)
+    let _ = v.open_svg("path")
+    v.attr("fill", aarya.figure.colour(GOLD.fill))
+    v.attr("stroke", aarya.figure.colour(GOLD.deep))
+    v.attr("stroke-width", "1.6")
+    v.attr("fill-rule", "evenodd")
+    v.attr("d", "M-8 6A8 8 0 1 1 8 6A8 8 0 1 1-8 6ZM-4.500 5A4.500 4.500 0 1 0 4.500 5A4.500 4.500 0 1 0-4.500 5ZM-18 30A18 18 0 1 1 18 30A18 18 0 1 1-18 30ZM-12.500 26.500A12.500 12.500 0 1 0 12.500 26.500A12.500 12.500 0 1 0-12.500 26.500Z")
+    v.close()
+    v.close()
+}

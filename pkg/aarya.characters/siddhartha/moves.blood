@@ -1,0 +1,18 @@
+/// Prince Siddhartha's states.
+namespace aarya.characters.siddhartha
+
+/// Where his palms meet, in the order of `Pose.limb`.
+priv const PALMS: [f32; 10] = [0.0, 7.5, 19.8, 51.0, 138.6, 22.7, 20.4, 46.4, 0.0, 0.0]
+
+pub fn moves() -> aarya.rig.Moves {
+    aarya.rig.Moves {
+        acts: [
+            aarya.rig.Act { name: "Stand", enter: .None, hold: aarya.rig.Clip.still(aarya.rig.Pose.rest()), blend: 0.55 },
+            aarya.rig.Act { name: "Walk", enter: .None, hold: aarya.rig.walk_cycle(1.4, 0.62), blend: 0.5, idle: 0.0, facing: .Some(54.0) },
+            aarya.rig.Act { name: "Palms together", enter: .Some(aarya.rig.palms_enter(PALMS)), hold: aarya.rig.palms_hold(PALMS), blend: 0.3, idle: 0.5 },
+            aarya.rig.Act { name: "Raise hand", enter: .Some(aarya.rig.raise_enter()), hold: aarya.rig.raise_hold(), blend: 0.3 },
+            aarya.rig.Act { name: "Meditate", enter: .Some(aarya.rig.sit_down()), hold: aarya.rig.sit_hold(), exit: .Some(aarya.rig.stand_up()), blend: 0.35, idle: 0.12, eyes_shut: true },
+            aarya.rig.Act { name: "Talk", enter: .None, hold: aarya.rig.talk_hold(), blend: 0.6, idle: 0.8, speaks: true },
+        ],
+    }
+}

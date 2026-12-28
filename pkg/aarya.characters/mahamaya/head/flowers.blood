@@ -1,0 +1,27 @@
+/// The flowers in her hair.
+namespace aarya.characters.mahamaya
+
+/// Flowers behind her right ear as (round, up, size).
+priv const BLOOMS: [(f32, f32, f32); 4] = [(-112.0, 34.0, 1.05), (-126.0, 8.0, 0.85), (-122.0, -16.0, 0.72), (-142.0, -2.0, 0.7)]
+
+/// A pink flower with two rings of round petals.
+priv fn bloom<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.figure.Pt, sx: f32, sy: f32) {
+    aarya.figure.at(mut v, p, 0.0, sx, sy)
+    let outer = ""
+    let inner = ""
+    let veins = ""
+    for i in 0..7u32 {
+        let a = i.to_f32() * 51.43
+        let out = aarya.figure.pt(aarya.rig.sin_deg(a), -aarya.rig.cos_deg(a))
+        aarya.figure.capsule(mut outer, aarya.figure.pt(out.x * 6.0, out.y * 6.0), 5.0, aarya.figure.pt(out.x * 18.0, out.y * 18.0), 8.6)
+        aarya.figure.place(mut veins, "M", aarya.figure.pt(out.x * 13.0, out.y * 13.0))
+        aarya.figure.place(mut veins, "L", aarya.figure.pt(out.x * 21.0, out.y * 21.0))
+        let turned = aarya.figure.pt(aarya.rig.sin_deg(a + 25.0), -aarya.rig.cos_deg(a + 25.0))
+        aarya.figure.capsule(mut inner, aarya.figure.pt(turned.x * 3.0, turned.y * 3.0), 3.6, aarya.figure.pt(turned.x * 9.0, turned.y * 9.0), 5.4)
+    }
+    aarya.figure.outlined(mut v, .{ fill: 0xfbd9d2, line: 0xd9948c, far: 0xfbd9d2 }, 0.0, outer)
+    aarya.figure.stroke(mut v, 0xf2b7ae, 1.8, veins)
+    aarya.figure.outlined(mut v, .{ fill: 0xfdeae4, line: 0xe8b1a8, far: 0xfdeae4 }, 0.0, inner)
+    aarya.figure.paint(mut v, 0xf0b13e, "M-4.500 0A4.500 4.500 0 1 1 4.500 0A4.500 4.500 0 1 1-4.500 0Z")
+    v.close()
+}

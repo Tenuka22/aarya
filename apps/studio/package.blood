@@ -1,0 +1,14 @@
+/// The character studio: one WebAssembly island that runs a rigged character and its controls.
+Package {
+    name: "aarya.studio"
+    version: "0.1.0"
+    entry: "aarya.studio.root"
+    deps: [
+        Dep { name: "aarya.characters", source: .Path { path: "../../pkg/aarya.characters" }, caps: [] }
+        Dep { name: "aarya.figure", source: .Path { path: "../../pkg/aarya.figure" }, caps: [] }
+        Dep { name: "aarya.rig", source: .Path { path: "../../pkg/aarya.rig" }, caps: [] }
+        Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "0cad9e775519704e4b986a0b8c9a15ffa6078bd4", path: "pkg/web" }, caps: [] }
+    ]
+    caps: []
+    ffi: Ffi { symbols: ["bw_*"] }
+}

@@ -21,8 +21,10 @@ Both views read the same lesson graph and share one progress record.
 | `pkg/aarya.content` | Every lesson, written as Blood code. |
 | `pkg/aarya.ui` | Shared components: typed views in Blood, looks and motion in `aarya.css`. |
 | `pkg/aarya.rig` | The character rig: bones, keyframed clips, states and live layers. No drawing. |
+| `pkg/aarya.figure` | Tools that draw a rigged figure: body, face, cloth and jewels. No characters. |
+| `pkg/aarya.characters` | The characters, one folder each. `registry.blood` lists them. |
 | `apps/design` | The `/design` gallery, one WebAssembly island. |
-| `apps/characters` | The character studio pages, one WebAssembly island. |
+| `apps/studio` | The character studio at `/design/characters/`, one WebAssembly island. |
 | `apps/web` | The web app: builds the pages and serves them on port 4000. |
 | `apps/server` | The API over the lessons, on port 8080. |
 

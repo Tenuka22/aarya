@@ -1,0 +1,76 @@
+/// Her layered cream skirt with gold borders, and her bare feet with anklets.
+namespace aarya.characters.mahamaya
+
+priv const SKIRT_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -8.0 }, .{ round: -90.0, up: -10.0 }, .{ round: 0.0, up: -20.0 }, .{ round: 90.0, up: -10.0 }]
+
+/// Three layers of skirt: the pleated underskirt to the ground, then a panel swept to each side.
+priv const HEM: [aarya.figure.Stop; 8] = [
+    .{ round: -180.0, up: -286.0 }, .{ round: -130.0, up: -280.0 }, .{ round: -90.0, up: -286.0 }, .{ round: -50.0, up: -274.0 },
+    .{ round: -10.0, up: -280.0 }, .{ round: 30.0, up: -268.0 }, .{ round: 80.0, up: -280.0 }, .{ round: 130.0, up: -282.0 },
+]
+
+priv const RIGHT: [aarya.figure.Stop; 7] = [
+    .{ round: -180.0, up: -262.0 }, .{ round: -130.0, up: -262.0 }, .{ round: -90.0, up: -246.0 }, .{ round: -58.0, up: -206.0 },
+    .{ round: -34.0, up: -150.0 }, .{ round: -16.0, up: -84.0 }, .{ round: 4.0, up: -20.0 },
+]
+
+priv const LEFT: [aarya.figure.Stop; 6] = [
+    .{ round: -4.0, up: -20.0 }, .{ round: 18.0, up: -56.0 }, .{ round: 42.0, up: -96.0 }, .{ round: 72.0, up: -128.0 }, .{ round: 118.0, up: -176.0 }, .{ round: 180.0, up: -258.0 },
+]
+
+priv const PANEL_FOLDS: [[(f32, f32); 4]; 10] = [
+    [(-6.0, -30.0), (-22.0, -76.0), (-46.0, -134.0), (-74.0, -196.0)], [(-12.0, -28.0), (-36.0, -72.0), (-64.0, -130.0), (-88.0, -204.0)], [(-24.0, -26.0), (-54.0, -66.0), (-82.0, -126.0), (-104.0, -214.0)],
+    [(-56.0, -22.0), (-84.0, -66.0), (-108.0, -130.0), (-124.0, -224.0)], [(-120.0, -20.0), (-136.0, -80.0), (-146.0, -150.0), (-150.0, -230.0)], [(170.0, -20.0), (174.0, -56.0), (176.0, -96.0), (176.0, -140.0)],
+    [(8.0, -28.0), (28.0, -48.0), (54.0, -72.0), (84.0, -96.0)], [(16.0, -24.0), (42.0, -40.0), (74.0, -62.0), (104.0, -100.0)], [(34.0, -22.0), (66.0, -34.0), (98.0, -58.0), (124.0, -104.0)],
+    [(80.0, -18.0), (110.0, -36.0), (134.0, -70.0), (150.0, -118.0)],
+]
+
+priv const PLEATS: [[(f32, f32); 4]; 9] = [
+    [(-6.0, -90.0), (-10.0, -140.0), (-14.0, -200.0), (-22.0, -262.0)], [(4.0, -70.0), (2.0, -130.0), (0.0, -200.0), (-4.0, -266.0)], [(20.0, -90.0), (22.0, -140.0), (26.0, -200.0), (32.0, -256.0)],
+    [(34.0, -110.0), (38.0, -160.0), (44.0, -210.0), (52.0, -260.0)], [(54.0, -130.0), (60.0, -176.0), (68.0, -220.0), (78.0, -266.0)], [(80.0, -146.0), (86.0, -190.0), (94.0, -230.0), (102.0, -268.0)],
+    [(112.0, -160.0), (116.0, -196.0), (122.0, -232.0), (128.0, -268.0)], [(146.0, -174.0), (150.0, -206.0), (154.0, -238.0), (156.0, -268.0)], [(-44.0, -200.0), (-46.0, -222.0), (-48.0, -244.0), (-52.0, -262.0)],
+]
+
+priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    aarya.figure.group(mut v, "under") { v =>
+        let s = t.all(true)
+        aarya.figure.outlined(mut v, SHADE, 0.0, t.cut(s, HEM, SKIRT_TOP, 0.0))
+        aarya.figure.folds(mut v, t, CREASE, 1.8, PLEATS, 0.2, true)
+        aarya.figure.shade(mut v, t, s, HEM, SKIRT_TOP, 0.0, true, SHADE.line)
+        aarya.figure.trim(mut v, t, t.along(s, HEM, 6.4), 5.2, 0.4, true, GOLD)
+        // The centre pleat's border.
+        aarya.figure.trim(mut v, t, aarya.figure.drawn([(10.0, -40.0), (11.0, -54.0), (12.0, -68.0), (12.0, -82.0), (13.0, -96.0), (13.0, -110.0), (13.0, -124.0), (13.0, -138.0), (12.0, -152.0), (11.0, -166.0), (9.0, -180.0), (6.0, -194.0), (2.0, -208.0), (-3.0, -222.0), (-9.0, -236.0), (-16.0, -250.0), (-24.0, -262.0)]), 4.4, 0.6, true, GOLD)
+    }
+    aarya.figure.group(mut v, "right") { v =>
+        if t.span(-180.0, 6.0, true) is .Some(s) {
+            aarya.figure.outlined(mut v, CREAM, 0.0, t.cut(s, RIGHT, SKIRT_TOP, 1.2))
+            aarya.figure.shade(mut v, t, s, RIGHT, SKIRT_TOP, 1.2, true, CREAM.line)
+            aarya.figure.trim(mut v, t, t.along(s, RIGHT, 5.6), 4.8, 1.4, true, GOLD)
+        }
+    }
+    aarya.figure.group(mut v, "left") { v =>
+        if t.span(-4.0, 180.0, true) is .Some(s) {
+            aarya.figure.outlined(mut v, CREAM, 0.0, t.cut(s, LEFT, SKIRT_TOP, 1.8))
+            aarya.figure.trim(mut v, t, t.along(s, LEFT, 5.6), 4.8, 2.0, true, GOLD)
+        }
+    }
+    aarya.figure.group(mut v, "folds") { v => aarya.figure.folds(mut v, t, CREASE, 1.8, PANEL_FOLDS, 2.0, true) }
+}
+
+/// Bare feet with anklets, under the skirt.
+priv fn foot<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, side, SKIN, far, .None)
+    let d = ""
+    aarya.figure.hoop(mut d, l.end.plus(l.lower.d.times(1.0)), l.lower.d, 8.8)
+    aarya.figure.hoop(mut d, l.end.plus(l.lower.d.times(-4.5)), l.lower.d, 8.6)
+    aarya.figure.stroke(mut v, GOLD.deep, 4.0, d)
+    aarya.figure.stroke(mut v, GOLD.fill, 2.8, d)
+    let instep = l.end.toward(BODY.ball(l), 0.7).plus(l.tip.f.times(5.0))
+    let chain = ""
+    aarya.figure.place(mut chain, "M", aarya.figure.flat(l.end.plus(l.lower.d.times(3.0))))
+    aarya.figure.place(mut chain, "L", aarya.figure.flat(instep))
+    aarya.figure.stroke(mut v, GOLD.fill, 2.0, chain)
+    aarya.figure.jewel(mut v, aarya.figure.flat(instep), 0.0, 0.36, 0.36, GOLD.fill)
+}

@@ -21,14 +21,14 @@ priv fn design_page(css: str, wasm: str) -> web.Document {
     web.Document.from_view(head("Aarya design system", "Colours, type and animated components for Aarya.", css), v)
 }
 
-priv fn character_page(css: str, wasm: str, who: str, title: str) -> web.Document {
+priv fn character_page(css: str, wasm: str, who: aarya.characters.Who) -> web.Document {
     let v = web.View.new<web.NoMsg>()
-    v.island_of<web.NoMsg, aarya.characters.State, aarya.characters.Msg>(
-        web.IslandSpec { name: "characters", src: wasm.clone(), trigger: .Load, state: who.clone() },
-        aarya.characters.start,
-        aarya.characters.draw,
+    v.island_of<web.NoMsg, aarya.studio.State, aarya.studio.Msg>(
+        web.IslandSpec { name: "studio", src: wasm.clone(), trigger: .Load, state: who.slug() },
+        aarya.studio.start,
+        aarya.studio.draw,
     )
-    web.Document.from_view(head(title, "A rigged Aarya character.", css), v)
+    web.Document.from_view(head(who.name(), "A rigged Aarya character.", css), v)
 }
 
 priv fn not_found_page(css: str) -> web.Document {
@@ -51,10 +51,9 @@ pub fn main() fails { std.sys.IoError } {
         site.emit_cf_headers = false
         let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
         let wasm = site.add_asset("design.wasm", "target/design.wasm")?
-        let characters = site.add_asset("characters.wasm", "target/characters.wasm")?
+        let studio = site.add_asset("studio.wasm", "target/studio.wasm")?
         site.add_page("/design", design_page(css, wasm))
-        site.add_page("/design/scenes/characters/siddartha", character_page(css, characters, "siddhartha", "Prince Siddhartha"))
-        site.add_page("/design/scenes/characters/mahamaya", character_page(css, characters, "mahamaya", "Queen Maha Maya"))
+        for who in aarya.characters.EVERYONE { site.add_page("/design/characters/${who.slug()}", character_page(css, studio, who)) }
         site.add_page("/404.html", not_found_page(css))
         let report = site.build()?
         std.sys.Stdio.write_out(report.format_table())?
