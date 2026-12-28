@@ -1,0 +1,6 @@
+namespace aarya.content
+
+/// Every lesson, in no particular order. Register new lessons here.
+pub fn all() -> Vec<aarya.core.Lesson> {
+    [buddha_birth(), buddha_awakening()]
+}

@@ -1,0 +1,5 @@
+namespace aarya.content
+
+test "every prerequisite names a registered lesson" {
+    assert aarya.core.first_missing_prereq(all()) == .None
+}

@@ -1,0 +1,15 @@
+namespace aarya.core
+
+fn lesson(id: str, needs: Vec<str>) -> Lesson {
+    Lesson { id: id.clone(), title: id.clone(), topic: .Buddha, needs: needs.clone() }
+}
+
+test "a dangling prerequisite is reported" {
+    let ls = [lesson("a", []), lesson("b", ["zzz"])]
+    assert first_missing_prereq(ls) == .Some("zzz")
+}
+
+test "a complete graph has no missing prerequisite" {
+    let ls = [lesson("a", []), lesson("b", ["a"])]
+    assert first_missing_prereq(ls) == .None
+}

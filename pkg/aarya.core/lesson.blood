@@ -1,0 +1,28 @@
+namespace aarya.core
+
+/// Top-level subject a lesson belongs to. Drives the topic browser.
+@derive(Copy, Eq, Show)
+pub enum Topic { Buddha, Dhamma, Sangha }
+
+/// One unit of learning. `needs` lists the ids of lessons that must be
+/// finished first; the guided path is derived from these edges.
+pub struct Lesson {
+    pub id: str
+    pub title: str
+    pub topic: Topic
+    pub needs: Vec<str>
+}
+
+/// Returns the first prerequisite id that names no lesson, if any.
+pub fn first_missing_prereq(lessons: [Lesson]) -> Option<str> {
+    for l in lessons {
+        for n in l.needs {
+            let found = false
+            for other in lessons {
+                if other.id == n { found = true }
+            }
+            if !found { return .Some(n.clone()) }
+        }
+    }
+    .None
+}

@@ -1,0 +1,19 @@
+namespace aarya.content
+
+pub fn buddha_birth() -> aarya.core.Lesson {
+    aarya.core.Lesson {
+        id: "buddha.birth"
+        title: "The birth of the Buddha"
+        topic: .Buddha
+        needs: []
+    }
+}
+
+pub fn buddha_awakening() -> aarya.core.Lesson {
+    aarya.core.Lesson {
+        id: "buddha.awakening"
+        title: "From Bodhisattva to Buddha"
+        topic: .Buddha
+        needs: ["buddha.birth"]
+    }
+}
