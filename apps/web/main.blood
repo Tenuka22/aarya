@@ -1,49 +1,40 @@
 namespace aarya.web
 
-priv fn head(title: str, description: str, css: str) -> web.Head {
-    let h = web.Head.new(title)
-    h.description = description.clone()
-    h.theme_color = "#b8321f"
-    h.color_scheme = "light"
-    h.favicon_svg("/favicon.svg")
-    h.preload_font("/fonts/yaldevi-latin.woff2")
-    h.stylesheet(css)
-    h
-}
+/// Serves the files `scripts/build-web.sh` wrote. The API is a separate app, `apps/server`.
+pub layer Site(dir: str): http.App needs { std.sys.Fs } {
+    fn routes(mut _b: http.RouterBuilder) fails { http.RouteConflict } {}
 
-priv fn design_page(css: str, wasm: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    v.island_of<web.NoMsg, aarya.design.State, aarya.design.Msg>(
-        web.IslandSpec { name: "design", src: wasm.clone(), trigger: .Load },
-        aarya.design.start,
-        aarya.design.draw,
-    )
-    web.Document.from_view(head("Aarya design system", "Colours, type and animated components for Aarya.", css), v)
-}
-
-priv fn not_found_page(css: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    v.main_el { v =>
-        v.class("missing")
-        v.h1 { v => v.text("This page does not exist") }
-        v.p { v => v.a("/design/") { v => v.text("Go to the design system") } }
+    fn handle(mut req: http.Request) -> http.Response {
+        let root = std.path.OsPath.from_str(dir)
+        let path = std.text.from_utf8_lossy(req.path())
+        let found = http.serve_file(root, path, req)
+        if found.status != 404 { return found }
+        let page = std.sys.Fs.read_text("$dir/404.html") ?? "Not found. Run scripts/build-web.sh to build the site."
+        http.Response.text(404, page).with_content_type("text/html; charset=utf-8")
     }
-    let d = web.Document.from_view(head("Page not found", "This page does not exist.", css), v)
-    d.in_sitemap = false
-    d
 }
 
-pub fn main() fails { std.sys.IoError } {
-    provide { std.sys.Host } {
-        let site = web_build.Site.new("target/web")
-        site.public_dir = "apps/web/public"
-        site.runtime_file = "apps/web/vendor/blood-dom.min.js"
-        site.emit_cf_headers = false
-        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
-        let wasm = site.add_asset("design.wasm", "target/design.wasm")?
-        site.add_page("/design", design_page(css, wasm))
-        site.add_page("/404.html", not_found_page(css))
-        let report = site.build()?
-        std.sys.Stdio.write_out(report.format_table())?
+/// Serves on 127.0.0.1:4000. Set AARYA_BIND_ALL=1 (the Docker image does) to
+/// listen on every interface so a published container port reaches it.
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Site("target/web") } {
+        let all = (std.sys.Env.var("AARYA_BIND_ALL") ?? "") == "1"
+        let listener = if all { http.listen_on(http.ANY_ADDR, 4000)? } else { http.listen(4000)? }
+        defer { std.sys.Net.close(move listener) ?? () }
+        let signals = std.sys.Signals.open([.Int, .Term])?
+        defer signals.close() ?? ()
+        std.sys.Stdio.eprintln("aarya web on http://127.0.0.1:4000/design/")
+        http.serve_on_signals(listener, signals, http.ServeOptions {}, { _ => .Continue })?
+    }
+}
+
+test "pages are served and unknown paths are not found" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/site/design")?
+        std.sys.write_text("/site/design/index.html", "gallery")?
+        provide { Site("/site") } {
+            assert http.call(.Get, "/design/").status == 200
+            assert http.call(.Get, "/nope").status == 404
+        }
     }
 }
