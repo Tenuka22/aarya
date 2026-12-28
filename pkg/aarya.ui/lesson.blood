@@ -1,0 +1,38 @@
+/// The parts of a lesson: watch a scene, keep the points that matter, carry them through the day.
+namespace aarya.ui
+
+/// One step of the story. `visual` draws the animation or diagram inside the frame.
+pub fn scene<Msg: std.Storable>(mut v: web.View<Msg>, caption: str, step: u32, visual: (mut web.View<Msg>) -> ()) {
+    v.figure { v =>
+        v.class("scene")
+        v.div { v => v.class("scene-visual"); visual(mut v) }
+        v.el("figcaption") { v => v.key("scene-$step"); v.aria("live", "polite"); v.text(caption) }
+    }
+}
+
+/// A sentence the learner can mark as worth remembering.
+pub fn point<Msg: std.Storable>(mut v: web.View<Msg>, text: str, kept: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("point")
+    v.aria("pressed", if kept { "true" } else { "false" })
+    v.on_click(move msg)
+    v.span { v => v.text(text) }
+    v.close()
+}
+
+/// A kept point to bring back to mind during the day. `times` is how often it was today.
+pub fn carry_card<Msg: std.Storable>(mut v: web.View<Msg>, text: str, times: u32, move msg: Msg) {
+    let _ = v.open("li")
+    v.class("carry")
+    v.div { v =>
+        v.p { v => v.class("carry-text"); v.text(text) }
+        v.span { v =>
+            v.key("times-$times")
+            v.class(if times > 0u32 { "carry-count pop" } else { "carry-count" })
+            v.text(if times == 0u32 { "Not yet today" } else if times == 1u32 { "Remembered once today" } else { "Remembered $times times today" })
+        }
+    }
+    button(mut v, "I remembered it", .Reward, true, move msg)
+    v.close()
+}

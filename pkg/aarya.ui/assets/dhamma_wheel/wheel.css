@@ -1,0 +1,12 @@
+/* Dhamma wheel */
+.wheel { display: block; width: 100%; overflow: visible; fill: none; --off: var(--red-deep); filter: drop-shadow(0 8px 0 #6d1a0e); }
+.wheel-rim { stroke: var(--off); stroke-width: 28; }
+.wheel-lit { stroke: var(--yellow); stroke-width: 28; stroke-dasharray: 8.02 8; transition: stroke-dashoffset .6s var(--settle); }
+.spoke path { fill: var(--off); transition: fill .4s; }
+.spoke circle { fill: var(--red); transform-box: fill-box; transform-origin: center; transition: fill .3s, transform .5s var(--spring); }
+.spoke.is-lit path { fill: var(--yellow); }
+.spoke.is-lit circle { fill: var(--wall); transform: scale(1.3); }
+.wheel-hub { fill: var(--yellow); }
+.wheel-eye { fill: var(--red); }
+.wheel.is-full { animation: turn 1.6s var(--settle); }
+@keyframes turn { from { transform: rotate(-360deg); } }

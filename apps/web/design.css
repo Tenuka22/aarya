@@ -28,9 +28,9 @@
 .type-l { font-size: 2rem; font-weight: 600; line-height: 1.2; }
 .type-m { max-width: 34rem; }
 
-.quiz { display: grid; gap: 24px; }
-.quiz h3 { font-size: 1.625rem; line-height: 1.25; }
-.quiz > .btn { justify-self: end; min-width: 160px; }
+.lesson, .lesson-stage { display: grid; gap: 24px; }
+.lesson h3 { font-size: 1.625rem; line-height: 1.25; }
+.lesson-nav { justify-content: space-between; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 .journey { display: grid; gap: 40px; justify-items: center; }

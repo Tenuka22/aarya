@@ -39,7 +39,7 @@ pub fn main() fails { std.sys.IoError } {
         site.public_dir = "apps/web/public"
         site.runtime_file = "apps/web/vendor/blood-dom.min.js"
         site.emit_cf_headers = false
-        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
+        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
         let wasm = site.add_asset("design.wasm", "target/design.wasm")?
         site.add_page("/design", design_page(css, wasm))
         site.add_page("/404.html", not_found_page(css))

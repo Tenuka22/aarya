@@ -2,10 +2,25 @@ namespace aarya.design
 
 pub const BIRTHPLACES: [str; 4] = ["Lumbini", "Bodh Gaya", "Sarnath", "Kusinara"]
 pub const STEPS: [str; 5] = ["Birth at Lumbini", "The four sights", "Leaving the palace", "Under the Bodhi tree", "The first teaching"]
+/// Sample text for the gallery, not reviewed lesson content.
+pub const POINTS: [str; 4] = [
+    "Queen Maya was travelling to her parents' home.",
+    "She stopped to rest in the garden at Lumbini.",
+    "Her son Siddhattha was born there, under a sal tree.",
+    "The sage Asita said the child would become a Buddha.",
+]
 priv const RIGHT_ANSWER: u32 = 0u32
+
+/// The order every lesson follows.
+@derive(Copy, Eq, Show)
+pub enum Stage { Watch, Keep, Carry, Recall }
 
 @derive(Copy, Eq, Show)
 pub enum Msg {
+    Back
+    Next
+    Keep(u32)
+    Remembered(u32)
     LightSpoke
     ResetWheel
     Press
@@ -23,6 +38,10 @@ pub enum Msg {
 }
 
 pub struct State {
+    pub stage: Stage
+    pub scene: u32
+    pub kept: [bool; 4]
+    pub times: [u32; 4]
     pub spokes: u32
     pub picked: Option<u32>
     pub checked: bool
@@ -40,12 +59,40 @@ pub struct State {
 
 pub fn start(_init: str) -> State {
     State {
+        stage: .Watch, scene: 0, kept: [false; 4], times: [0u32; 4],
         spokes: 3, picked: .None, checked: false, steps_done: 2, points: 120, points_seq: 0, days: 4,
         sound: true, path_view: true, name: "", name_error: "", toast: "", toast_seq: 0,
     }
 }
 
 pub fn State.is_right(s: State) -> bool { s.picked == .Some(RIGHT_ANSWER) }
+
+pub fn State.kept_any(s: State) -> bool { s.kept[0] || s.kept[1] || s.kept[2] || s.kept[3] }
+
+priv fn go_next(mut s: State) {
+    match s.stage {
+        .Watch => { if s.scene < 3 { s.scene += 1 } else { s.stage = .Keep } }
+        .Keep => { if s.kept_any() { s.stage = .Carry } }
+        .Carry => { s.stage = .Recall }
+        .Recall => {
+            s.stage = .Watch
+            s.scene = 0
+            s.kept = [false; 4]
+            s.times = [0u32; 4]
+            s.picked = .None
+            s.checked = false
+        }
+    }
+}
+
+priv fn go_back(mut s: State) {
+    match s.stage {
+        .Watch => { if s.scene > 0 { s.scene -= 1 } }
+        .Keep => { s.stage = .Watch }
+        .Carry => { s.stage = .Keep }
+        .Recall => { s.stage = .Carry }
+    }
+}
 
 priv fn say(mut s: State, text: str, mut cmds: web.Cmds<Msg>) {
     s.toast = text.clone()
@@ -55,6 +102,10 @@ priv fn say(mut s: State, text: str, mut cmds: web.Cmds<Msg>) {
 
 pub fn on(mut s: State, move msg: Msg, ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
     match msg {
+        .Back => go_back(mut s)
+        .Next => go_next(mut s)
+        .Keep(i) => { s.kept[i.to_u64()] = !s.kept[i.to_u64()] }
+        .Remembered(i) => { s.times[i.to_u64()] += 1 }
         .LightSpoke => { if s.spokes < aarya.ui.SPOKES { s.spokes += 1 } }
         .ResetWheel => { s.spokes = 0 }
         .Press => {}

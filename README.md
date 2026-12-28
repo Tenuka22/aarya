@@ -1,6 +1,7 @@
 # Aarya
 
-Interactive learning material for explaining Buddhism, in the spirit of Duolingo.
+Learn Buddhism through animations, diagrams and visuals. Keep the points that matter to you,
+carry them through the day, and recall them later. See [how Aarya teaches](docs/LEARNING.md).
 *Aarya* (Sinhala: noble, most valuable).
 
 Written in [Blood](https://blood-lang.org). Blood is early pre-alpha with no

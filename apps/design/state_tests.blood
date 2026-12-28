@@ -38,3 +38,22 @@ test "an old timer does not dismiss a newer toast" {
     assert notify(mut s, .Timeout(2))
     assert s.toast.is_empty()
 }
+
+test "a lesson cannot move on until something is kept" {
+    let s = start("")
+    for _ in 0..4 { send(mut s, .Next) }
+    assert s.stage == .Keep
+    send(mut s, .Next)
+    assert s.stage == .Keep
+    send(mut s, .Keep(1))
+    send(mut s, .Next)
+    assert s.stage == .Carry
+}
+
+test "restarting a lesson clears what was kept" {
+    let s = start("")
+    for _ in 0..4 { send(mut s, .Next) }
+    send(mut s, .Keep(1))
+    for _ in 0..3 { send(mut s, .Next) }
+    assert s.stage == .Watch && !s.kept_any()
+}

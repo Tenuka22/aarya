@@ -81,18 +81,6 @@ a { color: var(--blue-deep); }
 .field.is-bad input { border-color: var(--red); animation: shake .4s; }
 .field.is-bad .field-note { color: var(--red-deep); }
 
-/* Dhamma wheel */
-.wheel { display: block; width: 100%; overflow: visible; fill: none; --off: var(--red-deep); filter: drop-shadow(0 8px 0 #6d1a0e); }
-.wheel-rim { stroke: var(--off); stroke-width: 28; }
-.wheel-lit { stroke: var(--yellow); stroke-width: 28; stroke-dasharray: 8.02 8; transition: stroke-dashoffset .6s var(--settle); }
-.spoke path { fill: var(--off); transition: fill .4s; }
-.spoke circle { fill: var(--red); transform-box: fill-box; transform-origin: center; transition: fill .3s, transform .5s var(--spring); }
-.spoke.is-lit path { fill: var(--yellow); }
-.spoke.is-lit circle { fill: var(--wall); transform: scale(1.3); }
-.wheel-hub { fill: var(--yellow); }
-.wheel-eye { fill: var(--red); }
-.wheel.is-full { animation: turn 1.6s var(--settle); }
-
 /* Progress */
 .bar { height: 18px; border-radius: 9px; background: #ebe6e5; overflow: hidden; }
 .bar-fill { position: relative; height: 100%; min-width: 18px; border-radius: 9px; background: var(--yellow); transition: width .7s var(--settle); }
@@ -145,6 +133,19 @@ a { color: var(--blue-deep); }
 .topic .bar { width: 100%; height: 12px; margin-top: 16px; }
 .topic .bar-fill::after { inset: 3px 6px auto; height: 3px; }
 
+/* Lesson: watch, keep, carry, recall */
+.scene { display: grid; margin: 0; border: 2px solid var(--line); border-radius: 20px; overflow: hidden; }
+.scene-visual { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--blue-tint); color: var(--blue-deep); }
+.scene figcaption { padding: 20px; font-size: 1.375rem; font-weight: 600; line-height: 1.35; animation: rise .4s var(--settle); }
+.point { width: 100%; padding: 14px 4px; border: 0; border-bottom: 2px solid var(--line); background: none; text-align: left; font-size: 1.25rem; line-height: 1.6; }
+.point span { padding: 2px 4px; background: linear-gradient(#ffdc85, #ffdc85) 0 0 / 0 100% no-repeat; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-size .5s var(--settle); }
+.point[aria-pressed="true"] span { background-size: 100% 100%; }
+.carry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px; border-radius: 16px; background: var(--yellow-tint); }
+.carry + .carry { margin-top: 12px; }
+.carry > div { flex: 1 1 16rem; }
+.carry-text { font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+.carry-count { display: inline-block; transform-origin: left center; }
+
 /* Verdict */
 .verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; border-radius: 16px; animation: rise .4s var(--settle); }
 .verdict > div { flex: 1 1 16rem; }
@@ -166,7 +167,6 @@ a { color: var(--blue-deep); }
 @keyframes bounce { 30% { transform: translateY(-10px); } 60% { transform: translateY(2px); } }
 @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 @keyframes pop { from { transform: scale(.3); } }
-@keyframes turn { from { transform: rotate(-360deg); } }
 @keyframes nudge { 40% { transform: scale(1.18) rotate(-6deg); } }
 @keyframes flicker { 0%, 100% { transform: none; } 30% { transform: scale(.95, 1.07) rotate(-3deg); } 65% { transform: scale(1.04, .95) rotate(3deg); } }
 @keyframes beckon { 50% { transform: translateY(-6px); } }
