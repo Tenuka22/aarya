@@ -1,0 +1,6 @@
+.git
+.blood
+*.exe
+*.dll
+target
+docs

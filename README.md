@@ -19,7 +19,7 @@ Both views read the same lesson graph and share one progress record.
 | `pkg/aarya.core` | Lesson types, prerequisite graph, path and progress logic. No I/O (`caps: []`). |
 | `pkg/aarya.content` | Every lesson, written as Blood code. |
 
-Planned, not built yet: web app (WebAssembly), server, iOS, Android, desktop.
+Also in the repo: `apps/server`, an HTTP API over the lessons. Planned, not built yet: web app (WebAssembly), iOS, Android, desktop.
 See [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ## Develop
@@ -32,3 +32,9 @@ blood test
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
+
+## Run the server
+```sh
+docker compose up --build        # http://127.0.0.1:8080/health and /lessons
+```
+Or without Docker: `blood run aarya.server.main` (listens on 127.0.0.1:8080).

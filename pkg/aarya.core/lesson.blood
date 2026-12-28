@@ -1,11 +1,12 @@
 namespace aarya.core
 
 /// Top-level subject a lesson belongs to. Drives the topic browser.
-@derive(Copy, Eq, Show)
+@derive(Copy, Eq, Show, std.Json)
 pub enum Topic { Buddha, Dhamma, Sangha }
 
 /// One unit of learning. `needs` lists the ids of lessons that must be
 /// finished first; the guided path is derived from these edges.
+@derive(std.Json)
 pub struct Lesson {
     pub id: str
     pub title: str

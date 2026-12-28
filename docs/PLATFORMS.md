@@ -1,14 +1,17 @@
 # Platforms
 
-Aarya is intended to run everywhere. Only the web target is being built now.
+Aarya is intended to run everywhere. Only the web target and a local server are being built now.
 
 | Target | Status | Notes |
 |---|---|---|
-| Web (WebAssembly) | Next | `wasm32-unknown`, `ui.web` host. 3D must be prototyped first: `ui.web` looks 2D-only. |
-| Server | Planned | `http.Api` service shared with clients. Hosting on Cloudflare is unproven for Blood. |
+| Server | Building | `apps/server`, Blood `http.Api` service. Runs locally and in Docker. |
+| Web (WebAssembly) | Next | `wasm32-unknown-unknown`, the browser target. Candidates: `blood-web` (islands, WebGL2) or `ui.web` (same `ui.App` code as desktop). Decide in a spike. |
 | iOS | Planned | Blood `staticlib` (`ios-arm64`) behind a native shell, or the web build in a WebView. Needs macOS. |
-| Android | Planned | Blood `cdylib` (`android-arm64`) via JNI, or the web build in a WebView. |
+| Android | Planned | Blood `cdylib` (`android-arm64`), `pkg/jni`, or the web build in a WebView. |
 | macOS / Linux desktop | Planned | `pkg/ui` runs natively. |
 | Windows desktop | Planned | Blood on Windows is experimental. |
 
-`pkg/aarya.core` stays free of I/O so it compiles for every target above.
+## Decisions
+- **Hosting:** Docker, run locally for now (`docker compose up --build`). No cloud deployment is planned yet.
+- **3D:** Blood draws WebGL2 from the browser through `blood-web`'s `web.GpuBuf` command buffers, with no user-written JS (blood-lang.org does this). The 3D spike should confirm what a lesson shape needs (meshes, lighting, picking).
+- `pkg/aarya.core` stays free of I/O so it compiles for every target above.
