@@ -1,0 +1,10 @@
+Package {
+    name: "aarya.server"
+    version: "0.1.0"
+    entry: "aarya.server.main"
+    deps: [
+        Dep { name: "aarya.core", source: .Path { path: "../../pkg/aarya.core" } }
+        Dep { name: "aarya.content", source: .Path { path: "../../pkg/aarya.content" } }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}
