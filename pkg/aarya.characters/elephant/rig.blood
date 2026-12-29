@@ -1,0 +1,145 @@
+/// Where the elephant's bones land for a pose. The origin is the ground under the middle of him,
+/// and `solve` lowers him until his lowest foot rests on it, so he never floats or sinks.
+namespace aarya.characters.elephant
+
+/// A leg: the three points down it, and the frames of its two bones.
+@derive(Copy)
+pub struct Leg {
+    pub hip: aarya.rig.V3
+    pub knee: aarya.rig.V3
+    pub foot: aarya.rig.V3
+    pub upper: aarya.rig.Frame
+    pub lower: aarya.rig.Frame
+}
+
+/// How many lengths the trunk and the tail are drawn in.
+pub const TRUNK_PARTS: u64 = 6
+pub const TAIL_PARTS: u64 = 3
+
+@derive(Copy)
+pub struct Bones {
+    /// The barrel's axes: `f` is the way he faces.
+    pub body: aarya.rig.Frame
+    /// The middle of the barrel.
+    pub mid: aarya.rig.V3
+    /// Fore right, fore left, hind right, hind left.
+    pub legs: [Leg; 4]
+    pub head: aarya.rig.V3
+    pub skull: aarya.rig.Frame
+    /// From the root of the trunk to its tip.
+    pub trunk: [aarya.rig.V3; 7]
+    pub tail: [aarya.rig.V3; 4]
+    /// How far the ears stand out, from 0 to 1.
+    pub ears: f32
+}
+
+pub fn solve(p: aarya.rig.Pose, yaw: f32) -> Bones {
+    let b = BUILD
+    let level = aarya.rig.Frame.facing(yaw)
+    let body = level.swing(-p.v[aarya.rig.LEAN]).lift(p.v[aarya.rig.HIP_ROLL])
+    // The legs hang from the barrel, measured from its middle, which sits at the origin for now.
+    let legs: [Leg; 4] = [limb(b, body, p, 0), limb(b, body, p, 1), limb(b, body, p, 2), limb(b, body, p, 3)]
+    let low: f32 = 0.0
+    for l in legs { low = std.f32.max(low, l.foot.y + b.hoof) }
+    let mid = aarya.rig.v3(0.0, -low - p.v[aarya.rig.HOP], 0.0)
+    for i in 0..4u64 {
+        legs[i].hip = legs[i].hip.plus(mid)
+        legs[i].knee = legs[i].knee.plus(mid)
+        legs[i].foot = legs[i].foot.plus(mid)
+    }
+    let head = mid.plus(body.at(aarya.rig.v3(0.0, -b.lift, b.ahead)))
+    let skull = body.turn(p.v[aarya.rig.HEAD_TURN]).lift(p.v[aarya.rig.HEAD_ROLL]).swing(-p.v[aarya.rig.HEAD_NOD])
+    Bones {
+        body, mid, legs,
+        head, skull,
+        trunk: trunk_of(b, head, skull, p),
+        tail: tail_of(b, mid, body, p),
+        ears: aarya.rig.clamp01(p.v[EARS]),
+    }
+}
+
+/// One leg, from the barrel's middle at the origin.
+priv fn limb(b: Build, body: aarya.rig.Frame, p: aarya.rig.Pose, i: u64) -> Leg {
+    let fore = i < 2
+    let side: f32 = if i % 2 == 0 { -1.0 } else { 1.0 }
+    let at = LEGS[i]
+    let hip = body.at(aarya.rig.v3(side * b.out, b.deep * 0.45, if fore { b.fore } else { -b.hind }))
+    let upper = body.swing(p.v[at + aarya.rig.SWING])
+    let knee = hip.plus(upper.d.times(b.thigh))
+    // A foreleg folds forward at the wrist and a hind leg back at the hock.
+    let lower = upper.swing(if fore { p.v[at + aarya.rig.BEND] } else { -p.v[at + aarya.rig.BEND] })
+    Leg { hip, knee, foot: knee.plus(lower.d.times(b.shin)), upper, lower }
+}
+
+/// The trunk: six lengths from the face, each rolled a little further than the last.
+priv fn trunk_of(b: Build, head: aarya.rig.V3, skull: aarya.rig.Frame, p: aarya.rig.Pose) -> [aarya.rig.V3; 7] {
+    let out = [aarya.rig.v3(0.0, 0.0, 0.0); 7]
+    let at = head.plus(skull.at(aarya.rig.v3(0.0, b.head * 0.54, b.head * 0.76)))
+    // The angle counts from straight down, forward.
+    let angle = 12.0 + p.v[TRUNK_LIFT]
+    for i in 0..TRUNK_PARTS + 1 {
+        out[i] = at
+        let dir = skull.d.times(aarya.rig.cos_deg(angle)).plus(skull.f.times(aarya.rig.sin_deg(angle)))
+        at = at.plus(dir.times(b.trunk))
+        angle += p.v[TRUNK_CURL]
+    }
+    out
+}
+
+/// The tail, hanging from the rump and swinging sideways.
+priv fn tail_of(b: Build, mid: aarya.rig.V3, body: aarya.rig.Frame, p: aarya.rig.Pose) -> [aarya.rig.V3; 4] {
+    let out = [aarya.rig.v3(0.0, 0.0, 0.0); 4]
+    let at = mid.plus(body.at(aarya.rig.v3(0.0, -b.deep * 0.5, -b.barrel - 4.0)))
+    let swing = p.v[TAIL]
+    for i in 0..TAIL_PARTS + 1 {
+        out[i] = at
+        let a = swing * (i.to_f32() + 1.0) * 0.5
+        let dir = body.d.times(aarya.rig.cos_deg(a)).plus(body.l.times(aarya.rig.sin_deg(a))).plus(body.f.times(-0.12))
+        at = at.plus(dir.times(b.tail))
+    }
+    out
+}
+
+/// The elephant on stage: his states, the way he faces, and the bones of this moment.
+pub struct Actor {
+    pub machine: aarya.rig.Machine
+    /// Where he should face, in degrees, as for a person.
+    pub facing: f32
+    pub bones: Bones
+    priv clock: f32
+    priv yaw: aarya.rig.Spring
+}
+
+pub fn Actor.new(moves: aarya.rig.Moves, act: u32, facing: f32) -> Actor {
+    let machine = aarya.rig.Machine.new(moves, act)
+    let pose = moves.acts[act.to_u64()].hold.sample(0.0)
+    Actor { machine, facing, bones: solve(pose, facing), clock: 0.0, yaw: aarya.rig.Spring { x: facing } }
+}
+
+pub fn Actor.play(mut a: Actor, moves: aarya.rig.Moves, act: u32) { a.machine.go(moves, act) }
+
+/// Shows a state's settled pose without any motion.
+pub fn Actor.jump(mut a: Actor, moves: aarya.rig.Moves, act: u32) {
+    a.machine.jump(moves, act)
+    a.yaw = aarya.rig.Spring { x: a.facing }
+    a.bones = solve(moves.acts[act.to_u64()].hold.sample(0.0), a.facing)
+}
+
+pub fn Actor.step(mut a: Actor, moves: aarya.rig.Moves, dt: f32) {
+    a.clock += dt
+    let p = a.machine.step(moves, dt)
+    a.yaw.follow(a.facing, 7.0, 1.0, dt)
+    idle(mut p, a.clock, moves.acts[a.machine.act.to_u64()].idle)
+    a.bones = solve(p, a.yaw.x)
+}
+
+/// Ears, tail and trunk, so he is never quite still. Their rhythms never line up, and none of
+/// them lifts a foot off the ground.
+priv fn idle(mut p: aarya.rig.Pose, t: f32, much: f32) {
+    if much <= 0.0 { return }
+    p.add(EARS, (0.12 + 0.12 * aarya.rig.sin_deg(t * 47.0)) * much)
+    p.add(TAIL, aarya.rig.sin_deg(t * 63.0) * 7.0 * much)
+    p.add(TRUNK_LIFT, aarya.rig.sin_deg(t * 38.0) * 4.0 * much)
+    p.add(TRUNK_CURL, aarya.rig.sin_deg(t * 29.0) * 1.6 * much)
+    p.add(aarya.rig.HEAD_ROLL, aarya.rig.sin_deg(t * 33.0) * 1.4 * much)
+}

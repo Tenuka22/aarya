@@ -23,7 +23,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict } {
         defer { std.sys.Net.close(move listener) ?? () }
         let signals = std.sys.Signals.open([.Int, .Term])?
         defer signals.close() ?? ()
-        std.sys.Stdio.eprintln("aarya web on http://127.0.0.1:4000/design/")
+        std.sys.Stdio.eprintln("aarya web on http://127.0.0.1:4000/")
         http.serve_on_signals(listener, signals, http.ServeOptions {}, { _ => .Continue })?
     }
 }

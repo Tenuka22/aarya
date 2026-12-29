@@ -1,38 +1,86 @@
-/// The sacred pond: still water inside a rim of brick, with nelum leaves and a great tree beside it.
+/// The sacred pond at Lumbini, from photographs of it: a square tank whose brick sides step down in
+/// three courses to still water, with the brick foundations of the old monasteries round it, the
+/// stone pillar beside it and sal trees behind.
 namespace aarya.backgrounds.lumbini
+
+priv const BRICK: u32 = 0xb5604a
+priv const BRICK_LIGHT: u32 = 0xc97a5c
+priv const BRICK_DEEP: u32 = 0x8f4536
+priv const WATER: u32 = 0x8fb7c4
+priv const WATER_DEEP: u32 = 0x6f9dad
 
 pub fn pond<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "pond") { v =>
-        aarya.figure.paint(mut v, 0xdff0fa, "M-290-284H290V68H-290Z")
-        aarya.figure.paint(mut v, 0xc3dfb4, "M-290-92C-210-138-130-126-70-100 0-140 90-136 150-102 200-128 250-122 290-106V68H-290Z")
-        aarya.figure.paint(mut v, 0xbcd995, "M-290-84C-160-100 160-100 290-84V68H-290Z")
-        // The rim of brick, then the water within it.
-        aarya.figure.paint(mut v, 0xc9805a, "M-236-76H236L262-6H-262Z")
-        aarya.figure.paint(mut v, 0xdc9a72, "M-226-72H226L248-14H-248Z")
-        aarya.figure.paint(mut v, 0x86c9dd, "M-214-68H214L232-20H-232Z")
-        aarya.figure.stroke(mut v, 0xb06a48, 1.6, "M-257-20H257M-242-60H-226M226-60H242M-249-40H-233M233-40H249M-180-6V-13M-90-6V-13M0-6V-13M90-6V-13M180-6V-13")
-        let pads = ""
-        for (x, y, r) in [(-164.0f32, -40.0f32, 22.0f32), (-118.0, -54.0, 15.0), (-64.0, -30.0, 17.0), (96.0, -50.0, 18.0), (150.0, -34.0, 24.0), (186.0, -54.0, 13.0)] { aarya.figure.oval(mut pads, aarya.figure.pt(x, y), r, r * 0.34) }
-        aarya.figure.paint(mut v, 0x5f9e5b, pads)
-        for (x, y) in [(-156.0f32, -44.0f32), (-62.0, -33.0), (142.0, -38.0)] {
-            aarya.figure.at(mut v, aarya.figure.pt(x, y), 0.0, 1.0, 1.0)
-            aarya.figure.paint(mut v, 0xf08aa8, "M-16-2C-14-12-8-12-6-6-5-18 5-18 6-6 8-12 14-12 16-2 8 5-8 5-16-2Z")
-            aarya.figure.paint(mut v, 0xffcbd8, "M-9 0C-8-8-3-8 0-3 3-8 8-8 9 0 4 4-4 4-9 0Z")
-            v.close()
+        aarya.figure.paint(mut v, 0xdce9f2, "M-290-284H290V-60H-290Z")
+        // The trees behind, then the ground, then the ruins along its edge.
+        for (x, size) in [(-250.0f32, 0.92f32), (-150.0, 0.7), (96.0, 0.76), (196.0, 1.0), (268.0, 0.66)] {
+            aarya.backgrounds.tree(mut v, x, -60.0, size, 0x5d8a4a)
         }
-        aarya.figure.paint(mut v, 0xb9d18c, "M-290 8C-140-4 140-4 290 8V68H-290Z")
-        aarya.figure.paint(mut v, 0x9b6b47, "M-276 14C-260-30-262-90-270-150H-238C-238-90-236-30-214 14Z")
-        let leaves = ""
-        for (x, y, r) in [(-280.0f32, -192.0f32, 56.0f32), (-226.0, -222.0, 54.0), (-184.0, -184.0, 40.0), (-242.0, -158.0, 42.0)] { aarya.figure.oval(mut leaves, aarya.figure.pt(x, y), r, r * 0.86) }
-        aarya.figure.paint(mut v, 0x6fae62, leaves)
+        aarya.figure.paint(mut v, 0xb6c88a, "M-290-66C-150-82 150-82 290-66V-18H-290Z")
+        ruins(mut v)
+        // Three courses of brick, each stepping in, and the water inside them.
+        aarya.figure.paint(mut v, BRICK_LIGHT, "M-262-40H262L286 6H-286Z")
+        aarya.figure.paint(mut v, BRICK, "M-240-32H240L262-2H-262Z")
+        aarya.figure.paint(mut v, BRICK_DEEP, "M-218-24H218L238-8H-238Z")
+        let courses = ""
+        for i in 0..40u32 {
+            let x = -272.0 + i.to_f32() * 14.0
+            aarya.figure.place(mut courses, "M", aarya.figure.pt(x, 6.0))
+            aarya.figure.place(mut courses, "L", aarya.figure.pt(x * 0.93, -2.0))
+        }
+        aarya.figure.stroke(mut v, BRICK_DEEP, 1.4, courses)
+        aarya.figure.stroke(mut v, 0xe2b79f, 2.0, "M-262-40H262M-240-32H240M-218-24H218")
+        aarya.figure.paint(mut v, WATER, "M-206-20H206L222-12H-222Z")
+        aarya.figure.paint(mut v, WATER, "M-222-12H222V60H-222Z")
+        // The water gives back the trees and the sky in soft bands.
+        aarya.figure.tinted(mut v, 0x3f6b3a, ".22", "M-200-8C-120 6 60 6 200-8 150 30 60 40-30 40-110 40-170 24-200-8Z")
+        aarya.figure.tinted(mut v, 0xffffff, ".26", "M-222 46H222V60H-222Z")
+        aarya.figure.tinted(mut v, WATER_DEEP, ".35", "M-222 14H222V30H-222Z")
+        pillar(mut v)
+        pads(mut v)
     }
     aarya.figure.group(mut v, "ripples") { v =>
         let ripples = ""
-        for (x, y, long) in [(-100.0f32, -26.0f32, 26.0f32), (6.0, -52.0, 34.0), (40.0, -30.0, 22.0), (196.0, -28.0, 18.0), (-196.0, -58.0, 20.0)] {
-            let at = x + aarya.rig.sin_deg(time * 30.0 + x) * 7.0
+        for (x, y, long) in [(-120.0f32, 18.0f32, 44.0f32), (18.0, 4.0, 52.0), (84.0, 34.0, 38.0), (170.0, 12.0, 30.0), (-180.0, 44.0, 34.0)] {
+            let at = x + aarya.rig.sin_deg(time * 26.0 + x) * 6.0
             aarya.figure.place(mut ripples, "M", aarya.figure.pt(at - long * 0.5, y))
             aarya.figure.place(mut ripples, "L", aarya.figure.pt(at + long * 0.5, y))
         }
-        aarya.figure.stroke(mut v, 0xd8f1f7, 2.4, ripples)
+        aarya.figure.stroke(mut v, 0xd6ecf2, 2.6, ripples)
     }
+}
+
+/// The low brick walls of the old monasteries, which stand round the tank.
+priv fn ruins<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let walls = ""
+    for (x, wide, high) in [(-268.0f32, 46.0f32, 20.0f32), (-196.0, 34.0, 14.0), (-120.0, 52.0, 18.0), (124.0, 44.0, 16.0), (198.0, 36.0, 22.0), (262.0, 40.0, 14.0)] {
+        aarya.figure.place(mut walls, "M", aarya.figure.pt(x - wide * 0.5, -40.0))
+        aarya.figure.place(mut walls, "L", aarya.figure.pt(x - wide * 0.5, -40.0 - high))
+        aarya.figure.place(mut walls, "L", aarya.figure.pt(x + wide * 0.5, -40.0 - high))
+        aarya.figure.place(mut walls, "L", aarya.figure.pt(x + wide * 0.5, -40.0))
+        walls.push("Z")
+    }
+    aarya.figure.paint(mut v, BRICK, walls)
+    aarya.figure.stroke(mut v, BRICK_DEEP, 1.6, walls)
+}
+
+/// The stone pillar on the near bank.
+priv fn pillar<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.capsule(mut d, aarya.figure.pt(-262.0, -36.0), 11.0, aarya.figure.pt(-262.0, -186.0), 9.0)
+    aarya.figure.paint(mut v, 0xb9b2a4, d)
+    aarya.figure.stroke(mut v, 0x8e887b, 2.0, d)
+    let cap = ""
+    aarya.figure.oval(mut cap, aarya.figure.pt(-262.0, -192.0), 14.0, 7.0)
+    aarya.figure.paint(mut v, 0xa7a195, cap)
+}
+
+/// Lotus leaves lying flat on the water, with two flowers open.
+priv fn pads<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    for (x, y, r) in [(-150.0f32, 24.0f32, 26.0f32), (-70.0, 8.0, 18.0), (36.0, 30.0, 22.0), (130.0, 10.0, 17.0), (186.0, 36.0, 24.0)] {
+        aarya.figure.oval(mut d, aarya.figure.pt(x, y), r, r * 0.3)
+    }
+    aarya.figure.paint(mut v, 0x5f9e5b, d)
+    for (x, y) in [(-108.0f32, 16.0f32), (96.0, 26.0)] { aarya.backgrounds.lotus(mut v, x, y, 0.8, 0xf6b9c8) }
 }

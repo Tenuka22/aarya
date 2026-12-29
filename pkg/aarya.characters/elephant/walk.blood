@@ -1,0 +1,60 @@
+/// The elephant's walk. He moves the legs of one side one after the other, hind foot then forefoot,
+/// and the other side half a cycle later, so three feet are always down and he never floats.
+namespace aarya.characters.elephant
+
+/// Seconds for one cycle of four steps.
+priv const CYCLE: f32 = 2.4
+
+/// The hip's swing through a cycle, as (part of the cycle, degrees). The foot is down from 0 to
+/// 0.65 and swings forward after that. Every phase a leg starts at is a key here, so the four legs
+/// share one curve exactly.
+priv const SWING: [(f32, f32); 7] = [(0.0, 17.0), (0.25, 6.0), (0.5, -6.0), (0.65, -17.0), (0.75, -4.0), (0.9, 14.0), (1.0, 17.0)]
+
+/// The knee, which folds only to carry the foot through.
+priv const BEND: [(f32, f32); 7] = [(0.0, 5.0), (0.25, 4.0), (0.5, 3.0), (0.65, 7.0), (0.75, 22.0), (0.9, 11.0), (1.0, 5.0)]
+
+/// Where each leg is in the cycle: hind left, fore left, hind right, fore right.
+priv const PHASE: [(u64, f32); 4] = [(HIND_L, 0.0), (FORE_L, 0.25), (HIND_R, 0.5), (FORE_R, 0.75)]
+
+pub fn walk() -> aarya.rig.Clip { paced(stand()) }
+
+/// The same walk with the trunk held out, carrying the lotus. The dream plays this clip itself.
+pub fn walk_with_lotus() -> aarya.rig.Clip { paced(carry()) }
+
+priv fn paced(base: aarya.rig.Pose) -> aarya.rig.Clip {
+    let half = CYCLE * 0.5
+    // Nothing lifts him off the ground: the rise and fall of the barrel comes from the legs alone.
+    let tracks: Vec<aarya.rig.Track> = [
+        aarya.rig.track(aarya.rig.HIP_ROLL, [aarya.rig.key(0.0, 2.2), aarya.rig.key(half, -2.2), aarya.rig.key(CYCLE, 2.2)]),
+        aarya.rig.track(aarya.rig.HEAD_NOD, [aarya.rig.key(0.0, 2.4), aarya.rig.key(half, -2.4), aarya.rig.key(CYCLE, 2.4)]),
+        aarya.rig.track(aarya.rig.HEAD_ROLL, [aarya.rig.key(0.0, -1.6), aarya.rig.key(half, 1.6), aarya.rig.key(CYCLE, -1.6)]),
+        aarya.rig.track(TAIL, [aarya.rig.key(0.0, 7.0), aarya.rig.key(half, -7.0), aarya.rig.key(CYCLE, 7.0)]),
+        aarya.rig.track(TRUNK_LIFT, [aarya.rig.key(0.0, base.v[TRUNK_LIFT] + 5.0), aarya.rig.key(half, base.v[TRUNK_LIFT] - 5.0), aarya.rig.key(CYCLE, base.v[TRUNK_LIFT] + 5.0)]),
+    ]
+    for (leg, phase) in PHASE {
+        tracks.push(phased(leg + aarya.rig.SWING, SWING, phase))
+        tracks.push(phased(leg + aarya.rig.BEND, BEND, phase))
+    }
+    aarya.rig.Clip.cycle(CYCLE, base, move tracks)
+}
+
+/// One leg's track: the shared curve, started `by` of the way through it.
+priv fn phased(channel: u64, keys: [(f32, f32)], by: f32) -> aarya.rig.Track {
+    let seam = at_part(keys, by)
+    let out: Vec<aarya.rig.Key> = [aarya.rig.key(0.0, seam)]
+    for (at, value) in keys { if at > by && at < 1.0 { out.push(aarya.rig.key((at - by) * CYCLE, value)) } }
+    for (at, value) in keys { if at > 0.0 && at < by { out.push(aarya.rig.key((at - by + 1.0) * CYCLE, value)) } }
+    out.push(aarya.rig.key(CYCLE, seam))
+    aarya.rig.track(channel, move out)
+}
+
+/// The curve's value at a part of the cycle, between its keys.
+priv fn at_part(keys: [(f32, f32)], part: f32) -> f32 {
+    for i in 1..keys.len() {
+        let (at, value) = keys[i]
+        if at < part { continue }
+        let (before, was) = keys[i - 1]
+        return std.f32.lerp(was, value, (part - before) / (at - before))
+    }
+    keys[keys.len() - 1].1
+}

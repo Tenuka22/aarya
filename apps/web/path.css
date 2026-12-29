@@ -1,0 +1,32 @@
+/* The front page: one unit and the path of lessons through it. Phone first. */
+.unit { display: grid; gap: 28px; justify-items: center; width: min(100%, 560px); margin: 0 auto; padding: 16px 16px 64px; }
+.unit-head { display: grid; gap: 6px; width: 100%; padding: 24px 20px 26px; border-radius: 24px; background: var(--red); color: #fff; text-align: center; }
+.unit-kicker { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .8125rem; color: var(--yellow); }
+.unit-head h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 700; line-height: 1.1; }
+.unit-sinhala { font-size: 1.25rem; font-weight: 600; color: #ffe6b8; }
+.unit-head p:last-child { margin-top: 8px; color: #fff3e6; }
+
+.unit .path { width: 100%; margin: 0; padding: 0; list-style: none; }
+.unit .step { gap: 8px; }
+.unit a.step-coin { font-size: 1.75rem; font-weight: 700; text-decoration: none; }
+.unit a.step-coin:hover { filter: brightness(1.06); }
+.unit a.step-coin:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.unit .step-title { max-width: 16rem; text-align: center; }
+.step-sinhala { color: var(--ink-soft); font-size: .9375rem; }
+.unit-note { color: var(--ink-soft); font-size: .9375rem; }
+
+/* A lesson opened from the path: no site menu, a way back and a way on. */
+.scene-page .back { font-weight: 700; }
+.scene-page .back::before { content: "\2190"; margin-right: 6px; }
+.scene-onward { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; width: 100%; }
+.scene-onward a { font-weight: 700; color: var(--ink); }
+.scene-onward .next { padding: 12px 20px; border-radius: 16px; background: var(--red); color: #fff; text-decoration: none; box-shadow: 0 4px 0 var(--red-deep); }
+.scene-onward .next:active { transform: translateY(4px); box-shadow: none; }
+
+@media (min-width: 720px) {
+  .unit { width: min(100%, 680px); padding-top: 40px; }
+  .unit .step-title { font-size: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unit a.step-coin, .scene-onward .next { transition: none; }
+}

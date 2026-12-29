@@ -1,0 +1,70 @@
+/// The birth: the queen stands holding a sal branch that bends down to her hand, and the child is
+/// born standing, unsoiled, and is set before his mother in the light.
+///
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.52-53), a commentary. Nothing of the birth itself is
+/// drawn: the branch, the light and the child standing are what the text names.
+namespace aarya.scenes.lumbini
+
+/// She stands turned a little toward the viewer, her right arm up to the branch.
+pub const BIRTH_FACING: f32 = 18.0
+
+priv fn lines() -> Vec<aarya.scenes.Line> {
+    [
+        aarya.scenes.Line { sinhala: "සල් අත්ත", pali: "Sālasākhā", english: "She reaches for a sal branch, and the branch bends down to her hand like a reed held over steam." },
+        aarya.scenes.Line { sinhala: "සිටගෙනම", pali: "Ṭhitāva", english: "Standing, and holding the branch, she gives birth." },
+        aarya.scenes.Line { sinhala: "රන් දැලක්", pali: "Suvaṇṇajālaṁ", english: "Brahmas receive the child in a golden net and set him before his mother." },
+        aarya.scenes.Line { sinhala: "නිකැළැල්", pali: "Visuddho", english: "He comes forth unsoiled, bright as a gem laid on fine cloth, and stands upon the ground." },
+    ]
+}
+
+pub fn birth_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: lines(), from: 1.0, each: 4.4, aloud: false, lang: "si" } }
+
+/// When the light gathers and when the child is there.
+priv const LIGHT: f32 = 8.4
+priv const BORN: f32 = 10.6
+
+/// How brightly the light stands beside her, from 0 to 1.
+pub fn light_at(time: f32) -> f32 { std.f32.smoothstep(LIGHT, BORN, time) }
+
+/// How plainly the child shows, from 0 to 1.
+pub fn child_at(time: f32) -> f32 { std.f32.smoothstep(BORN - 0.6, BORN + 1.4, time) }
+
+/// Her whole part: she comes to the tree, takes the branch and holds it, and looks down at her son.
+pub fn birth_performance(b: aarya.rig.Body) -> aarya.rig.Clip {
+    let rest = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 3.0), (aarya.rig.SHIFT, 3.0), (aarya.rig.HIP_ROLL, 3.0)])
+    b.reach_both(mut rest, aarya.rig.v3(0.26, -0.56, 0.3), aarya.rig.v3(-0.8, -0.2, 0.4))
+    // Her right hand goes up and closes on the branch; her left rests below.
+    let hold = rest.but([
+        (aarya.rig.CHEST_ROLL, -5.0), (aarya.rig.CHEST_TURN, -4.0), (aarya.rig.HEAD_ROLL, 5.0), (aarya.rig.HEAD_NOD, 1.0), (aarya.rig.SMILE, 0.3),
+    ])
+    b.reach(mut hold, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
+    // The fingers close round the branch.
+    hold.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
+    b.reach(mut hold, 1, aarya.rig.v3(0.3, -0.58, 0.34), aarya.rig.v3(-0.7, -0.3, 0.5))
+    let reaching = hold.but([(aarya.rig.SMILE, 0.1)])
+    b.reach(mut reaching, 0, aarya.rig.v3(0.86, 0.3, 0.3), aarya.rig.v3(0.4, 0.9, 0.2))
+    reaching.set(aarya.rig.ARM_R + aarya.rig.CURL, 0.2)
+    // She looks down at the child once he is there.
+    let looks = hold.but([(aarya.rig.HEAD_NOD, 13.0), (aarya.rig.HEAD_TURN, -14.0), (aarya.rig.LOOK_X, -0.6), (aarya.rig.LOOK_Y, 0.7), (aarya.rig.SMILE, 0.8)])
+    b.reach(mut looks, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
+    looks.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
+    b.reach(mut looks, 1, aarya.rig.v3(0.42, -0.4, 0.5), aarya.rig.v3(-0.3, 0.2, 0.9))
+    aarya.rig.Clip.once_of([
+        (0.0, rest), (1.4, reaching), (2.6, hold), (LIGHT, hold), (BORN + 0.8, looks), (BORN + 6.0, looks),
+    ])
+}
+
+/// Where her hand holds, in arm lengths from between her shoulders, as `aarya.rig.Body.reach` counts.
+/// Her head is large, as every head here is, so the branch is held out to her side and not over her.
+priv const HAND: aarya.rig.V3 = aarya.rig.V3 { x: 0.98, y: 0.6, z: 0.12 }
+
+/// How large she must be drawn, and where she must stand, for her hand to close on the branch the
+/// grove bends down. The pose she holds is the one that decides it, so nothing drifts later.
+pub fn held(b: aarya.rig.Body, c: aarya.rig.Clip) -> (f32, f32) {
+    let s = b.solve(c.sample(4.0), BIRTH_FACING)
+    let hand = s.arms[0].end
+    // The palm sits a little past the wrist, and that is what closes on the branch.
+    let palm = hand.plus(s.arms[0].tip.d.times(5.0))
+    let size = std.f32.clamp(aarya.backgrounds.lumbini.BRANCH_Y / palm.y, 0.58, 0.92)
+    (size, aarya.backgrounds.lumbini.BRANCH_X - palm.x * size)
+}

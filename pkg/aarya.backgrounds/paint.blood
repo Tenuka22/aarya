@@ -1,0 +1,58 @@
+/// The palette and the few shapes the places of the human world share. They are drawn after Kandyan
+/// temple painting: flat colour on red and yellow grounds, with white, green and black, and a firm
+/// dark outline round every shape. The sources are named on each location's page.
+namespace aarya.backgrounds
+
+/// The Kandyan palette.
+pub const INK: u32 = 0x2a1a12
+pub const RED: u32 = 0x9e3321
+pub const RED_DEEP: u32 = 0x7a2517
+pub const YELLOW: u32 = 0xe3a43b
+pub const YELLOW_LIGHT: u32 = 0xf3c868
+pub const CREAM: u32 = 0xf4e8cd
+pub const WHITE: u32 = 0xfcf8ee
+pub const GREEN: u32 = 0x4f7a3f
+pub const GREEN_LIGHT: u32 = 0x7aa550
+pub const BARK: u32 = 0x8c6a4a
+
+/// A filled shape with the firm outline the style asks for.
+pub fn inked<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, width: f32, d: str) {
+    aarya.figure.paint(mut v, fill, d)
+    aarya.figure.stroke(mut v, INK, width, d)
+}
+
+/// A lotus seen from the side, as the painters draw it: a cup of three broad petals on its seat.
+pub fn lotus<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32, fill: u32) {
+    let d = ""
+    for lean in [-40.0f32, 0.0, 40.0] {
+        let tip = aarya.figure.pt(x + aarya.rig.sin_deg(lean) * 19.0 * size, y - aarya.rig.cos_deg(lean) * 19.0 * size)
+        let left = aarya.figure.pt(x + aarya.rig.sin_deg(lean - 52.0) * 11.0 * size, y - aarya.rig.cos_deg(lean - 52.0) * 11.0 * size)
+        let right = aarya.figure.pt(x + aarya.rig.sin_deg(lean + 52.0) * 11.0 * size, y - aarya.rig.cos_deg(lean + 52.0) * 11.0 * size)
+        aarya.figure.place(mut d, "M", aarya.figure.pt(x, y + 1.0 * size))
+        aarya.figure.place(mut d, "Q", left)
+        aarya.figure.place(mut d, " ", tip)
+        aarya.figure.place(mut d, "Q", right)
+        aarya.figure.place(mut d, " ", aarya.figure.pt(x, y + 1.0 * size))
+    }
+    inked(mut v, fill, 1.8 * size, d)
+    let seat = ""
+    aarya.figure.oval(mut seat, aarya.figure.pt(x, y + 2.0 * size), 9.0 * size, 4.0 * size)
+    inked(mut v, GREEN_LIGHT, 1.6 * size, seat)
+}
+
+/// A stylised tree: a straight trunk under one lumpy crown of leaves, outlined as the style asks.
+pub fn tree<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32, leaf: u32) {
+    let trunk = ""
+    aarya.figure.capsule(mut trunk, aarya.figure.pt(x, ground), 5.0 * size, aarya.figure.pt(x - 3.0 * size, ground - 86.0 * size), 3.4 * size)
+    inked(mut v, BARK, 2.0, trunk)
+    let crown = ""
+    let points: Vec<aarya.figure.Pt> = []
+    for i in 0..15u32 {
+        let a = i.to_f32() * 24.0
+        let r = (30.0 + aarya.rig.chance(i.to_f32() + x) * 12.0) * size
+        points.push(aarya.figure.pt(x + aarya.rig.sin_deg(a) * r * 1.18, ground - 104.0 * size - aarya.rig.cos_deg(a) * r * 0.92))
+    }
+    aarya.figure.trace(mut crown, points, true)
+    crown.push("Z")
+    inked(mut v, leaf, 2.4, crown)
+}

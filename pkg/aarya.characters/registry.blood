@@ -7,6 +7,27 @@ pub enum Who { Siddhartha, MahaMaya, Infant, Setaketu }
 
 pub const EVERYONE: [Who; 4] = [.Siddhartha, .MahaMaya, .Infant, .Setaketu]
 
+/// Everything the design pages show: the people, who share the rig, and the animals, which have
+/// their own bones. `aarya.characters.elephant` is the only animal so far.
+@derive(Copy, Eq, Show)
+pub enum Model { Person(Who), WhiteElephant }
+
+pub const MODELS: [Model; 5] = [.Person(.Siddhartha), .Person(.MahaMaya), .Person(.Infant), .Person(.Setaketu), .WhiteElephant]
+
+pub fn Model.slug(m: Model) -> str { match m { .Person(w) => w.slug(), .WhiteElephant => "white-elephant" } }
+
+pub fn Model.name(m: Model) -> str { match m { .Person(w) => w.name(), .WhiteElephant => "The white elephant" } }
+
+pub fn Model.path(m: Model) -> str { "/design/characters/${m.slug()}" }
+
+pub fn Model.from_slug(slug: str) -> Option<Model> {
+    for m in MODELS { if m.slug() == slug { return .Some(m) } }
+    .None
+}
+
+/// The painting the model is drawn from, if there is one.
+pub fn Model.reference(m: Model) -> Option<str> { match m { .Person(w) => w.reference(), .WhiteElephant => .None } }
+
 /// The character's folder here, address on the site and folder of public files.
 pub fn Who.slug(w: Who) -> str {
     match w { .Siddhartha => "siddhartha", .MahaMaya => "mahamaya", .Infant => "infant-siddhartha", .Setaketu => "setaketu" }

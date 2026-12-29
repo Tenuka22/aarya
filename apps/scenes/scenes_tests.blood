@@ -77,3 +77,62 @@ test "an address finds its scene, and every place has one" {
     for s in SCENES { assert Scene.from_slug(s.slug()) == .Some(s) }
     for p in aarya.backgrounds.PLACES { assert SCENES.any({ s => s.place() == p }) }
 }
+
+
+test "the path leads through every scene, each with a lesson of its own" {
+    let scene: Option<Scene> = .Some(SCENES[0])
+    let seen: u64 = 0
+    while scene is .Some(here) {
+        seen += 1
+        assert here == SCENES[seen - 1]
+        assert here.lesson() == "/learn/${here.slug()}"
+        assert Scene.from_slug(here.slug()) == .Some(here)
+        scene = here.next()
+    }
+    assert seen == SCENES.len()
+}
+
+test "a lesson plays the same scene as its design page" {
+    for s in SCENES {
+        let lesson = start("learn:${s.slug()}")
+        assert lesson.scene == s
+        assert lesson.lesson
+        let design = start(s.slug())
+        assert design.scene == s
+        assert !design.lesson
+    }
+}
+
+test "the queen walks the road and stands once she is in the grove" {
+    let s = start("the-journey")
+    play(mut s, aarya.scenes.kapilavatthu.ARRIVES - 2.0)
+    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Walk"
+    play(mut s, 3.0)
+    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Stand"
+    // The road stops when she does, so her feet never slide over it.
+    assert aarya.scenes.kapilavatthu.travel_at(40.0) == aarya.scenes.kapilavatthu.travel_at(28.0)
+}
+
+test "the elephant's way round the couch is one unbroken walk" {
+    let before = aarya.scenes.kapilavatthu.round_at(0.0)
+    for i in 1..1500u32 {
+        let now = aarya.scenes.kapilavatthu.round_at(i.to_f32() / 60.0)
+        assert (now.x - before.x).abs() < 9.0
+        assert (now.y - before.y).abs() < 4.0
+        assert (now.size - before.size).abs() < 0.05
+        before = now
+    }
+    // He comes in out of nothing and the light takes him away again.
+    assert aarya.scenes.kapilavatthu.round_at(0.0).shown == 0.0
+    assert aarya.scenes.kapilavatthu.round_at(24.0).shown == 0.0
+}
+
+test "the queen's hand holds the branch the grove bends down" {
+    let s = start("the-birth")
+    play(mut s, 4.0)
+    if s.set is .Grove { size, at, .. } {
+        let hand = s.actor.shot.bones.arms[0].end
+        assert (at + hand.x * size - aarya.backgrounds.lumbini.BRANCH_X).abs() < 12.0
+        assert (hand.y * size - aarya.backgrounds.lumbini.BRANCH_Y).abs() < 12.0
+    } else { assert false }
+}
