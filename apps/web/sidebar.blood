@@ -1,0 +1,101 @@
+/// The context sidebar on every /design page. Every link comes from the same registries that
+/// generate the pages, so adding a character, location or scene adds it here too.
+namespace aarya.web.build
+
+/// A collapsible context. Shared `name` makes the contexts an accordion without any script.
+priv fn context(mut v: web.View<web.NoMsg>, label: str, current: bool, open: bool, body: (mut web.View<web.NoMsg>) -> ()) {
+    let _ = v.open("details")
+    v.class("context")
+    v.attr("name", "sidebar-context")
+    v.bool_attr("open", open)
+    v.summary { v =>
+        if current { v.class("current") }
+        v.text(label)
+    }
+    v.div { v =>
+        v.class("context-body")
+        body(mut v)
+    }
+    v.close()
+}
+
+priv fn place_group(mut v: web.View<web.NoMsg>, label: str, open: bool, body: (mut web.View<web.NoMsg>) -> ()) {
+    v.li { v =>
+        v.details { v =>
+            v.class("place-group")
+            v.bool_attr("open", open)
+            v.summary { v => v.text(label) }
+            v.ul { v => body(mut v) }
+        }
+    }
+}
+
+priv fn nav_item(mut v: web.View<web.NoMsg>, path: str, label: str, here: str) {
+    v.li { v =>
+        v.a("$path/") { v =>
+            if path == here { v.aria("current", "page") }
+            v.text(label)
+        }
+    }
+}
+
+pub fn sidebar(mut v: web.View<web.NoMsg>, here: str) {
+    v.aside { v =>
+        v.class("design-sidebar")
+        v.a("/design/") { v =>
+            v.class("sidebar-brand")
+            if here == "/design" { v.aria("current", "page") }
+            v.span { v =>
+                v.class("sidebar-sinhala")
+                v.attr("lang", "si")
+                v.text("ආර්ය")
+            }
+            v.span { v => v.text("Aarya design") }
+        }
+        v.a("/") { v =>
+            v.class("sidebar-lessons")
+            v.text("Lessons: The Birth of the Buddha")
+        }
+        v.p { v =>
+            v.class("sidebar-label")
+            v.text("Contexts")
+        }
+        v.nav { v =>
+            v.aria_label("Design contexts")
+            context(mut v, "Design system", here == "/design", here == "/design") { v =>
+                v.ul { v => nav_item(mut v, "/design", "Overview and components", here) }
+            }
+            context(mut v, "Characters", here.starts_with("/design/characters"), here.starts_with("/design/characters")) { v =>
+                v.ul { v =>
+                    nav_item(mut v, "/design/characters", "All characters", here)
+                    for m in aarya.characters.MODELS { nav_item(mut v, m.path(), m.name(), here) }
+                }
+            }
+            context(mut v, "Backgrounds", here.starts_with("/design/backgrounds"), here.starts_with("/design/backgrounds")) { v =>
+                v.ul { v =>
+                    nav_item(mut v, "/design/backgrounds", "All backgrounds", here)
+                    for p in aarya.backgrounds.PLACES {
+                        place_group(mut v, p.name(), here.starts_with("/design/backgrounds/${p.slug()}")) { v =>
+                            for l in aarya.backgrounds.LOCATIONS {
+                                if l.place() == p { nav_item(mut v, l.path(), l.name(), here) }
+                            }
+                        }
+                    }
+                }
+            }
+            context(mut v, "Scenes", here.starts_with("/design/scenes"), here.starts_with("/design/scenes")) { v =>
+                v.ul { v =>
+                    nav_item(mut v, "/design/scenes", "All scenes", here)
+                    for p in aarya.backgrounds.PLACES {
+                        place_group(mut v, p.name(), here.starts_with("/design/scenes/${p.slug()}")) { v =>
+                            nav_item(mut v, aarya.scenes.scenes_of(p), "All scenes in ${p.name()}", here)
+                            for s in aarya.scenes.SCENES {
+                                if s.place() == p { nav_item(mut v, s.path(), s.name(), here) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
