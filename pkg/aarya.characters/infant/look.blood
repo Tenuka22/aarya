@@ -1,5 +1,5 @@
-/// The infant Siddhartha, just born: a big head, short limbs and one white cloth. No painting exists of him, so
-/// he takes his colours from the prince.
+/// The infant Siddhartha, just born: a big round head, soft curls, chubby limbs and a white cloth
+/// edged with gold. No painting exists of him, so he takes his colours from the prince.
 namespace aarya.characters.infant
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
@@ -8,26 +8,28 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
     upper_arm: 26.0, forearm: 24.0, seat: 18.0, knee: 11.0,
 }
 
-priv const HEAD_SIZE: f32 = 0.56
+/// A newborn's head is nearly half his height.
+priv const HEAD_SIZE: f32 = 0.64
 
-priv const SKIN: aarya.figure.Tint = .{ fill: 0xfbc89c, shade: 0xe8a877 }
-priv const CLOTH: aarya.figure.Tint = .{ fill: 0xfffaf0, shade: 0xe9dcc2 }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf8bf3e, shade: 0xd48d25 }
-priv const HAIR: aarya.figure.Tint = .{ fill: 0x4b2c20, shade: 0x6d4532 }
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd3af, shade: 0xe8a87d }
+priv const CLOTH: aarya.figure.Tint = .{ fill: 0xfffaf0, shade: 0xe8dac0 }
+priv const GOLD: aarya.figure.Tint = .{ fill: 0xf5be45, shade: 0xd08d24 }
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x40261b, shade: 0x63402c }
+priv const HAIR_LIGHT: u32 = 0x805740
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x33201a, brow: 0x6d4532, blush: 0xf8a98c, lip: 0xc05a4b, brow_width: 4.4, mouth: 11.0 }
-priv const ARM: f32 = 14.0
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x342019, brow: 0x563426, blush: 0xf7a48e, lip: 0xc76457, brow_width: 3.8, mouth: 10.0 }
+priv const ARM: f32 = 15.0
 
 pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.8) }
 
 /// How tall the head is, hair and all.
-pub fn unit() -> f32 { 162.0 * HEAD_SIZE }
+pub fn unit() -> f32 { 166.0 * HEAD_SIZE }
 
-/// Half width, half depth and how far forward, at heights from the waist. A round belly.
+/// Half width, half depth and how far forward, at heights from the waist. A soft round belly.
 pub fn girths() -> Vec<aarya.figure.Girth> {
     let table: [(f32, f32, f32, f32); 9] = [
-        (-50.0, 31.0, 27.0, 0.0), (-19.0, 28.0, 24.0, 0.0), (-6.0, 27.0, 24.0, 2.0), (6.0, 25.0, 22.0, 2.0), (18.0, 22.0, 17.0, 0.0),
-        (25.0, 18.0, 14.0, 0.0), (29.0, 11.0, 10.0, 0.0), (32.0, 9.0, 9.0, 0.0), (40.0, 9.0, 9.0, 0.0),
+        (-50.0, 33.0, 29.0, 0.0), (-19.0, 30.0, 26.0, 0.0), (-6.0, 29.0, 26.0, 2.0), (6.0, 27.0, 24.0, 2.0), (18.0, 23.0, 18.0, 0.0),
+        (25.0, 19.0, 15.0, 0.0), (29.0, 12.0, 11.0, 0.0), (32.0, 10.0, 10.0, 0.0), (40.0, 10.0, 10.0, 0.0),
     ]
     [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
 }
