@@ -1,0 +1,23 @@
+/// Fading one part of a scene in or out. SVG wants the share written out, so it is built here.
+namespace aarya.scenes
+
+/// A keyed layer drawn at `shown` of its strength. Nothing is drawn once it is gone.
+pub fn faded<Msg: std.Storable>(mut v: web.View<Msg>, key: str, shown: f32, body: (mut web.View<Msg>) -> ()) {
+    aarya.figure.group(mut v, key) { v =>
+        if shown > 0.01 {
+            if shown < 0.995 { v.attr("opacity", share(shown)) }
+            body(mut v)
+        }
+    }
+}
+
+/// A share from 0 to 1, as SVG writes it: `0.42`.
+pub fn share(x: f32) -> str {
+    let k = std.f32.clamp(x, 0.0, 1.0)
+    if k >= 0.995 { return "1" }
+    let hundredths = (k * 100.0).to_i64()
+    let s = "0."
+    if hundredths < 10 { s.push("0") }
+    std.text.push_i64(mut s, hundredths)
+    s
+}

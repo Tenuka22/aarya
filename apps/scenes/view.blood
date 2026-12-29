@@ -6,7 +6,12 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         let place = s.scene.place()
         v.p { v =>
             v.class("scene-place")
-            v.a("${scenes_of(place)}/") { v => v.text(place.name()) }
+            if s.lesson {
+                v.a("/") { v =>
+                    v.class("back")
+                    v.text("The Birth of the Buddha")
+                }
+            } else { v.a("${scenes_of(place)}/") { v => v.text(place.name()) } }
         }
         v.h1 { v => v.text(s.scene.name()) }
         v.p { v =>
@@ -23,6 +28,9 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         match s.set {
             .Tusita(maya) => aarya.scenes.tusita.stage(mut v, s.script, s.actor.shot, maya, s.time)
             .Lumbini(path) => aarya.scenes.lumbini.stage(mut v, path, s.actor.shot, s.time)
+            .Dream(walk) => aarya.scenes.kapilavatthu.dream_stage(mut v, walk, s.actor.shot, s.time)
+            .Road => aarya.scenes.kapilavatthu.journey_stage(mut v, s.actor.shot, s.time)
+            .Grove { child, size, at } => aarya.scenes.lumbini.birth_stage(mut v, s.actor.shot, child, size, at, s.time)
         }
         v.close()
         lines(s, mut v)
@@ -33,19 +41,58 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
                 button(mut v, "Play again", .Again)
             }
         }
+        if s.lesson { onward(s, mut v) }
         v.p { v =>
             v.class("scene-source")
             match s.scene {
                 .FiveObservations => {
                     v.text("The five observations: ")
-                    v.a("https://ancient-buddhist-texts.net/English-Texts/Jataka/000b.htm") { v => v.text("Jātaka Nidāna, Avidūrenidāna") }
+                    nidana(mut v)
                     v.text(". The name Setaketu: Samantapāsādikā i.161. Both are commentaries.")
+                }
+                .Dream => {
+                    v.text("The elephant, the lotus, the three times round and the right side: ")
+                    nidana(mut v)
+                    v.text(", a commentary. Her dream is also why the brahmins were called.")
+                }
+                .Journey => {
+                    v.text("The road, the plantain arches, the waterpots and the banners, and the grove between the two cities: ")
+                    nidana(mut v)
+                    v.text(", a commentary.")
+                }
+                .Birth => {
+                    v.text("The branch that bends, the birth standing, and the child received in a golden net: ")
+                    nidana(mut v)
+                    v.text(", a commentary. That the mother of a Bodhisatta gives birth standing is said there too.")
                 }
                 .SevenSteps => {
                     v.text("Steps and words: ")
                     v.a("https://suttacentral.net/mn123/en/sujato") { v => v.text("Majjhima Nikāya 123") }
                     v.text(", translated by Bhikkhu Sujato. The nelum come from later tradition.")
                 }
+            }
+        }
+    }
+}
+
+priv fn nidana(mut v: web.View<Msg>) {
+    v.a("https://ancient-buddhist-texts.net/English-Texts/Jataka/000b.htm") { v => v.text("Jātaka Nidāna, Avidūrenidāna") }
+}
+
+/// The way on: the next lesson of the path, or back to the path at its end.
+priv fn onward(s: State, mut v: web.View<Msg>) {
+    v.nav { v =>
+        v.class("scene-onward")
+        v.a("/") { v => v.text("All lessons") }
+        if s.scene.next() is .Some(next) {
+            v.a("${next.lesson()}/") { v =>
+                v.class("next")
+                v.text("Next: ${next.name()}")
+            }
+        } else {
+            v.a("/") { v =>
+                v.class("next")
+                v.text("Back to the path")
             }
         }
     }

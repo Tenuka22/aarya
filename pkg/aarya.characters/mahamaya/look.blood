@@ -35,8 +35,34 @@ priv fn stand() -> aarya.rig.Pose {
     p
 }
 
-/// Small steps, for the long skirt.
-pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, stand(), 0.55) }
+/// Asleep: she rests back along her couch, her legs together and a little bent, one hand by her
+/// head and the other across her. A scene lays her down by turning her most of a quarter turn, so
+/// her head is raised on the bolster; her head is rolled back the other way to meet it.
+priv fn asleep() -> aarya.rig.Pose {
+    let p = aarya.rig.Pose.rest().but([
+        (aarya.rig.HEAD_ROLL, 44.0), (aarya.rig.HEAD_TURN, 6.0), (aarya.rig.HEAD_NOD, 6.0),
+        (aarya.rig.CHEST_BEND, 5.0), (aarya.rig.CHEST_ROLL, 3.0),
+        (aarya.rig.LEG_R + aarya.rig.LIFT, -4.0), (aarya.rig.LEG_R + aarya.rig.BEND, 9.0), (aarya.rig.LEG_R + aarya.rig.TIP, -26.0),
+        (aarya.rig.LEG_L + aarya.rig.LIFT, 5.0), (aarya.rig.LEG_L + aarya.rig.BEND, 14.0), (aarya.rig.LEG_L + aarya.rig.TIP, -30.0),
+    ])
+    BODY.reach(mut p, 0, aarya.rig.v3(0.5, 0.46, 0.28), aarya.rig.v3(-0.7, 0.6, 0.3))
+    BODY.reach(mut p, 1, aarya.rig.v3(0.3, -0.46, 0.52), aarya.rig.v3(-0.5, -0.3, 0.8))
+    p
+}
+
+/// Slow, deep breaths while she sleeps.
+priv fn sleeping() -> aarya.rig.Clip {
+    let out = asleep()
+    let full = out.but([(aarya.rig.BREATH, 1.2), (aarya.rig.CHEST_BEND, 2.0), (aarya.rig.HEAD_NOD, 4.0)])
+    aarya.rig.Clip.cycle_of([(0.0, out), (2.6, full), (3.4, full), (6.4, out)])
+}
+
+/// Small steps, for the long skirt, and one state of her own: asleep on her couch.
+pub fn moves() -> aarya.rig.Moves {
+    let m = aarya.rig.everyday(BODY, stand(), 0.55)
+    m.acts.push(aarya.rig.Act { name: "Asleep", hold: sleeping(), blend: 0.6, idle: 0.1, mood: .Closed })
+    m
+}
 
 /// How tall the head is, hair and all.
 pub fn unit() -> f32 { 164.0 * HEAD_SIZE }

@@ -1,0 +1,111 @@
+/// Kapilavatthu: the chamber where the queen dreams, and the road she takes to Lumbini.
+namespace aarya.scenes.kapilavatthu
+
+/// Where she lies: her feet at the foot of the couch, how large she is drawn, and how far she is
+/// turned down from standing. She is not laid flat: her head is raised on the bolster.
+priv const LIES_X: f32 = 104.0
+priv const LIES_Y: f32 = -70.0
+priv const LIES: f32 = 0.74
+priv const LAID: f32 = -72.0
+
+/// The dream: the chamber, the queen asleep on her couch and the elephant going round it.
+pub fn dream_stage<Msg: std.Storable>(mut v: web.View<Msg>, walk: aarya.rig.Clip, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Chamber, time)
+    let round = aarya.scenes.kapilavatthu.round_at(time)
+    aarya.figure.group(mut v, "elephant-far") { v => if !round.near { elephant(mut v, walk, round) } }
+    // The couch stands before the far side of his way round, and she lies on it.
+    aarya.backgrounds.front(mut v, .Chamber, time)
+    aarya.figure.group(mut v, "pillow") { v => pillow(mut v) }
+    aarya.figure.group(mut v, "queen") { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(LIES_X, LIES_Y), LAID, LIES, LIES)
+        aarya.characters.mahamaya.draw(mut v, shot)
+        v.close()
+    }
+    aarya.figure.group(mut v, "cover") { v => cover(mut v) }
+    aarya.figure.group(mut v, "light") { v => light(mut v, time) }
+    aarya.figure.group(mut v, "elephant-near") { v => if round.near { elephant(mut v, walk, round) } }
+}
+
+priv fn elephant<Msg: std.Storable>(mut v: web.View<Msg>, walk: aarya.rig.Clip, round: aarya.scenes.kapilavatthu.Round) {
+    if round.shown < 0.02 { return }
+    aarya.scenes.faded(mut v, "beast", round.shown) { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(round.x, round.y), 0.0, round.size, round.size)
+        let bones = aarya.characters.elephant.solve(walk.sample(round.phase), round.yaw)
+        aarya.characters.elephant.draw(mut v, bones)
+        aarya.characters.elephant.lotus(mut v, bones)
+        v.close()
+    }
+}
+
+/// The long bolster her head and shoulders rest on, at the head of the couch.
+priv fn pillow<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(-186.0, -66.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(-186.0, -126.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(-150.0, -132.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(-104.0, -112.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(-58.0, -92.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(-30.0, -70.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(-26.0, -62.0))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(-186.0, -62.0))
+    d.push("Z")
+    aarya.figure.paint(mut v, 0xfbf5e6, d)
+    aarya.figure.stroke(mut v, 0x2a1a12, 2.6, d)
+}
+
+/// A light cover drawn up over her, from the waist to her feet.
+priv fn cover<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(30.0, -62.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(36.0, -84.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(80.0, -88.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(110.0, -78.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(120.0, -74.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(122.0, -68.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(120.0, -62.0))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(30.0, -62.0))
+    d.push("Z")
+    aarya.figure.paint(mut v, 0xf2d9a8, d)
+    aarya.figure.stroke(mut v, 0x2a1a12, 2.6, d)
+    let folds = ""
+    for x in [52.0f32, 80.0] {
+        aarya.figure.place(mut folds, "M", aarya.figure.pt(x, -62.0))
+        aarya.figure.place(mut folds, "L", aarya.figure.pt(x + 5.0, -80.0))
+    }
+    aarya.figure.stroke(mut v, 0xd9b377, 2.0, folds)
+}
+
+/// The light that stands at her right side and sinks into her.
+priv fn light<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let bright = aarya.scenes.kapilavatthu.light_at(time)
+    let sunk = aarya.scenes.kapilavatthu.sunk_at(time)
+    if bright < 0.02 { return }
+    let at = aarya.figure.pt(LIES_X - 112.0, LIES_Y - 16.0 + sunk * 10.0)
+    let size = (1.0 - sunk * 0.72) * bright
+    for (r, ink, opacity) in [(74.0f32, 0xfff3c4u32, ".30"), (46.0, 0xfff8dd, ".55"), (24.0, 0xfffdf2, ".85")] {
+        let d = ""
+        aarya.figure.oval(mut d, at, r * size, r * size * 0.92)
+        aarya.figure.tinted(mut v, ink, opacity, d)
+    }
+    let rays = ""
+    for i in 0..8u32 {
+        let a = i.to_f32() * 45.0 + time * 14.0
+        let from = aarya.figure.pt(at.x + aarya.rig.sin_deg(a) * 54.0 * size, at.y - aarya.rig.cos_deg(a) * 50.0 * size)
+        let to = aarya.figure.pt(at.x + aarya.rig.sin_deg(a) * 88.0 * size, at.y - aarya.rig.cos_deg(a) * 82.0 * size)
+        aarya.figure.place(mut rays, "M", from)
+        aarya.figure.place(mut rays, "L", to)
+    }
+    aarya.figure.stroke(mut v, 0xfff0b8, 3.0 * size, rays)
+}
+
+/// The journey: the road passing, the queen walking, and the grove coming up round her.
+pub fn journey_stage<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Road, travel_at(time))
+    let grown = grove_at(time)
+    aarya.scenes.faded(mut v, "grove", grown) { v => aarya.backgrounds.back(mut v, .SalGrove, time) }
+    aarya.figure.group(mut v, "queen") { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(WALKER_X, 0.0), 0.0, WALKER, WALKER)
+        aarya.characters.Who.MahaMaya.draw(mut v, shot)
+        v.close()
+    }
+}

@@ -4,25 +4,26 @@
 namespace aarya.backgrounds
 
 @derive(Copy, Eq, Show)
-pub enum Place { Tusita, Lumbini }
+pub enum Place { Tusita, Kapilavatthu, Lumbini }
 
 @derive(Copy, Eq, Show)
-pub enum Location { Mansion, Assembly, Nandana, SalGrove, Pond, Meadow }
+pub enum Location { Mansion, Assembly, Nandana, Chamber, Road, SalGrove, Pond, Meadow }
 
 /// In the order of the story.
-pub const PLACES: [Place; 2] = [.Tusita, .Lumbini]
-pub const LOCATIONS: [Location; 6] = [.Mansion, .Assembly, .Nandana, .SalGrove, .Pond, .Meadow]
+pub const PLACES: [Place; 3] = [.Tusita, .Kapilavatthu, .Lumbini]
+pub const LOCATIONS: [Location; 8] = [.Mansion, .Assembly, .Nandana, .Chamber, .Road, .SalGrove, .Pond, .Meadow]
 
 /// The part of the drawing every location fills. The ground a character stands on is at height 0.
 pub const FRAME: str = "-290 -284 580 344"
 
-pub fn Place.slug(p: Place) -> str { match p { .Tusita => "tusita", .Lumbini => "lumbini" } }
-pub fn Place.name(p: Place) -> str { match p { .Tusita => "Tusita Heaven", .Lumbini => "Lumbini" } }
-pub fn Place.sinhala(p: Place) -> str { match p { .Tusita => "තුසිත දිව්‍ය ලෝකය", .Lumbini => "ලුම්බිණිය" } }
+pub fn Place.slug(p: Place) -> str { match p { .Tusita => "tusita", .Kapilavatthu => "kapilavatthu", .Lumbini => "lumbini" } }
+pub fn Place.name(p: Place) -> str { match p { .Tusita => "Tusita Heaven", .Kapilavatthu => "Kapilavatthu", .Lumbini => "Lumbini" } }
+pub fn Place.sinhala(p: Place) -> str { match p { .Tusita => "තුසිත දිව්‍ය ලෝකය", .Kapilavatthu => "කිඹුල්වත් පුරය", .Lumbini => "ලුම්බිණිය" } }
 
 pub fn Place.about(p: Place) -> str {
     match p {
         .Tusita => "Where the Bodhisatta lived as the deva Setaketu, in the life before his last."
+        .Kapilavatthu => "The city of the Sakyans, where King Suddhodana and Queen Maha Maya lived."
         .Lumbini => "The grove between Kapilavatthu and Devadaha where he was born."
     }
 }
@@ -30,6 +31,7 @@ pub fn Place.about(p: Place) -> str {
 pub fn Location.place(l: Location) -> Place {
     match l {
         .Mansion | .Assembly | .Nandana => .Tusita
+        .Chamber | .Road => .Kapilavatthu
         .SalGrove | .Pond | .Meadow => .Lumbini
     }
 }
@@ -39,6 +41,8 @@ pub fn Location.slug(l: Location) -> str {
         .Mansion => "mansion"
         .Assembly => "assembly"
         .Nandana => "nandana-grove"
+        .Chamber => "chamber"
+        .Road => "road-to-devadaha"
         .SalGrove => "sal-grove"
         .Pond => "pond"
         .Meadow => "meadow"
@@ -50,6 +54,8 @@ pub fn Location.name(l: Location) -> str {
         .Mansion => "The golden mansion"
         .Assembly => "The assembly of devas"
         .Nandana => "Nandana grove"
+        .Chamber => "The queen's chamber"
+        .Road => "The road to Devadaha"
         .SalGrove => "The sal grove"
         .Pond => "The sacred pond"
         .Meadow => "The meadow"
@@ -61,6 +67,8 @@ pub fn Location.sinhala(l: Location) -> str {
         .Mansion => "රන් විමානය"
         .Assembly => "දිව්‍ය සභාව"
         .Nandana => "නන්දන වනය"
+        .Chamber => "රජ මැදුරේ සයනාගාරය"
+        .Road => "දෙව්දහ මග"
         .SalGrove => "සල් උයන"
         .Pond => "පොකුණ"
         .Meadow => "තණ බිම"
@@ -72,9 +80,42 @@ pub fn Location.about(l: Location) -> str {
         .Mansion => "Setaketu's home above the clouds."
         .Assembly => "Where devas of ten thousand worlds gather and ask him to be born."
         .Nandana => "The heavenly garden from which he passes to his last birth."
+        .Chamber => "The queen's room in the palace, on the full-moon night of the midsummer festival."
+        .Road => "The way to her people's city, decked with plantain arches, waterpots and banners."
         .SalGrove => "Sal trees in full flower, where Queen Maha Maya holds a branch as he is born."
         .Pond => "Where, by tradition, the queen bathed before the birth."
         .Meadow => "Open ground for the newborn's first steps."
+    }
+}
+
+/// What this place was drawn from, as a name and an address. The drawings are our own; no artwork
+/// is copied. Heaven has no photograph, so it has no sources.
+pub fn Location.sources(l: Location) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for which in l.drawn_from() {
+        match which {
+            .None => continue
+            .SalForest => out.push(("Sal forest near Dehradun, a photograph", "https://commons.wikimedia.org/wiki/File:Managed_Sal_forest_in_Dehradun.jpg"))
+            .SalFlower => out.push(("A sal tree in full flower, a photograph", "https://commons.wikimedia.org/wiki/File:Shala_Tree_in_full_bloom.jpg"))
+            .SacredPond => out.push(("The sacred pond at Lumbini, a photograph", "https://commons.wikimedia.org/wiki/File:Mayadevi_temple_and_puskarini_kunda.jpg"))
+            .Kandyan => out.push(("Kandyan temple painting at Dambulla, a photograph", "https://commons.wikimedia.org/wiki/File:Dambulla_15.jpg"))
+        }
+    }
+    out
+}
+
+/// A photograph or a painting a location was drawn from.
+@derive(Copy, Eq, Show)
+priv enum Seen { None, SalForest, SalFlower, SacredPond, Kandyan }
+
+priv fn Location.drawn_from(l: Location) -> [Seen; 3] {
+    match l {
+        .Mansion | .Assembly | .Nandana => [.None, .None, .None]
+        .Chamber => [.Kandyan, .None, .None]
+        .Road => [.Kandyan, .SalForest, .None]
+        .SalGrove => [.SalForest, .SalFlower, .Kandyan]
+        .Pond => [.SacredPond, .SalForest, .None]
+        .Meadow => [.SalForest, .SalFlower, .None]
     }
 }
 
@@ -86,6 +127,8 @@ pub fn back<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32) {
         .Mansion => aarya.backgrounds.tusita.mansion(mut v, time)
         .Assembly => aarya.backgrounds.tusita.assembly(mut v, time)
         .Nandana => aarya.backgrounds.tusita.nandana(mut v, time)
+        .Chamber => aarya.backgrounds.kapilavatthu.chamber(mut v, time)
+        .Road => aarya.backgrounds.kapilavatthu.road(mut v, time)
         .SalGrove => aarya.backgrounds.lumbini.sal_grove(mut v, time)
         .Pond => aarya.backgrounds.lumbini.pond(mut v, time)
         .Meadow => aarya.backgrounds.lumbini.meadow(mut v)

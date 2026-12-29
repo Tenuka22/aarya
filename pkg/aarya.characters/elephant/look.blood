@@ -1,0 +1,108 @@
+/// The white elephant of Queen Maha Maya's dream: his build, his colours and the motions he has.
+/// He is not a person, so he does not use `aarya.rig.Body`. His bones are in `rig.blood`, and his
+/// poses use `aarya.rig.Pose`: the arm channels carry his forelegs, the leg channels his hind legs,
+/// and channels 60 to 63 his trunk, ears and tail.
+namespace aarya.characters.elephant
+
+/// Every length of the elephant, in drawing units. The origin is the ground under the middle of him.
+@derive(Copy)
+pub struct Build {
+    /// Half the length of the barrel, half its height and half its width.
+    pub barrel: f32
+    pub deep: f32
+    pub wide: f32
+    /// How high the middle of the barrel stands when he rests on straight legs.
+    pub back: f32
+    pub thigh: f32
+    pub shin: f32
+    /// The radius of a foot.
+    pub hoof: f32
+    /// Where the fore and hind legs leave the barrel, and how far out they stand.
+    pub fore: f32
+    pub hind: f32
+    pub out: f32
+    /// The middle of the head, ahead of and above the middle of the barrel, and its radius.
+    pub ahead: f32
+    pub lift: f32
+    pub head: f32
+    pub ear: f32
+    pub tusk: f32
+    /// One of the six lengths of the trunk, and one of the three of the tail.
+    pub trunk: f32
+    pub tail: f32
+}
+
+pub const BUILD: Build = Build {
+    barrel: 72.0, deep: 40.0, wide: 34.0, back: 104.0,
+    thigh: 34.0, shin: 28.0, hoof: 13.0,
+    fore: 46.0, hind: 50.0, out: 24.0,
+    ahead: 84.0, lift: 34.0, head: 29.0, ear: 25.0, tusk: 18.0,
+    trunk: 15.0, tail: 17.0,
+}
+
+/// His own channels. `aarya.rig.Pose` leaves 60 to 63 to a character that is not a person.
+/// `TRUNK_LIFT` raises the root of the trunk forward, `TRUNK_CURL` rolls each length of it further.
+pub const TRUNK_LIFT: u64 = 60
+pub const TRUNK_CURL: u64 = 61
+/// How far the ears stand out from the head, from 0 to 1.
+pub const EARS: u64 = 62
+/// The tail's swing to his left.
+pub const TAIL: u64 = 63
+
+/// The four legs, in the order they are drawn and keyed.
+pub const FORE_R: u64 = aarya.rig.ARM_R
+pub const FORE_L: u64 = aarya.rig.ARM_L
+pub const HIND_R: u64 = aarya.rig.LEG_R
+pub const HIND_L: u64 = aarya.rig.LEG_L
+pub const LEGS: [u64; 4] = [FORE_R, FORE_L, HIND_R, HIND_L]
+
+/// White, as a dream elephant is, with warm shadows rather than grey ones.
+pub const HIDE: aarya.figure.Tint = .{ fill: 0xf8f4ea, shade: 0xdcd3c0 }
+priv const EAR_IN: u32 = 0xf0c3c4
+priv const TUSK: aarya.figure.Tint = .{ fill: 0xfffdf4, shade: 0xe9e2cf }
+priv const NAIL: u32 = 0xe7dec7
+priv const EYE: u32 = 0x33261d
+priv const LOTUS: aarya.figure.Tint = .{ fill: 0xfdfbf4, shade: 0xe6e0cd }
+priv const LOTUS_HEART: u32 = 0xf8cf5c
+
+/// Standing at ease, the trunk hanging and the ears half out.
+pub fn stand() -> aarya.rig.Pose {
+    let p = aarya.rig.Pose.zero()
+    p.set(TRUNK_LIFT, 6.0)
+    p.set(TRUNK_CURL, -7.0)
+    p.set(EARS, 0.45)
+    p
+}
+
+/// The trunk raised and curled up, as when he calls out.
+priv fn call() -> aarya.rig.Clip {
+    let low = stand().but([(aarya.rig.HEAD_NOD, 2.0), (EARS, 0.5)])
+    let up = stand().but([
+        (aarya.rig.HEAD_NOD, -9.0), (TRUNK_LIFT, 74.0), (TRUNK_CURL, -26.0), (EARS, 1.0),
+    ])
+    aarya.rig.Clip.cycle_of([(0.0, low), (0.7, up), (1.9, up), (2.8, low), (4.0, low)])
+}
+
+/// The trunk held out before him, curled up at its tip to carry a flower.
+pub fn carry() -> aarya.rig.Pose {
+    stand().but([(TRUNK_LIFT, 34.0), (TRUNK_CURL, -21.0), (EARS, 0.55), (aarya.rig.HEAD_NOD, -3.0)])
+}
+
+/// Every motion he has. `Walk` carries him round the queen's couch.
+pub fn moves() -> aarya.rig.Moves {
+    aarya.rig.Moves {
+        acts: [
+            aarya.rig.Act { name: "Stand", hold: aarya.rig.Clip.still(stand()), blend: 0.5 },
+            aarya.rig.Act { name: "Walk", hold: walk(), blend: 0.45, idle: 0.3, facing: .Some(74.0) },
+            aarya.rig.Act { name: "Call out", hold: call(), blend: 0.4, idle: 0.5 },
+            aarya.rig.Act { name: "Carry a lotus", hold: carry_clip(), blend: 0.5, idle: 0.4 },
+            aarya.rig.Act { name: "Walk with the lotus", hold: walk_with_lotus(), blend: 0.45, idle: 0.3, facing: .Some(74.0) },
+        ],
+    }
+}
+
+/// The flower held still, breathing apart.
+priv fn carry_clip() -> aarya.rig.Clip {
+    let held = carry()
+    aarya.rig.Clip.cycle_of([(0.0, held), (2.4, held.but([(TRUNK_LIFT, 37.0), (aarya.rig.HEAD_NOD, -1.0)])), (4.8, held)])
+}

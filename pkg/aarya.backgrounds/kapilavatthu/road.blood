@@ -1,0 +1,116 @@
+/// The road from Kapilavatthu to Devadaha, which the king had made plain and decked with arches of
+/// plantain trees, full waterpots, flags and banners. The decked posts pass as `time` runs, so a
+/// traveller on this road walks without leaving the frame.
+namespace aarya.backgrounds.kapilavatthu
+
+/// How far apart the posts stand, and how fast they pass.
+priv const APART: f32 = 128.0
+priv const PACE: f32 = 32.0
+
+pub fn road<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "road") { v =>
+        aarya.figure.paint(mut v, 0xf6e7c4, "M-290-284H290V-96H-290Z")
+        // The hills of the far country, then the fields, then the road.
+        aarya.figure.paint(mut v, 0x9ab6a0, "M-290-96C-230-150-170-148-120-108-60-156 20-158 76-112 130-150 210-148 290-104V-40H-290Z")
+        aarya.backgrounds.inked(mut v, aarya.backgrounds.GREEN_LIGHT, 2.6, "M-290-72C-150-96 150-96 290-72V18H-290Z")
+        aarya.backgrounds.inked(mut v, 0xd8a85e, 3.0, "M-290 14C-150-14 150-14 290 14V68H-290Z")
+        aarya.figure.paint(mut v, aarya.backgrounds.GREEN, "M-290 44C-150 26 150 26 290 44V68H-290Z")
+        city(mut v)
+        grove(mut v)
+        for i in 0..7u32 {
+            let x = std.f32.rem_euclid(i.to_f32() * APART - time * PACE, APART * 7.0) - 420.0
+            post(mut v, x, i)
+        }
+    }
+}
+
+/// Kapilavatthu behind the traveller: a white wall and a gate tower, far off.
+priv fn city<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.at(mut v, aarya.figure.pt(-228.0, -72.0), 0.0, 1.0, 1.0)
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.WHITE, 2.2, "M-62 0V-42H62V0Z")
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.WHITE, 2.2, "M-20 0V-74H20V0Z")
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.RED, 2.2, "M-26-74H26L0-98Z")
+    aarya.figure.paint(mut v, aarya.backgrounds.INK, "M-8 0V-20C-8-28 8-28 8-20V0Z")
+    for x in [-54.0f32, -38.0, 38.0, 54.0] {
+        let tooth = ""
+        aarya.figure.place(mut tooth, "M", aarya.figure.pt(x - 6.0, -42.0))
+        aarya.figure.place(mut tooth, "L", aarya.figure.pt(x + 6.0, -42.0))
+        aarya.figure.place(mut tooth, "L", aarya.figure.pt(x + 6.0, -52.0))
+        aarya.figure.place(mut tooth, "L", aarya.figure.pt(x - 6.0, -52.0))
+        tooth.push("Z")
+        aarya.backgrounds.inked(mut v, aarya.backgrounds.WHITE, 2.0, tooth)
+    }
+    v.close()
+}
+
+/// The sal grove ahead, where the road is going.
+priv fn grove<Msg: std.Storable>(mut v: web.View<Msg>) {
+    for (x, size) in [(196.0f32, 0.56f32), (248.0, 0.68), (288.0, 0.5)] { aarya.backgrounds.tree(mut v, x, -58.0, size, aarya.backgrounds.GREEN) }
+}
+
+/// One thing standing on the edge of the road: a plantain tree, a full waterpot, or a banner on
+/// its pole. They come one after another, each clear of the last.
+priv fn post<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, i: u32) {
+    // They stand along the far edge of the road, behind whoever walks it.
+    aarya.figure.at(mut v, aarya.figure.pt(x, -4.0), 0.0, 0.84, 0.84)
+    match i % 3 {
+        0 => plantain(mut v)
+        1 => waterpot(mut v)
+        _ => banner(mut v, i)
+    }
+    v.close()
+}
+
+/// A plantain tree, its broad leaves bending over.
+priv fn plantain<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let stem = ""
+    aarya.figure.capsule(mut stem, aarya.figure.pt(0.0, 0.0), 10.0, aarya.figure.pt(-5.0, -108.0), 7.0)
+    aarya.backgrounds.inked(mut v, 0xa7c06a, 2.4, stem)
+    for (s, lean, long) in [(-1.0f32, 18.0f32, 86.0f32), (1.0, 26.0, 80.0), (-1.0, 62.0, 68.0), (1.0, 70.0, 62.0)] {
+        let leaf = ""
+        let from = aarya.figure.pt(-5.0, -106.0)
+        let tip = aarya.figure.pt(from.x - s * aarya.rig.sin_deg(lean) * long, from.y - aarya.rig.cos_deg(lean) * long * 0.4 + long * 0.3)
+        let bow = aarya.figure.pt((from.x + tip.x) * 0.5 - s * 6.0, (from.y + tip.y) * 0.5 - long * 0.5)
+        aarya.figure.place(mut leaf, "M", from)
+        aarya.figure.place(mut leaf, "Q", bow)
+        aarya.figure.place(mut leaf, " ", tip)
+        aarya.figure.place(mut leaf, "Q", aarya.figure.pt(bow.x + s * 4.0, bow.y + 26.0))
+        aarya.figure.place(mut leaf, " ", from)
+        aarya.backgrounds.inked(mut v, aarya.backgrounds.GREEN_LIGHT, 2.2, leaf)
+    }
+}
+
+/// A pot of water, filled to the brim, standing on the ground.
+priv fn waterpot<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let pot = ""
+    aarya.figure.place(mut pot, "M", aarya.figure.pt(-24.0, 0.0))
+    aarya.figure.place(mut pot, "C", aarya.figure.pt(-40.0, -18.0))
+    aarya.figure.place(mut pot, " ", aarya.figure.pt(-32.0, -42.0))
+    aarya.figure.place(mut pot, " ", aarya.figure.pt(-12.0, -42.0))
+    aarya.figure.place(mut pot, "L", aarya.figure.pt(12.0, -42.0))
+    aarya.figure.place(mut pot, "C", aarya.figure.pt(32.0, -42.0))
+    aarya.figure.place(mut pot, " ", aarya.figure.pt(40.0, -18.0))
+    aarya.figure.place(mut pot, " ", aarya.figure.pt(24.0, 0.0))
+    pot.push("Z")
+    aarya.backgrounds.inked(mut v, 0xc0714a, 2.6, pot)
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 2.2, "M-22-42H22V-50H-22Z")
+    // A spray of leaves in its mouth, as the custom is.
+    let leaves = ""
+    for (dx, dy) in [(-14.0f32, -66.0f32), (0.0, -74.0), (14.0, -66.0)] { aarya.figure.oval(mut leaves, aarya.figure.pt(dx, dy), 9.0, 13.0) }
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.GREEN, 2.2, leaves)
+}
+
+/// A banner on its pole.
+priv fn banner<Msg: std.Storable>(mut v: web.View<Msg>, i: u32) {
+    let pole = ""
+    aarya.figure.capsule(mut pole, aarya.figure.pt(0.0, 0.0), 5.0, aarya.figure.pt(0.0, -168.0), 3.4)
+    aarya.backgrounds.inked(mut v, aarya.backgrounds.BARK, 2.2, pole)
+    let flag = ""
+    aarya.figure.place(mut flag, "M", aarya.figure.pt(2.0, -166.0))
+    aarya.figure.place(mut flag, "L", aarya.figure.pt(50.0, -158.0))
+    aarya.figure.place(mut flag, "L", aarya.figure.pt(38.0, -136.0))
+    aarya.figure.place(mut flag, "L", aarya.figure.pt(50.0, -114.0))
+    aarya.figure.place(mut flag, "L", aarya.figure.pt(2.0, -122.0))
+    flag.push("Z")
+    aarya.backgrounds.inked(mut v, if i % 2 == 0 { aarya.backgrounds.RED } else { aarya.backgrounds.YELLOW }, 2.6, flag)
+}

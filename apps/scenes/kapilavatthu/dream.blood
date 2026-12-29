@@ -1,0 +1,90 @@
+/// Queen Maha Maya's dream, on the full-moon night of the midsummer festival: a white elephant
+/// carrying a white lotus goes three times round her couch, keeping it on his right, and touches
+/// her right side.
+///
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.50), a commentary.
+namespace aarya.scenes.kapilavatthu
+
+/// She lies turned a little toward the viewer.
+pub const DREAM_FACING: f32 = 8.0
+
+priv fn dream_lines() -> Vec<aarya.scenes.Line> {
+    [
+        aarya.scenes.Line { sinhala: "පසළොස්වක පෝය", pali: "Puṇṇamā", english: "On the full-moon night of the festival the queen keeps the precepts and lies down to sleep." },
+        aarya.scenes.Line { sinhala: "සුදු ඇතෙක්", pali: "Seto hatthī", english: "A white elephant comes down, a white lotus in his silver trunk." },
+        aarya.scenes.Line { sinhala: "තෙවරක් ප්‍රදක්ෂිණා", pali: "Tikkhattuṁ padakkhiṇaṁ", english: "Three times he goes round her couch, keeping it on his right." },
+        aarya.scenes.Line { sinhala: "දකුණු ඇලය", pali: "Dakkhiṇapassaṁ", english: "He touches her right side, and seems to enter her womb." },
+        aarya.scenes.Line { sinhala: "සිහිනය කී කල", pali: "Supinaṁ", english: "In the morning she tells the king, and the brahmins say a son will be born." },
+    ]
+}
+
+pub fn dream_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: dream_lines(), from: 1.0, each: 3.8, aloud: false, lang: "si" } }
+
+/// When he comes into the chamber, when he begins and ends his way round, and when the light goes in.
+priv const COMES: f32 = 1.1
+priv const FROM: f32 = 1.7
+priv const TILL: f32 = 15.6
+priv const ENTERS: f32 = 16.4
+priv const GONE: f32 = 18.6
+
+/// Three times round, and half again to bring him to her side.
+priv const ROUND: f32 = 1260.0
+
+/// The way round the couch, as seen from above: half its width and half its depth, and where its
+/// middle is.
+priv const WIDE: f32 = 168.0
+priv const DEEP: f32 = 60.0
+priv const MIDDLE: f32 = -39.0
+/// Where the floor is at the near and far edge of that way, and how large he is drawn there.
+priv const FLOOR_FAR: f32 = 2.0
+priv const FLOOR_NEAR: f32 = 54.0
+priv const SMALL: f32 = 0.5
+priv const LARGE: f32 = 0.66
+/// Steps of the walk in one time round, which sets how fast his legs go.
+priv const STEPS_ROUND: f32 = 9.0
+
+/// Where the elephant is at a moment: on the page, how large, which way he faces, how far through
+/// his walk his legs are, how plainly he shows, and whether he is before the couch or behind it.
+@derive(Copy)
+pub struct Round {
+    pub x: f32
+    pub y: f32
+    pub size: f32
+    pub yaw: f32
+    pub phase: f32
+    pub shown: f32
+    pub near: bool
+}
+
+/// How far round he has come, in degrees. He starts and stops gently, so nothing jolts.
+priv fn gone_round(time: f32) -> f32 {
+    let u = aarya.rig.clamp01((time - FROM) / (TILL - FROM))
+    (u - 0.8 * aarya.rig.sin_deg(u * 360.0) / 6.2831855) * ROUND
+}
+
+pub fn round_at(time: f32) -> Round {
+    let a = gone_round(time)
+    let across = aarya.rig.sin_deg(a)
+    let depth = -aarya.rig.cos_deg(a)
+    // He comes in as he arrives and fades as the light takes him.
+    let shown = std.f32.smoothstep(COMES, COMES + 0.9, time) * (1.0 - std.f32.smoothstep(ENTERS, GONE, time))
+    let k = (depth + 1.0) * 0.5
+    Round {
+        x: MIDDLE + WIDE * across,
+        y: std.f32.lerp(FLOOR_FAR, FLOOR_NEAR, k),
+        size: std.f32.lerp(SMALL, LARGE, k),
+        // Facing the viewer at 0 and screen right at 90, along the way he is going.
+        yaw: aarya.rig.atan_deg(WIDE * aarya.rig.cos_deg(a), DEEP * aarya.rig.sin_deg(a)),
+        phase: a / 360.0 * STEPS_ROUND * 2.4,
+        shown,
+        near: depth > 0.0,
+    }
+}
+
+/// How brightly the light stands at her right side, from 0 to 1.
+pub fn light_at(time: f32) -> f32 {
+    std.f32.smoothstep(ENTERS - 0.6, GONE, time) * (1.0 - std.f32.smoothstep(GONE + 0.2, GONE + 1.8, time))
+}
+
+/// How far the light has sunk into her, from 0 to 1.
+pub fn sunk_at(time: f32) -> f32 { std.f32.smoothstep(GONE, GONE + 1.8, time) }
