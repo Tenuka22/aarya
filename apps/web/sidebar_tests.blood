@@ -1,0 +1,34 @@
+namespace aarya.web.build
+
+priv fn render_sidebar(here: str) -> str {
+    let v = web.View.new<web.NoMsg>()
+    sidebar(mut v, here)
+    web.Document.from_view(head("Sidebar", "", "aarya.css"), v).render()
+}
+
+test "the sidebar links to every design route" {
+    let html = render_sidebar("/design")
+    for route in ["/design/", "/design/characters/", "/design/backgrounds/", "/design/scenes/"] {
+        assert html.contains("$route\"")
+    }
+    for who in aarya.characters.EVERYONE { assert html.contains("${character_path(who)}/\"") }
+    for l in aarya.backgrounds.LOCATIONS { assert html.contains("${l.path()}/\"") }
+    for p in aarya.backgrounds.PLACES { assert html.contains("${aarya.scenes.scenes_of(p)}/\"") }
+    for s in aarya.scenes.SCENES { assert html.contains("${s.path()}/\"") }
+}
+
+test "the sidebar opens the active context and marks the current page" {
+    let html = render_sidebar("/design/scenes/lumbini/seven-steps")
+    assert html.contains("<summary class=\"current\">Scenes</summary>")
+    assert html.contains("<details class=\"context\" name=\"sidebar-context\" open><summary class=\"current\">Scenes</summary>")
+    assert html.contains("<li><details class=\"place-group\" open><summary>Lumbini</summary>")
+    assert html.contains("href=\"/design/scenes/lumbini/seven-steps/\" aria-current=\"page\"")
+    assert !html.contains("href=\"/design/characters/\" aria-current=\"page\"")
+}
+
+test "every page frame includes the sidebar and the viewer" {
+    let doc = page_frame("/design", head("Aarya", "", "aarya.css")) { v => v.main_el { v => v.text("Viewer") } }
+    let html = doc.render()
+    assert html.contains("<div class=\"design-shell\"><aside class=\"design-sidebar\">")
+    assert html.contains("<div class=\"viewer\"><main>Viewer</main></div>")
+}

@@ -11,161 +11,108 @@ priv fn head(title: str, description: str, css: str) -> web.Head {
     h
 }
 
-/// The header of every design page. `here` is the page's own address, which the menus mark.
-priv fn site_nav(mut v: web.View<web.NoMsg>, here: str) {
-    v.header { v =>
-        v.class("site-nav")
-        v.nav { v =>
-            v.aria_label("Site")
-            nav_link(mut v, "/design", "Aarya design", here)
-            menu(mut v, "Characters", here.starts_with("/design/characters")) { v =>
-                v.ul { v =>
-                    nav_item(mut v, "/design/characters", "All characters", here)
-                    for who in aarya.characters.EVERYONE { nav_item(mut v, character_path(who), who.name(), here) }
-                }
-            }
-            menu(mut v, "Backgrounds", here.starts_with("/design/backgrounds")) { v =>
-                v.ul { v =>
-                    nav_item(mut v, "/design/backgrounds", "All backgrounds", here)
-                    for p in aarya.backgrounds.PLACES {
-                        v.li { v =>
-                            v.span { v => v.text(p.name()) }
-                            v.ul { v => for l in aarya.backgrounds.LOCATIONS { if l.place() == p { nav_item(mut v, l.path(), l.name(), here) } } }
-                        }
-                    }
-                }
-            }
-            menu(mut v, "Scenes", here.starts_with("/design/scenes")) { v =>
-                v.ul { v =>
-                    nav_item(mut v, "/design/scenes", "All scenes", here)
-                    for p in aarya.backgrounds.PLACES {
-                        v.li { v =>
-                            nav_link(mut v, aarya.scenes.scenes_of(p), p.name(), here)
-                            v.ul { v => for s in aarya.scenes.SCENES { if s.place() == p { nav_item(mut v, s.path(), s.name(), here) } } }
-                        }
-                    }
-                }
-            }
+/// Every design page sits in the same context sidebar. `body` is the viewer content, and `here`
+/// is the page's own address without a trailing slash, which the sidebar marks and expands.
+priv fn page_frame(here: str, move head: web.Head, body: (mut web.View<web.NoMsg>) -> ()) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.div { v =>
+        v.class("design-shell")
+        sidebar(mut v, here)
+        v.div { v =>
+            v.class("viewer")
+            body(mut v)
         }
     }
-}
-
-/// A menu that opens without any script. Opening one closes the other, as they share a name.
-priv fn menu(mut v: web.View<web.NoMsg>, label: str, current: bool, body: (mut web.View<web.NoMsg>) -> ()) {
-    let _ = v.open("details")
-    v.attr("name", "site-menu")
-    let _ = v.open("summary")
-    if current { v.class("current") }
-    v.text(label)
-    v.close()
-    v.div { v =>
-        v.class("menu")
-        body(mut v)
-    }
-    v.close()
-}
-
-priv fn nav_item(mut v: web.View<web.NoMsg>, path: str, label: str, here: str) { v.li { v => nav_link(mut v, path, label, here) } }
-
-priv fn nav_link(mut v: web.View<web.NoMsg>, path: str, label: str, here: str) {
-    v.a("$path/") { v =>
-        if path == here { v.aria("current", "page") }
-        v.text(label)
-    }
+    web.Document.from_view(head, v)
 }
 
 priv fn character_path(who: aarya.characters.Who) -> str { "/design/characters/${who.slug()}" }
 
 priv fn characters_page(css: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, "/design/characters")
-    v.main_el { v =>
-        v.class("places")
-        v.h1 { v => v.text("Characters") }
-        v.ul { v =>
-            v.class("cast")
-            for who in aarya.characters.EVERYONE {
-                v.li { v =>
-                    v.a("${character_path(who)}/") { v =>
-                        let _ = v.open_svg("svg")
-                        v.attr("viewBox", "-145 -340 290 356")
-                        v.attr("stroke-linecap", "round")
-                        v.attr("stroke-linejoin", "round")
-                        v.aria("hidden", "true")
-                        who.draw(mut v, aarya.rig.Actor.new(who.body(), who.moves(), 0, 28.0, "").shot)
-                        v.close()
-                        v.text(who.name())
+    page_frame("/design/characters", head("Characters", "The rigged characters of Aarya.", css)) { v =>
+        v.main_el { v =>
+            v.class("places")
+            v.h1 { v => v.text("Characters") }
+            v.ul { v =>
+                v.class("cast")
+                for who in aarya.characters.EVERYONE {
+                    v.li { v =>
+                        v.a("${character_path(who)}/") { v =>
+                            let _ = v.open_svg("svg")
+                            v.attr("viewBox", "-145 -340 290 356")
+                            v.attr("stroke-linecap", "round")
+                            v.attr("stroke-linejoin", "round")
+                            v.aria("hidden", "true")
+                            who.draw(mut v, aarya.rig.Actor.new(who.body(), who.moves(), 0, 28.0, "").shot)
+                            v.close()
+                            v.text(who.name())
+                        }
                     }
                 }
             }
         }
     }
-    web.Document.from_view(head("Characters", "The rigged characters of Aarya.", css), v)
 }
 
 priv fn design_page(css: str, wasm: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, "/design")
-    v.island_of<web.NoMsg, aarya.design.State, aarya.design.Msg>(
-        web.IslandSpec { name: "design", src: wasm.clone(), trigger: .Load },
-        aarya.design.start,
-        aarya.design.draw,
-    )
-    web.Document.from_view(head("Aarya design system", "Colours, type and animated components for Aarya.", css), v)
+    page_frame("/design", head("Aarya design system", "Colours, type and animated components for Aarya.", css)) { v =>
+        v.island_of<web.NoMsg, aarya.design.State, aarya.design.Msg>(
+            web.IslandSpec { name: "design", src: wasm.clone(), trigger: .Load },
+            aarya.design.start,
+            aarya.design.draw,
+        )
+    }
 }
 
 priv fn character_page(css: str, wasm: str, who: aarya.characters.Who) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, character_path(who))
-    v.island_of<web.NoMsg, aarya.studio.State, aarya.studio.Msg>(
-        web.IslandSpec { name: "studio", src: wasm.clone(), trigger: .Load, state: who.slug() },
-        aarya.studio.start,
-        aarya.studio.draw,
-    )
-    web.Document.from_view(head(who.name(), "A rigged Aarya character.", css), v)
+    page_frame(character_path(who), head(who.name(), "A rigged Aarya character.", css)) { v =>
+        v.island_of<web.NoMsg, aarya.studio.State, aarya.studio.Msg>(
+            web.IslandSpec { name: "studio", src: wasm.clone(), trigger: .Load, state: who.slug() },
+            aarya.studio.start,
+            aarya.studio.draw,
+        )
+    }
 }
 
 priv fn scene_page(css: str, wasm: str, scene: aarya.scenes.Scene) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, scene.path())
-    v.island_of<web.NoMsg, aarya.scenes.State, aarya.scenes.Msg>(
-        web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: scene.slug() },
-        aarya.scenes.start,
-        aarya.scenes.draw,
-    )
-    web.Document.from_view(head(scene.name(), scene.about(), css), v)
+    page_frame(scene.path(), head(scene.name(), scene.about(), css)) { v =>
+        v.island_of<web.NoMsg, aarya.scenes.State, aarya.scenes.Msg>(
+            web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: scene.slug() },
+            aarya.scenes.start,
+            aarya.scenes.draw,
+        )
+    }
 }
 
 /// The scenes of some places, grouped by place.
 priv fn places_page(css: str, here: str, title: str, about: str, places: [aarya.backgrounds.Place]) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, here)
-    v.main_el { v =>
-        v.class("places")
-        v.h1 { v => v.text(title) }
-        for p in places { aarya.scenes.place_card(mut v, p) }
+    page_frame(here, head(title, about, css)) { v =>
+        v.main_el { v =>
+            v.class("places")
+            v.h1 { v => v.text(title) }
+            for p in places { aarya.scenes.place_card(mut v, p) }
+        }
     }
-    web.Document.from_view(head(title, about, css), v)
 }
 
 /// Every location, grouped by place.
 priv fn backgrounds_page(css: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, "/design/backgrounds")
-    v.main_el { v =>
-        v.class("places")
-        v.h1 { v => v.text("Backgrounds") }
-        for p in aarya.backgrounds.PLACES {
-            v.section { v =>
-                v.h2 { v => v.text(p.name()) }
-                v.ul { v =>
-                    v.class("gallery")
-                    for l in aarya.backgrounds.LOCATIONS {
-                        if l.place() != p { continue }
-                        v.li { v =>
-                            v.a("${l.path()}/") { v =>
-                                aarya.backgrounds.picture(mut v, l)
-                                v.text(l.name())
+    page_frame("/design/backgrounds", head("Backgrounds", "The places of the story, without characters.", css)) { v =>
+        v.main_el { v =>
+            v.class("places")
+            v.h1 { v => v.text("Backgrounds") }
+            for p in aarya.backgrounds.PLACES {
+                v.section { v =>
+                    v.h2 { v => v.text(p.name()) }
+                    v.ul { v =>
+                        v.class("gallery")
+                        for l in aarya.backgrounds.LOCATIONS {
+                            if l.place() != p { continue }
+                            v.li { v =>
+                                v.a("${l.path()}/") { v =>
+                                    aarya.backgrounds.picture(mut v, l)
+                                    v.text(l.name())
+                                }
                             }
                         }
                     }
@@ -173,38 +120,36 @@ priv fn backgrounds_page(css: str) -> web.Document {
             }
         }
     }
-    web.Document.from_view(head("Backgrounds", "The places of the story, without characters.", css), v)
 }
 
 priv fn background_page(css: str, l: aarya.backgrounds.Location) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    site_nav(mut v, l.path())
-    v.main_el { v =>
-        v.class("scene-page")
-        v.p { v =>
-            v.class("scene-place")
-            v.text(l.place().name())
+    page_frame(l.path(), head(l.name(), l.about(), css)) { v =>
+        v.main_el { v =>
+            v.class("scene-page")
+            v.p { v =>
+                v.class("scene-place")
+                v.text(l.place().name())
+            }
+            v.h1 { v => v.text(l.name()) }
+            v.p { v =>
+                v.class("scene-sinhala")
+                v.attr("lang", "si")
+                v.text(l.sinhala())
+            }
+            aarya.backgrounds.picture(mut v, l)
+            v.p { v => v.text(l.about()) }
         }
-        v.h1 { v => v.text(l.name()) }
-        v.p { v =>
-            v.class("scene-sinhala")
-            v.attr("lang", "si")
-            v.text(l.sinhala())
-        }
-        aarya.backgrounds.picture(mut v, l)
-        v.p { v => v.text(l.about()) }
     }
-    web.Document.from_view(head(l.name(), l.about(), css), v)
 }
 
 priv fn not_found_page(css: str) -> web.Document {
-    let v = web.View.new<web.NoMsg>()
-    v.main_el { v =>
-        v.class("missing")
-        v.h1 { v => v.text("This page does not exist") }
-        v.p { v => v.a("/design/") { v => v.text("Go to the design system") } }
+    let d = page_frame("", head("Page not found", "This page does not exist.", css)) { v =>
+        v.main_el { v =>
+            v.class("missing")
+            v.h1 { v => v.text("This page does not exist") }
+            v.p { v => v.a("/design/") { v => v.text("Go to the design system") } }
+        }
     }
-    let d = web.Document.from_view(head("Page not found", "This page does not exist.", css), v)
     d.in_sitemap = false
     d
 }
