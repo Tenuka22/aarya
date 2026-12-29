@@ -1,4 +1,5 @@
-/// Her clothes: a silk bodice, a long cream skirt with gold borders and a silk shawl behind her.
+/// Her clothes: a golden silk bodice, layered pearl necklaces, a long cream skirt with woven
+/// gold borders and pleats, and a billowing silk shawl behind her.
 namespace aarya.characters.mahamaya
 
 priv const SHOULDERS: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 50.0 }]
@@ -6,17 +7,18 @@ priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -10.0 }]
 priv const BODICE_LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 14.0 }]
 priv const BODICE_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 36.0 }, .{ round: -90.0, up: 40.0 }, .{ round: 0.0, up: 33.0 }, .{ round: 90.0, up: 40.0 }]
 priv const SKIRT_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -3.0 }, .{ round: -90.0, up: -5.0 }, .{ round: 0.0, up: -10.0 }, .{ round: 90.0, up: -5.0 }]
-priv const HEM: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -128.0 }]
+priv const HEM: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -118.0 }]
 
 /// The upper layer, swept up from her right foot to her left hip.
 priv const LAYER: [aarya.figure.Stop; 6] = [
     .{ round: -180.0, up: -104.0 }, .{ round: -120.0, up: -110.0 }, .{ round: -60.0, up: -98.0 }, .{ round: 0.0, up: -70.0 }, .{ round: 60.0, up: -52.0 }, .{ round: 120.0, up: -78.0 },
 ]
 
-priv const PLEATS: [[(f32, f32); 4]; 5] = [
+priv const PLEATS: [[(f32, f32); 4]; 7] = [
     [(-20.0, -18.0), (-30.0, -38.0), (-42.0, -58.0), (-56.0, -78.0)], [(6.0, -18.0), (0.0, -34.0), (-8.0, -46.0), (-18.0, -60.0)],
     [(-70.0, -16.0), (-80.0, -40.0), (-90.0, -64.0), (-98.0, -88.0)], [(170.0, -14.0), (176.0, -40.0), (180.0, -66.0), (184.0, -92.0)],
-    [(24.0, -72.0), (26.0, -86.0), (28.0, -100.0), (30.0, -114.0)],
+    [(24.0, -72.0), (26.0, -86.0), (28.0, -100.0), (30.0, -114.0)], [(-44.0, -22.0), (-50.0, -46.0), (-58.0, -68.0), (-68.0, -92.0)],
+    [(44.0, -16.0), (50.0, -40.0), (56.0, -64.0), (62.0, -86.0)],
 ]
 
 priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
@@ -27,23 +29,85 @@ priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
     aarya.figure.paint(mut v, SKIN.shade, neck)
     aarya.figure.paint(mut v, SKIN.fill, t.cut(s, LOW, SHOULDERS, 0.0))
     aarya.figure.paint(mut v, SILK.fill, t.cut(s, BODICE_LOW, BODICE_TOP, 1.0))
-    aarya.figure.folds(mut v, t, SILK.shade, 1.4, [[(-60.0, 20.0), (-24.0, 21.0), (14.0, 26.0), (48.0, 36.0)], [(-50.0, 28.0), (-26.0, 28.0), (-6.0, 30.0), (14.0, 33.0)]], 1.4, false)
-    aarya.figure.trim(mut v, t, t.along(s, BODICE_LOW, 1.0), 1.8, 1.6, false, GOLD.fill)
+    aarya.figure.folds(mut v, t, SILK.shade, 1.4, [
+        [(-60.0, 20.0), (-24.0, 21.0), (14.0, 26.0), (48.0, 36.0)],
+        [(-50.0, 28.0), (-26.0, 28.0), (-6.0, 30.0), (14.0, 33.0)],
+        [(62.0, 30.0), (48.0, 22.0), (28.0, 17.0), (6.0, 15.0)],
+    ], 1.4, false)
+    aarya.figure.trim(mut v, t, t.along(s, BODICE_LOW, 1.0), 2.0, 1.8, false, GOLD.fill)
     let collar: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 47.0 }, .{ round: -90.0, up: 46.0 }, .{ round: 0.0, up: 41.0 }, .{ round: 90.0, up: 46.0 }]
     aarya.figure.trim(mut v, t, t.along(s, collar, 0.0), 2.8, 1.6, false, GOLD.fill)
-    aarya.figure.brooch(mut v, t, 0.0, 39.0, 4.4, 2.6, false, GOLD)
+    necklace(mut v, t)
+}
+
+/// Two strands of pearls and gold with an emerald pendant.
+priv fn necklace<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let high: Vec<aarya.figure.Pt> = []
+    let low: Vec<aarya.figure.Pt> = []
+    let beads = ""
+    for i in 0..15u32 {
+        let round = -70.0 + i.to_f32() * 10.0
+        if t.square(round, false) < 0.2 { continue }
+        let p = aarya.figure.flat(t.point(round, 40.0 - aarya.rig.cos_deg(round) * 5.0, 2.2))
+        high.push(p)
+        aarya.figure.oval(mut beads, p, 2.2, 2.2)
+        let q = aarya.figure.flat(t.point(round, 32.0 - aarya.rig.cos_deg(round) * 9.0, 2.4))
+        low.push(q)
+        aarya.figure.oval(mut beads, q, 1.9, 1.9)
+    }
+    if high.len() < 3 { return }
+    let upper = aarya.figure.line_of(high)
+    aarya.figure.stroke(mut v, GOLD.shade, 4.2, upper)
+    aarya.figure.stroke(mut v, GOLD.fill, 2.6, upper)
+    let lower = aarya.figure.line_of(low)
+    aarya.figure.stroke(mut v, GOLD.shade, 3.6, lower)
+    aarya.figure.stroke(mut v, GOLD.fill, 2.2, lower)
+    aarya.figure.paint(mut v, PEARL, beads)
+    let stone = aarya.figure.flat(t.point(0.0, 22.0, 3.0))
+    aarya.figure.stone(mut v, stone, 6.4, 7.4, GOLD)
+    let gem = ""
+    aarya.figure.oval(mut gem, stone, 3.6, 4.2)
+    aarya.figure.paint(mut v, GEM.fill, gem)
 }
 
 priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
     let s = t.all(true)
     aarya.figure.paint(mut v, UNDER, t.cut(s, HEM, SKIRT_TOP, 0.0))
-    aarya.figure.trim(mut v, t, t.along(s, HEM, 3.4), 3.4, 0.4, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 3.4), 4.0, 0.4, true, GOLD.fill)
     aarya.figure.paint(mut v, CREAM.fill, t.cut(s, LAYER, SKIRT_TOP, 1.0))
     aarya.figure.folds(mut v, t, CREAM.shade, 1.6, PLEATS, 1.2, true)
-    aarya.figure.trim(mut v, t, t.along(s, LAYER, 2.6), 2.8, 1.4, true, GOLD.fill)
-    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.0), 5.0, 2.6, true, GOLD.shade)
-    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.6), 3.8, 2.8, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, LAYER, 2.6), 3.4, 1.6, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.0), 6.0, 2.8, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(s, SKIRT_TOP, 0.7), 4.6, 3.0, true, GOLD.fill)
+    // Gold borders on the lower panel and small blossoms along the diagonal edge.
+    vertical(mut v, t, -12.0, aarya.figure.height(LAYER, -12.0), -116.0, 3.0, GOLD.fill)
+    vertical(mut v, t, 16.0, aarya.figure.height(LAYER, 16.0), -112.0, 2.2, GOLD.shade)
+    let motifs = ""
+    for i in 0..9u32 {
+        let round = -160.0 + i.to_f32() * 40.0
+        let up = aarya.figure.height(LAYER, round) - 8.0
+        if t.square(round, true) > 0.2 {
+            let p = aarya.figure.flat(t.point(round, up, 2.6))
+            aarya.figure.oval(mut motifs, p, 2.2, 2.2)
+        }
+    }
+    aarya.figure.tinted(mut v, GOLD.fill, "0.45", motifs)
     aarya.figure.brooch(mut v, t, 0.0, -10.0, 7.4, 3.6, true, GOLD)
+    let gem = aarya.figure.flat(t.point(0.0, -10.0, 4.0))
+    let d = ""
+    aarya.figure.oval(mut d, gem, 4.2, 4.8)
+    aarya.figure.paint(mut v, GEM.fill, d)
+}
+
+/// A gently swaying gold border down the front of the skirt.
+priv fn vertical<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, round: f32, from: f32, to: f32, width: f32, ink: u32) {
+    let pts: Vec<aarya.figure.Pt> = []
+    for i in 0..10u32 {
+        let k = i.to_f32() / 9.0
+        let r = round + aarya.rig.sin_deg(k * 90.0) * 4.0
+        pts.push(aarya.figure.flat(t.point(r, std.f32.lerp(from, to, k), 2.8)))
+    }
+    aarya.figure.stroke(mut v, ink, width, aarya.figure.line_of(pts))
 }
 
 /// The silk shawl behind her.

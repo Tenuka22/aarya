@@ -8,18 +8,22 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
     upper_arm: 41.0, forearm: 38.0, seat: 24.0, knee: 15.0,
 }
 
-/// The head is drawn at about one and a half times its size.
-priv const HEAD_SIZE: f32 = 0.62
+/// The head is drawn generously, as in the court portrait.
+priv const HEAD_SIZE: f32 = 0.70
 
-priv const SKIN: aarya.figure.Tint = .{ fill: 0xfac79c, shade: 0xe5a679 }
-priv const CREAM: aarya.figure.Tint = .{ fill: 0xfff3da, shade: 0xecd6a8 }
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xffcfaa, shade: 0xe3a378 }
+priv const CREAM: aarya.figure.Tint = .{ fill: 0xfff2d5, shade: 0xe7cfa1 }
 /// The lower layer of the skirt.
-priv const UNDER: u32 = 0xf7e6bf
-priv const SILK: aarya.figure.Tint = .{ fill: 0xf9d36b, shade: 0xe3b144 }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf0ac2f, shade: 0xc98020 }
-priv const HAIR: aarya.figure.Tint = .{ fill: 0x3a241d, shade: 0x5d3d30 }
+priv const UNDER: u32 = 0xf7e3b8
+priv const SILK: aarya.figure.Tint = .{ fill: 0xf8cf63, shade: 0xdda83d }
+priv const GOLD: aarya.figure.Tint = .{ fill: 0xf2b63d, shade: 0xc78a23 }
+priv const GEM: aarya.figure.Tint = .{ fill: 0x1e8a63, shade: 0x116046 }
+priv const PEARL: u32 = 0xfff9ec
+priv const ROSE: u32 = 0xffb9c6
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x352019, shade: 0x57372a }
+priv const HAIR_LIGHT: u32 = 0x78513a
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2b1814, brow: 0x3a241d, blush: 0xf7a58c, lip: 0xcb4a48, lowered: 0.14, lash: 8.0, brow_width: 4.2, mouth: 12.0 }
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2e1a15, brow: 0x3c251c, blush: 0xf69d88, lip: 0xc9504a, lowered: 0.22, lash: 10.0, brow_width: 3.6, mouth: 11.0 }
 priv const ARM: f32 = 14.0
 
 /// Her weight rests on one hip.
