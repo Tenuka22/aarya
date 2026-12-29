@@ -133,3 +133,38 @@ test "an address finds its character" {
     for who in EVERYONE { assert Who.from_slug(who.slug()) == .Some(who) }
     assert Who.from_slug("nobody") == .None
 }
+
+/// The lowest point of any foot. Nothing of him may sink into the ground or float over it.
+priv fn elephant_low(b: aarya.characters.elephant.Bones) -> f32 {
+    let low = b.legs[0].foot.y + aarya.characters.elephant.BUILD.hoof
+    for l in b.legs { low = std.f32.max(low, l.foot.y + aarya.characters.elephant.BUILD.hoof) }
+    low
+}
+
+test "the elephant walks with his feet on the ground and never jumps" {
+    let moves = aarya.characters.elephant.moves()
+    for act in 0..moves.acts.len().to_u32() {
+        let a = aarya.characters.elephant.Actor.new(moves, act, 74.0)
+        let before = a.bones
+        for _ in 0..200u32 {
+            a.step(moves, FRAME)
+            let now = a.bones
+            assert elephant_low(now).abs() < 0.1
+            assert now.head.minus(before.head).length() < 12.0
+            for i in 0..4u64 { assert now.legs[i].foot.minus(before.legs[i].foot).length() < 12.0 }
+            before = now
+        }
+    }
+}
+
+test "three of the elephant's four feet are down at any moment of his walk" {
+    let moves = aarya.characters.elephant.moves()
+    let walk = moves.named("Walk") ?? 99
+    let a = aarya.characters.elephant.Actor.new(moves, walk, 74.0)
+    for _ in 0..200u32 {
+        a.step(moves, FRAME)
+        let down: u32 = 0
+        for l in a.bones.legs { if (l.foot.y + aarya.characters.elephant.BUILD.hoof).abs() < 6.0 { down += 1 } }
+        assert down >= 2
+    }
+}

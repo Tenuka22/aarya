@@ -8,10 +8,10 @@ priv fn render_sidebar(here: str) -> str {
 
 test "the sidebar links to every design route" {
     let html = render_sidebar("/design")
-    for route in ["/design/", "/design/characters/", "/design/backgrounds/", "/design/scenes/"] {
-        assert html.contains("$route\"")
+    for route in ["/", "/design/", "/design/characters/", "/design/backgrounds/", "/design/scenes/"] {
+        assert html.contains("href=\"$route\"")
     }
-    for who in aarya.characters.EVERYONE { assert html.contains("${character_path(who)}/\"") }
+    for m in aarya.characters.MODELS { assert html.contains("${m.path()}/\"") }
     for l in aarya.backgrounds.LOCATIONS { assert html.contains("${l.path()}/\"") }
     for p in aarya.backgrounds.PLACES { assert html.contains("${aarya.scenes.scenes_of(p)}/\"") }
     for s in aarya.scenes.SCENES { assert html.contains("${s.path()}/\"") }

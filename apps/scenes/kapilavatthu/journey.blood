@@ -1,0 +1,38 @@
+/// The journey to Lumbini: ten months gone, the queen sets out for Devadaha along the road the king
+/// had made plain and decked with plantain arches, full waterpots and banners, and turns aside into
+/// the sal grove between the two cities.
+///
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.52), a commentary.
+namespace aarya.scenes.kapilavatthu
+
+/// She walks to screen right.
+pub const WALK_FACING: f32 = 74.0
+
+/// How large she is drawn on the road, and where she walks.
+pub const WALKER: f32 = 0.72
+pub const WALKER_X: f32 = -46.0
+
+priv fn journey_lines() -> Vec<aarya.scenes.Line> {
+    [
+        aarya.scenes.Line { sinhala: "දෙව්දහ බලා", pali: "Devadahaṁ", english: "Ten months gone, the queen asks to go to Devadaha, the city of her own people." },
+        aarya.scenes.Line { sinhala: "සැරසූ මග", pali: "Alaṅkato maggo", english: "The king has the road made plain and decked with plantain arches, full waterpots and banners." },
+        aarya.scenes.Line { sinhala: "ලුම්බිණි සල් උයන", pali: "Lumbinivanaṁ", english: "Between the two cities stands the Lumbini grove, in flower from its roots to its topmost branches." },
+        aarya.scenes.Line { sinhala: "උයනට ඇතුළු විය", pali: "Vanaṁ pāvisi", english: "She wishes to rest among the sal trees, and the company turns in." },
+    ]
+}
+
+pub fn journey_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: journey_lines(), from: 1.0, each: 4.2, aloud: false, lang: "si" } }
+
+/// When she reaches the grove and stops, and how long she takes to slow down.
+pub const ARRIVES: f32 = 13.4
+priv const SLOWS: f32 = 1.1
+
+/// How far along the road she has come. The road passes by this, so her feet and the ground agree.
+pub fn travel_at(time: f32) -> f32 {
+    if time <= ARRIVES - SLOWS { return time }
+    let u = aarya.rig.clamp01((time - ARRIVES + SLOWS) / SLOWS)
+    ARRIVES - SLOWS + SLOWS * (u - u * u * 0.5)
+}
+
+/// How far the grove has come up round her, from 0 to 1.
+pub fn grove_at(time: f32) -> f32 { std.f32.smoothstep(ARRIVES - 3.4, ARRIVES + 1.4, time) }

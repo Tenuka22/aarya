@@ -1,0 +1,198 @@
+/// The elephant in flat shapes: a rounded barrel, four round legs, a rounded-square head with wide
+/// ears, a tapering trunk, small tusks and a tail. He is white, so he is drawn as solid silhouettes
+/// with one firm line round each: the line is stroked first and the fill laid over it, which leaves
+/// a clean edge and no seams where his parts overlap.
+namespace aarya.characters.elephant
+
+/// The line round him, and the width of it.
+priv const EDGE: u32 = 0x8a7a62
+priv const EDGE_WIDE: f32 = 5.0
+
+/// A solid shape of his hide: the line first, then the fill over it.
+priv fn solid<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
+    aarya.figure.stroke(mut v, EDGE, EDGE_WIDE, d)
+    aarya.figure.paint(mut v, fill, d)
+}
+
+/// Draws him inside an SVG whose origin is the ground under the middle of him.
+pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    aarya.figure.group(mut v, "shadow") { v => shadow(mut v, b) }
+    aarya.figure.group(mut v, "legs-far") { v => legs(mut v, b, false) }
+    aarya.figure.group(mut v, "barrel") { v => barrel(mut v, b) }
+    aarya.figure.group(mut v, "tail") { v => tail(mut v, b) }
+    aarya.figure.group(mut v, "legs-near") { v => legs(mut v, b, true) }
+    aarya.figure.group(mut v, "head") { v => head(mut v, b) }
+}
+
+/// A leg on the viewer's side of the barrel.
+priv fn near(b: Bones, i: u64) -> bool { b.legs[i].hip.z > b.mid.z }
+
+priv fn shadow<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let left = b.mid.x
+    let right = b.mid.x
+    for l in b.legs {
+        left = std.f32.min(left, l.foot.x - BUILD.hoof)
+        right = std.f32.max(right, l.foot.x + BUILD.hoof)
+    }
+    let d = ""
+    aarya.figure.oval(mut d, aarya.figure.pt((left + right) * 0.5, 2.0), (right - left) * 0.5 + 6.0, 9.0)
+    aarya.figure.tinted(mut v, 0x5b3a1e, ".16", d)
+}
+
+/// The two legs on one side of him, drawn as one shape so they share a line.
+priv fn legs<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones, this_side: bool) {
+    let d = ""
+    let soles = ""
+    let nails = ""
+    for i in 0..4u64 {
+        if near(b, i) != this_side { continue }
+        let l = b.legs[i]
+        aarya.figure.capsule(mut d, aarya.figure.flat(l.hip), BUILD.hoof + 6.0, aarya.figure.flat(l.knee), BUILD.hoof + 1.5)
+        aarya.figure.capsule(mut d, aarya.figure.flat(l.knee), BUILD.hoof + 1.5, aarya.figure.flat(l.foot), BUILD.hoof)
+        aarya.figure.oval(mut soles, aarya.figure.pt(l.foot.x, l.foot.y + l.foot.z * 0.16 + BUILD.hoof * 0.2), BUILD.hoof * 1.02, BUILD.hoof * 0.72)
+        for k in [-0.5f32, 0.0, 0.5] {
+            let p = l.foot.plus(l.lower.l.times(k * BUILD.hoof)).plus(l.lower.f.times(BUILD.hoof * 0.8))
+            aarya.figure.oval(mut nails, aarya.figure.pt(p.x, p.y + p.z * 0.16 + BUILD.hoof * 0.2), BUILD.hoof * 0.22, BUILD.hoof * 0.18)
+        }
+    }
+    if d.is_empty() { return }
+    solid(mut v, if this_side { HIDE.fill } else { HIDE.shade }, d)
+    if this_side {
+        aarya.figure.paint(mut v, HIDE.shade, soles)
+        aarya.figure.paint(mut v, NAIL, nails)
+    }
+}
+
+priv fn barrel<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let rump = b.mid.plus(b.body.at(aarya.rig.v3(0.0, 0.0, -BUILD.barrel * 0.62)))
+    let chest = b.mid.plus(b.body.at(aarya.rig.v3(0.0, -BUILD.deep * 0.08, BUILD.barrel * 0.62)))
+    let d = ""
+    aarya.figure.capsule(mut d, aarya.figure.flat(rump), BUILD.deep * 0.98, aarya.figure.flat(chest), BUILD.deep * 0.94)
+    // The neck, up to the head.
+    aarya.figure.capsule(mut d, aarya.figure.flat(chest), BUILD.deep * 0.8, aarya.figure.flat(b.head), BUILD.head * 0.82)
+    solid(mut v, HIDE.fill, d)
+    // One deeper tone along the belly, where the light does not reach.
+    let belly = ""
+    let low_back = b.mid.plus(b.body.at(aarya.rig.v3(0.0, BUILD.deep * 0.72, -BUILD.barrel * 0.44)))
+    let low_fore = b.mid.plus(b.body.at(aarya.rig.v3(0.0, BUILD.deep * 0.72, BUILD.barrel * 0.44)))
+    aarya.figure.capsule(mut belly, aarya.figure.flat(low_back), BUILD.deep * 0.14, aarya.figure.flat(low_fore), BUILD.deep * 0.14)
+    aarya.figure.paint(mut v, HIDE.shade, belly)
+}
+
+priv fn tail<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let d = ""
+    for i in 0..TAIL_PARTS {
+        let wide = 5.0 - i.to_f32() * 0.9
+        aarya.figure.capsule(mut d, aarya.figure.flat(b.tail[i]), wide, aarya.figure.flat(b.tail[i + 1]), wide - 0.8)
+    }
+    aarya.figure.oval(mut d, aarya.figure.flat(b.tail[TAIL_PARTS]), 5.5, 7.5)
+    solid(mut v, HIDE.fill, d)
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let face = aarya.figure.flat(b.head)
+    let turn = aarya.rig.atan_deg(b.skull.d.x, b.skull.d.y)
+    // How squarely the face meets the viewer, which narrows the head and shows or hides the eyes.
+    let front = b.skull.f.z
+    aarya.figure.group(mut v, "ears") { v => for side in [0u64, 1] { ear(mut v, b, side) } }
+    aarya.figure.group(mut v, "skull") { v =>
+        let r = BUILD.head
+        // The face runs from the brow down to the root of the trunk.
+        let d = ""
+        aarya.figure.capsule(mut d, face, r * 0.84, aarya.figure.flat(b.trunk[0]), r * 0.62)
+        solid(mut v, HIDE.fill, d)
+        // The skull itself is a rounded square, narrowing as the head turns away.
+        aarya.figure.at(mut v, face, turn, 0.78 + 0.26 * front.abs(), 1.0)
+        solid(mut v, HIDE.fill, aarya.figure.skull(r))
+        v.close()
+    }
+    aarya.figure.group(mut v, "trunk") { v => trunk(mut v, b) }
+    aarya.figure.group(mut v, "tusks") { v => for side in [0u64, 1] { tusk(mut v, b, side) } }
+    aarya.figure.group(mut v, "eyes") { v => for side in [0u64, 1] { eye(mut v, b, side) } }
+}
+
+/// A wide ear, leaning out from the side of the head and behind it.
+priv fn ear<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones, side: u64) {
+    let s: f32 = if side == 0 { -1.0 } else { 1.0 }
+    let out = BUILD.head * 0.62 + BUILD.ear * (0.5 + 0.45 * b.ears)
+    let at = b.head.plus(b.skull.at(aarya.rig.v3(s * out, -BUILD.ear * 0.1, -BUILD.ear * (0.2 + 0.3 * (1.0 - b.ears)))))
+    // Seen from the side an ear turns a little, so it narrows, but never to nothing.
+    let wide = BUILD.ear * (0.72 + 0.28 * b.skull.f.z.abs())
+    let p = aarya.figure.flat(at)
+    let d = ""
+    aarya.figure.oval(mut d, p, wide, BUILD.ear * 1.12)
+    solid(mut v, HIDE.fill, d)
+    let inner = ""
+    aarya.figure.oval(mut inner, aarya.figure.pt(p.x - s * wide * 0.2, p.y + BUILD.ear * 0.08), wide * 0.58, BUILD.ear * 0.76)
+    aarya.figure.paint(mut v, EAR_IN, inner)
+}
+
+priv fn tusk<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones, side: u64) {
+    let s: f32 = if side == 0 { -1.0 } else { 1.0 }
+    let root = b.head.plus(b.skull.at(aarya.rig.v3(s * BUILD.head * 0.52, BUILD.head * 0.56, BUILD.head * 0.5)))
+    let tip = root.plus(b.skull.at(aarya.rig.v3(s * BUILD.tusk * 0.3, BUILD.tusk * 0.05, BUILD.tusk * 1.1)))
+    let d = ""
+    aarya.figure.capsule(mut d, aarya.figure.flat(root), 5.4, aarya.figure.flat(tip), 2.4)
+    aarya.figure.stroke(mut v, EDGE, 3.4, d)
+    aarya.figure.paint(mut v, TUSK.fill, d)
+}
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let d = ""
+    let rings = ""
+    for i in 0..TRUNK_PARTS {
+        let k = i.to_f32() / TRUNK_PARTS.to_f32()
+        let wide = std.f32.lerp(16.0, 5.5, k)
+        let next = std.f32.lerp(16.0, 5.5, k + 1.0 / TRUNK_PARTS.to_f32())
+        aarya.figure.capsule(mut d, aarya.figure.flat(b.trunk[i]), wide, aarya.figure.flat(b.trunk[i + 1]), next)
+        // The rings of the trunk lie across it, so they follow the way it runs.
+        if i > 0 {
+            let a = aarya.figure.flat(b.trunk[i])
+            let before = aarya.figure.flat(b.trunk[i - 1])
+            let dx = a.x - before.x
+            let dy = a.y - before.y
+            let long = std.f32.max((dx * dx + dy * dy).sqrt(), 0.01)
+            aarya.figure.place(mut rings, "M", aarya.figure.pt(a.x - dy / long * wide * 0.66, a.y + dx / long * wide * 0.66))
+            aarya.figure.place(mut rings, "L", aarya.figure.pt(a.x + dy / long * wide * 0.66, a.y - dx / long * wide * 0.66))
+        }
+    }
+    solid(mut v, HIDE.fill, d)
+    aarya.figure.stroke(mut v, 0xd9cfba, 1.6, rings)
+}
+
+priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones, side: u64) {
+    let s: f32 = if side == 0 { -1.0 } else { 1.0 }
+    let off = b.skull.at(aarya.rig.v3(s * BUILD.head * 0.62, -BUILD.head * 0.12, BUILD.head * 0.56))
+    // An eye on the far side of the head is hidden by it.
+    let shown = std.f32.smoothstep(0.0, 6.0, off.z)
+    if shown < 0.03 { return }
+    let p = aarya.figure.flat(b.head.plus(off))
+    let d = ""
+    aarya.figure.oval(mut d, p, 4.6 * shown, 4.8)
+    aarya.figure.paint(mut v, EYE, d)
+    let spark = ""
+    aarya.figure.oval(mut spark, aarya.figure.pt(p.x + 1.3 * shown, p.y - 1.4), 1.5 * shown, 1.5)
+    aarya.figure.paint(mut v, 0xffffff, spark)
+}
+
+/// The white lotus he carries, held in the curl at the tip of his trunk.
+pub fn lotus<Msg: std.Storable>(mut v: web.View<Msg>, b: Bones) {
+    let tip = b.trunk[TRUNK_PARTS]
+    let before = b.trunk[TRUNK_PARTS - 1]
+    let p = aarya.figure.flat(tip.plus(tip.minus(before).times(0.7)))
+    let stem = ""
+    aarya.figure.place(mut stem, "M", aarya.figure.flat(tip))
+    aarya.figure.place(mut stem, "L", p)
+    aarya.figure.stroke(mut v, 0x5f8f52, 3.4, stem)
+    let petals = ""
+    for i in 0..7u32 {
+        let a = -90.0 + (i.to_f32() - 3.0) * 26.0
+        let c = aarya.figure.pt(p.x + aarya.rig.cos_deg(a) * 9.0, p.y + aarya.rig.sin_deg(a) * 9.0)
+        aarya.figure.oval(mut petals, c, 5.6, 9.0)
+    }
+    aarya.figure.stroke(mut v, EDGE, 3.0, petals)
+    aarya.figure.paint(mut v, LOTUS.fill, petals)
+    let heart = ""
+    aarya.figure.oval(mut heart, aarya.figure.pt(p.x, p.y - 1.0), 4.0, 3.6)
+    aarya.figure.paint(mut v, LOTUS_HEART, heart)
+}

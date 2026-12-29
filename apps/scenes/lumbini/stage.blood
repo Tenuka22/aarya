@@ -1,4 +1,4 @@
-/// Lumbini: soft hills, the newborn and the nelum along his path.
+/// Lumbini: the sal grove where he is born, and the glade where he takes his steps.
 namespace aarya.scenes.lumbini
 
 pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, path: Path, shot: aarya.rig.Shot, time: f32) {
@@ -9,4 +9,38 @@ pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, path: Path, shot: aarya.ri
     aarya.characters.infant.draw(mut v, shot)
     v.close()
     aarya.figure.group(mut v, "front") { v => for i in 1..STEPS + 1 { nelum_front(mut v, path.nelum(i), opened(i, time)) } }
+}
+
+/// Where the child stands once he is born, and how large he is drawn.
+priv const CHILD_X: f32 = -150.0
+priv const CHILD: f32 = 0.68
+
+/// The birth: the grove, the queen holding the branch, and the child in the light beside her.
+pub fn birth_stage<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, child: aarya.rig.Shot, size: f32, at: f32, time: f32) {
+    aarya.backgrounds.back(mut v, .SalGrove, time)
+    let bright = light_at(time)
+    aarya.figure.group(mut v, "light") { v => glow(mut v, bright, time) }
+    aarya.figure.group(mut v, "queen") { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(at, 0.0), 0.0, size, size)
+        aarya.characters.Who.MahaMaya.draw(mut v, shot)
+        v.close()
+    }
+    let shown = child_at(time)
+    aarya.scenes.faded(mut v, "child", shown) { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(CHILD_X, 0.0), 0.0, CHILD, CHILD)
+        aarya.figure.halo(mut v, aarya.figure.flat(child.bones.head), 78.0)
+        aarya.characters.Who.Infant.draw(mut v, child)
+        v.close()
+    }
+}
+
+/// The light that gathers beside her, standing on the ground where the child will be.
+priv fn glow<Msg: std.Storable>(mut v: web.View<Msg>, bright: f32, time: f32) {
+    if bright < 0.02 { return }
+    let breathe = 1.0 + aarya.rig.sin_deg(time * 70.0) * 0.03
+    for (r, ink, opacity) in [(132.0f32, 0xfff1bau32, ".26"), (94.0, 0xfff7d6, ".42"), (58.0, 0xfffdf2, ".62")] {
+        let d = ""
+        aarya.figure.oval(mut d, aarya.figure.pt(CHILD_X, -96.0), r * bright * breathe, r * 1.18 * bright * breathe)
+        aarya.figure.tinted(mut v, ink, opacity, d)
+    }
 }

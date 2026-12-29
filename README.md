@@ -14,6 +14,9 @@ backward compatibility before 1.0, so the compiler version is pinned in
 
 Both views read the same lesson graph and share one progress record.
 
+The first unit is built: **The Birth of the Buddha**, a path of five animated scenes at `/`, from
+the five great observations to the seven steps. Nothing is saved or locked; every scene opens.
+
 ## Layout
 | Package | Purpose |
 |---|---|
@@ -22,12 +25,12 @@ Both views read the same lesson graph and share one progress record.
 | `pkg/aarya.ui` | Shared components: typed views in Blood, looks and motion in `aarya.css`. |
 | `pkg/aarya.rig` | The character rig: bones, states, expressions and live layers. Every shared motion is a few poses in `moves/everyday.blood`. No drawing. |
 | `pkg/aarya.figure` | Tools that draw a rigged figure in simple flat shapes, from any angle. No characters. |
-| `pkg/aarya.characters` | The characters, one folder each. `registry.blood` lists them. |
+| `pkg/aarya.characters` | The characters, one folder each. `registry.blood` lists them. People share the rig; an animal such as `elephant` has its own bones and its own drawing. |
 | `apps/design` | The `/design` gallery, one WebAssembly island. |
 | `apps/studio` | The character studio at `/design/characters/`, one WebAssembly island. |
-| `apps/scenes` | Animated scenes, one WebAssembly island. `places.blood` groups them by place; `/design/scenes/` lists them. |
+| `apps/scenes` | Animated scenes, one WebAssembly island. `places.blood` groups them by place and gives each a lesson address; `/design/scenes/` lists them. |
 | `pkg/aarya.backgrounds` | Places and the locations in each, as drawings with no characters. Scenes stand on them; `/design/backgrounds/` lists them. |
-| `apps/web` | The web app: builds the pages and serves them on port 4000. |
+| `apps/web` | The web app: builds the pages and serves them on port 4000. It builds the learning path at `/`, a lesson page at `/learn/<scene>/` for each scene on it, and the `/design/` pages. |
 | `apps/server` | The API over the lessons, on port 8080. |
 
 Planned, not built yet: lesson pages, iOS, Android, desktop.
@@ -49,7 +52,7 @@ The server and the web app are separate programs.
 
 | App | Address |
 |---|---|
-| Web | http://127.0.0.1:4000/design/ |
+| Web | http://127.0.0.1:4000/ (the path) and http://127.0.0.1:4000/design/ |
 | Server | http://127.0.0.1:8080/health and `/lessons` |
 
 ```sh

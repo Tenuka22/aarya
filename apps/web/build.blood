@@ -26,8 +26,6 @@ priv fn page_frame(here: str, move head: web.Head, body: (mut web.View<web.NoMsg
     web.Document.from_view(head, v)
 }
 
-priv fn character_path(who: aarya.characters.Who) -> str { "/design/characters/${who.slug()}" }
-
 priv fn characters_page(css: str) -> web.Document {
     page_frame("/design/characters", head("Characters", "The rigged characters of Aarya.", css)) { v =>
         v.main_el { v =>
@@ -35,23 +33,97 @@ priv fn characters_page(css: str) -> web.Document {
             v.h1 { v => v.text("Characters") }
             v.ul { v =>
                 v.class("cast")
-                for who in aarya.characters.EVERYONE {
+                for m in aarya.characters.MODELS {
                     v.li { v =>
-                        v.a("${character_path(who)}/") { v =>
+                        v.a("${m.path()}/") { v =>
                             let _ = v.open_svg("svg")
-                            v.attr("viewBox", "-145 -340 290 356")
+                            v.attr("viewBox", if m is .WhiteElephant { "-215 -230 430 260" } else { "-145 -340 290 356" })
                             v.attr("stroke-linecap", "round")
                             v.attr("stroke-linejoin", "round")
                             v.aria("hidden", "true")
-                            who.draw(mut v, aarya.rig.Actor.new(who.body(), who.moves(), 0, 28.0, "").shot)
+                            match m {
+                                .Person(who) => who.draw(mut v, aarya.rig.Actor.new(who.body(), who.moves(), 0, 28.0, "").shot)
+                                .WhiteElephant => {
+                                    let moves = aarya.characters.elephant.moves()
+                                    aarya.characters.elephant.draw(mut v, aarya.characters.elephant.Actor.new(moves, 0, 28.0).bones)
+                                }
+                            }
                             v.close()
-                            v.text(who.name())
+                            v.text(m.name())
                         }
                     }
                 }
             }
         }
     }
+}
+
+/// The front page: the unit, and the path of lessons through it.
+priv fn path_page(css: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.main_el { v =>
+        v.class("unit")
+        v.header { v =>
+            v.class("unit-head")
+            v.p { v =>
+                v.class("unit-kicker")
+                v.text("Unit 1")
+            }
+            v.h1 { v => v.text("The Birth of the Buddha") }
+            v.p { v =>
+                v.class("unit-sinhala")
+                v.attr("lang", "si")
+                v.text("බුදුන්ගේ උපත")
+            }
+            v.p { v => v.text("Five scenes, in the order the old books tell them. Open any one and watch it.") }
+        }
+        v.ol { v =>
+            v.class("path")
+            for i in 0..aarya.scenes.SCENES.len() {
+                let s = aarya.scenes.SCENES[i]
+                v.li { v =>
+                    v.class("step")
+                    v.a("${s.lesson()}/") { v =>
+                        v.class("step-coin")
+                        v.aria_label("${s.name()}: ${s.about()}")
+                        let _ = v.open("span")
+                        v.aria_hidden()
+                        v.text("${i + 1}")
+                        v.close()
+                    }
+                    v.span { v =>
+                        v.class("step-title")
+                        v.aria_hidden()
+                        v.text(s.name())
+                    }
+                    let _ = v.open("span")
+                    v.class("step-sinhala")
+                    v.attr("lang", "si")
+                    v.aria_hidden()
+                    v.text(s.sinhala())
+                    v.close()
+                }
+            }
+        }
+        v.p { v =>
+            v.class("unit-note")
+            v.text("How all of this is drawn: ")
+            v.a("/design/") { v => v.text("the design pages") }
+            v.text(".")
+        }
+    }
+    web.Document.from_view(head("The Birth of the Buddha", "A path of five animated scenes: the five observations, the queen's dream, the journey to Lumbini, the birth and the seven steps.", css), v)
+}
+
+/// A lesson: one scene, with its way back to the path and on to the next.
+priv fn lesson_page(css: str, wasm: str, scene: aarya.scenes.Scene) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.island_of<web.NoMsg, aarya.scenes.State, aarya.scenes.Msg>(
+        web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: "learn:${scene.slug()}" },
+        aarya.scenes.start,
+        aarya.scenes.draw,
+    )
+    web.Document.from_view(head(scene.name(), scene.about(), css), v)
 }
 
 priv fn design_page(css: str, wasm: str) -> web.Document {
@@ -64,10 +136,10 @@ priv fn design_page(css: str, wasm: str) -> web.Document {
     }
 }
 
-priv fn character_page(css: str, wasm: str, who: aarya.characters.Who) -> web.Document {
-    page_frame(character_path(who), head(who.name(), "A rigged Aarya character.", css)) { v =>
+priv fn character_page(css: str, wasm: str, m: aarya.characters.Model) -> web.Document {
+    page_frame(m.path(), head(m.name(), "A rigged Aarya character.", css)) { v =>
         v.island_of<web.NoMsg, aarya.studio.State, aarya.studio.Msg>(
-            web.IslandSpec { name: "studio", src: wasm.clone(), trigger: .Load, state: who.slug() },
+            web.IslandSpec { name: "studio", src: wasm.clone(), trigger: .Load, state: m.slug() },
             aarya.studio.start,
             aarya.studio.draw,
         )
@@ -138,6 +210,18 @@ priv fn background_page(css: str, l: aarya.backgrounds.Location) -> web.Document
             }
             aarya.backgrounds.picture(mut v, l)
             v.p { v => v.text(l.about()) }
+            let sources = l.sources()
+            if sources.len() > 0 {
+                v.p { v =>
+                    v.class("scene-source")
+                    v.text("Drawn from, and not copied from: ")
+                    for i in 0..sources.len() {
+                        if i > 0 { v.text("; ") }
+                        v.a(sources[i].1) { v => v.text(sources[i].0) }
+                    }
+                    v.text(". The style follows Kandyan temple painting: flat colour, red and yellow grounds, and a firm dark outline.")
+                }
+            }
         }
     }
 }
@@ -147,7 +231,7 @@ priv fn not_found_page(css: str) -> web.Document {
         v.main_el { v =>
             v.class("missing")
             v.h1 { v => v.text("This page does not exist") }
-            v.p { v => v.a("/design/") { v => v.text("Go to the design system") } }
+            v.p { v => v.a("/") { v => v.text("Go to the lessons") } }
         }
     }
     d.in_sitemap = false
@@ -160,13 +244,15 @@ pub fn main() fails { std.sys.IoError } {
         site.public_dir = "apps/web/public"
         site.runtime_file = "apps/web/vendor/blood-dom.min.js"
         site.emit_cf_headers = false
-        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css"])?
+        let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css", "apps/web/path.css"])?
         let wasm = site.add_asset("design.wasm", "target/design.wasm")?
         let studio = site.add_asset("studio.wasm", "target/studio.wasm")?
         site.add_page("/design", design_page(css, wasm))
-        for who in aarya.characters.EVERYONE { site.add_page(character_path(who), character_page(css, studio, who)) }
+        for m in aarya.characters.MODELS { site.add_page(m.path(), character_page(css, studio, m)) }
         site.add_page("/design/characters", characters_page(css))
         let scenes = site.add_asset("scenes.wasm", "target/scenes.wasm")?
+        site.add_page("/", path_page(css))
+        for s in aarya.scenes.SCENES { site.add_page(s.lesson(), lesson_page(css, scenes, s)) }
         site.add_page("/design/scenes", places_page(css, "/design/scenes", "Scenes", "Scenes from the Buddha's life, by place.", aarya.backgrounds.PLACES))
         for p in aarya.backgrounds.PLACES { let here = aarya.scenes.scenes_of(p)
             site.add_page(here, places_page(css, here, p.name(), p.about(), [p])) }

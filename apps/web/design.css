@@ -57,6 +57,8 @@
 .sidebar-brand { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 16px; color: var(--ink); font-weight: 700; text-decoration: none; }
 .sidebar-brand:hover { color: var(--red); }
 .sidebar-sinhala { font-size: 1.5rem; line-height: 1.1; color: var(--red); }
+.sidebar-lessons { display: block; margin: 0 8px 8px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; color: var(--ink); font-size: .9375rem; font-weight: 600; text-decoration: none; }
+.sidebar-lessons:hover { border-color: var(--red); }
 .sidebar-label { margin: 4px 12px 8px; padding-top: 12px; border-top: 2px solid var(--line); color: var(--ink-soft); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .context { margin: 4px 0; }
 .context > summary, .place-group > summary { display: flex; align-items: center; padding: 9px 12px; border-radius: 12px; color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
@@ -64,8 +66,8 @@
 .context > summary::after, .place-group > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
 .context[open] > summary::after, .place-group[open] > summary::after { transform: translateY(3px) rotate(225deg); }
 .context.current > summary { color: var(--red); }
-.context > summary:hover, .place-group > summary:hover, .context-body a:hover { background: color-mix(in srgb, var(--yellow) 30%, transparent); }
-.context > summary:focus-visible, .place-group > summary:focus-visible, .context-body a:focus-visible, .sidebar-brand:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.context > summary:hover, .place-group > summary:hover, .context-body a:hover, .sidebar-lessons:hover { background: color-mix(in srgb, var(--yellow) 30%, transparent); }
+.context > summary:focus-visible, .place-group > summary:focus-visible, .context-body a:focus-visible, .sidebar-brand:focus-visible, .sidebar-lessons:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
 .context-body { display: grid; padding: 4px 0 8px 10px; }
 .context-body ul { display: grid; gap: 2px; margin: 0; padding: 0 0 0 10px; border-left: 2px solid var(--line); }
 .context-body a { display: block; padding: 7px 12px; border-radius: 10px; color: var(--ink); font-size: .9375rem; text-decoration: none; }
@@ -125,6 +127,8 @@
 .stage { grid-area: 1 / 1 / 3 / 2; align-self: start; display: flex; gap: 24px; --tall: min(800px, 100svh - 130px); }
 .stage svg { display: block; flex: none; width: calc(var(--tall) * .745); height: var(--tall); }
 .stage .reference { min-width: 0; height: var(--tall); object-fit: contain; }
+/* A model that is wider than it is tall, such as the elephant. */
+.stage svg.wide { width: min(100%, calc(var(--tall) * 1.25)); height: auto; }
 @media (max-width: 760px) {
   .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 16px; padding: 16px; }
   .studio h1, .controls, .stage { grid-area: auto; }

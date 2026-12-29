@@ -52,6 +52,10 @@ pub fn sidebar(mut v: web.View<web.NoMsg>, here: str) {
             }
             v.span { v => v.text("Aarya design") }
         }
+        v.a("/") { v =>
+            v.class("sidebar-lessons")
+            v.text("Lessons: The Birth of the Buddha")
+        }
         v.p { v =>
             v.class("sidebar-label")
             v.text("Contexts")
@@ -64,7 +68,7 @@ pub fn sidebar(mut v: web.View<web.NoMsg>, here: str) {
             context(mut v, "Characters", here.starts_with("/design/characters"), here.starts_with("/design/characters")) { v =>
                 v.ul { v =>
                     nav_item(mut v, "/design/characters", "All characters", here)
-                    for who in aarya.characters.EVERYONE { nav_item(mut v, character_path(who), who.name(), here) }
+                    for m in aarya.characters.MODELS { nav_item(mut v, m.path(), m.name(), here) }
                 }
             }
             context(mut v, "Backgrounds", here.starts_with("/design/backgrounds"), here.starts_with("/design/backgrounds")) { v =>
