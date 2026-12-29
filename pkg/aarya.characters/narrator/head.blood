@@ -1,0 +1,113 @@
+/// The narrator's head: hair parted in the middle and tied in a low bun, a temple flower, round glasses.
+namespace aarya.characters.narrator
+
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -56.0 }, .{ round: -130.0, up: -46.0 }, .{ round: -102.0, up: -8.0 }, .{ round: -76.0, up: 6.0 }, .{ round: -40.0, up: 31.0 },
+    .{ round: 0.0, up: 50.0 }, .{ round: 40.0, up: 31.0 }, .{ round: 76.0, up: 6.0 }, .{ round: 102.0, up: -8.0 }, .{ round: 130.0, up: -46.0 },
+]
+priv const HAIR_OUT: f32 = 83.0
+
+/// The bun low on the back of her head.
+priv fn bun<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let s = h.spot(180.0, -30.0, 94.0)
+    let p = aarya.figure.pt(s.at.x + shot.drop.x * 0.6, s.at.y + shot.hair * 0.6)
+    for (size, ink) in [(36.0f32, HAIR.shade), (32.0, HAIR.fill)] {
+        let d = ""
+        aarya.figure.oval(mut d, p, size, size * 0.94)
+        aarya.figure.paint(mut v, ink, d)
+    }
+    let twist = ""
+    aarya.figure.place(mut twist, "M", aarya.figure.pt(p.x - 20.0, p.y + 6.0))
+    aarya.figure.place(mut twist, "Q", aarya.figure.pt(p.x - 4.0, p.y - 26.0))
+    aarya.figure.place(mut twist, " ", aarya.figure.pt(p.x + 18.0, p.y - 4.0))
+    aarya.figure.place(mut twist, "Q", aarya.figure.pt(p.x + 14.0, p.y + 20.0))
+    aarya.figure.place(mut twist, " ", aarya.figure.pt(p.x - 6.0, p.y + 14.0))
+    aarya.figure.stroke(mut v, HAIR_LIGHT, 2.2, twist)
+    v.close()
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let swing = shot.drop.x * -1.6
+    aarya.figure.ears(mut v, h, SKIN, true, swing) { v => stud(mut v) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "cap") { v =>
+        aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, HAIR_OUT))
+        parting(mut v, h)
+    }
+    aarya.figure.ears(mut v, h, SKIN, false, swing) { v => stud(mut v) }
+    aarya.figure.group(mut v, "glasses") { v => glasses(mut v, h) }
+    aarya.figure.group(mut v, "flower") { v =>
+        let s = h.spot(-84.0, 32.0, 86.0)
+        let k = std.f32.smoothstep(-0.45, -0.05, s.depth)
+        if k > 0.02 { flower(mut v, s.at, k) }
+    }
+    v.close()
+}
+
+/// The parting, and a soft light on the hair to each side of it.
+priv fn parting<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    let d = ""
+    for (from, over, to) in [((0.0f32, 52.0f32), (0.0f32, 64.0f32), (0.0f32, 78.0f32)), ((-18.0, 54.0), (-46.0, 50.0), (-72.0, 26.0)), ((18.0, 54.0), (46.0, 50.0), (72.0, 26.0))] {
+        let a = h.spot(from.0, from.1, HAIR_OUT - 2.0)
+        if a.depth < 0.1 { continue }
+        aarya.figure.place(mut d, "M", a.at)
+        aarya.figure.place(mut d, "Q", h.spot(over.0, over.1, HAIR_OUT - 2.0).at)
+        aarya.figure.place(mut d, " ", h.spot(to.0, to.1, HAIR_OUT - 2.0).at)
+    }
+    aarya.figure.stroke(mut v, HAIR_LIGHT, 2.2, d)
+}
+
+/// Round frames over the eyes, joined over the nose, with arms back to the ears.
+priv fn glasses<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    let out = aarya.figure.SKULL + 3.0
+    let frame = ""
+    let lens = ""
+    for side in [-1.0f32, 1.0] {
+        let s = h.spot(side * 25.0, -7.0, out)
+        let k = std.f32.smoothstep(0.02, 0.3, s.narrow)
+        if k > 0.02 {
+            let wide = 19.0 * std.f32.min(s.narrow + 0.08, 1.0) * k
+            aarya.figure.oval(mut lens, s.at, wide, 19.0 * k)
+            aarya.figure.oval(mut frame, s.at, wide, 19.0 * k)
+        }
+        let hinge = h.spot(side * 41.0, -5.0, out)
+        let ear = h.spot(side * 84.0, -3.0, out)
+        if hinge.depth > 0.05 && ear.depth > -0.3 {
+            aarya.figure.place(mut frame, "M", hinge.at)
+            aarya.figure.place(mut frame, "L", ear.at)
+        }
+    }
+    let nose = h.spot(0.0, -4.0, out)
+    if nose.narrow > 0.4 {
+        aarya.figure.place(mut frame, "M", h.spot(-10.0, -6.0, out).at)
+        aarya.figure.place(mut frame, "Q", aarya.figure.pt(nose.at.x, nose.at.y - 4.0))
+        aarya.figure.place(mut frame, " ", h.spot(10.0, -6.0, out).at)
+    }
+    aarya.figure.tinted(mut v, 0xffffff, "0.16", lens)
+    aarya.figure.stroke(mut v, GOLD.shade, 3.4, frame)
+}
+
+/// A temple flower (araliya): five white petals, yellow at the heart.
+priv fn flower<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.figure.Pt, k: f32) {
+    aarya.figure.at(mut v, p, -12.0, k, k)
+    for i in 0..5u32 {
+        aarya.figure.at(mut v, aarya.figure.pt(0.0, 0.0), i.to_f32() * 72.0, 1.0, 1.0)
+        aarya.figure.paint(mut v, COTTON.shade, "M0 2C-14-6-13-25 2-28 14-24 13-6 0 2Z")
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M0 2C-13-6-12-23 1-26 12-22 11-6 0 2Z")
+        aarya.figure.paint(mut v, GOLD.fill, "M0 2C-5-3-5-10 0-13 5-10 5-3 0 2Z")
+        v.close()
+    }
+    v.close()
+}
+
+/// A small gold earring.
+priv fn stud<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.oval(mut d, aarya.figure.pt(0.0, 3.0), 5.0, 5.0)
+    aarya.figure.oval(mut d, aarya.figure.pt(0.0, 13.0), 3.4, 4.6)
+    aarya.figure.paint(mut v, GOLD.fill, d)
+}

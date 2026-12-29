@@ -1,5 +1,6 @@
-/// The queen's chamber in the palace at Kapilavatthu, on the full-moon night of the midsummer
-/// festival: a painted wall, two pillars, an open window, standing lamps and the royal couch.
+/// Two rooms of the palace at Kapilavatthu, built alike: a plain plastered wall with three pointed arches open
+/// to the gardens, a drape at each side and a stone floor. By night it is the queen's chamber, lit by the full
+/// moon and two lamps; by day it is the king's hall.
 namespace aarya.backgrounds.kapilavatthu
 
 /// The couch stands on the floor. A scene lays someone along it between these ends, on top.
@@ -7,114 +8,132 @@ pub const COUCH_TOP: f32 = -62.0
 pub const COUCH_LEFT: f32 = -190.0
 pub const COUCH_RIGHT: f32 = 124.0
 
-priv const NIGHT: u32 = 0x25306b
-priv const LAMP: u32 = 0xffd98a
+/// The colours of a room at one time of day.
+@derive(Copy)
+priv struct Hour { wall: u32, shade: u32, sky: u32, far: u32, near: u32, floor: u32, edge: u32, drape: aarya.figure.Tint }
 
+priv const NIGHTFALL: Hour = .{ wall: 0x57699b, shade: 0x46578a, sky: 0x22365f, far: 0x2f4a78, near: 0x263d66, floor: 0x7f8db8, edge: 0x6a79a8, drape: .{ fill: 0x9c4a63, shade: 0x7d3950 } }
+priv const DAYTIME: Hour = .{ wall: 0xfbe3bd, shade: 0xf3d2a0, sky: 0xcfe8f7, far: 0xa9cfc4, near: 0x7fb67a, floor: 0xe9c48d, edge: 0xd9ac6e, drape: .{ fill: 0xc8452f, shade: 0xa03322 } }
+
+/// The middles of the arches, and half the width of each.
+priv const ARCHES: [f32; 3] = [-172.0, 0.0, 172.0]
+priv const ARCH: f32 = 62.0
+
+/// The queen's chamber, with her couch.
 pub fn chamber<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "chamber") { v =>
-        // The wall, its bands and the painted frieze of lotuses along the top.
-        aarya.figure.paint(mut v, aarya.backgrounds.RED, "M-290-284H290V18H-290Z")
-        aarya.figure.paint(mut v, aarya.backgrounds.YELLOW, "M-290-284H290V-246H-290Z")
-        aarya.figure.stroke(mut v, aarya.backgrounds.INK, 3.0, "M-290-246H290M-290-238H290")
-        for i in 0..7u32 { aarya.backgrounds.lotus(mut v, -252.0 + i.to_f32() * 84.0, -250.0, 0.74, aarya.backgrounds.CREAM) }
-        aarya.figure.paint(mut v, aarya.backgrounds.CREAM, "M-290-54H290V18H-290Z")
-        aarya.figure.stroke(mut v, aarya.backgrounds.INK, 3.0, "M-290-54H290")
-        window(mut v)
-        for x in [-272.0f32, 272.0] { pillar(mut v, x) }
-        floor(mut v)
-        for x in [-230.0f32, 216.0] { lamp(mut v, x, time) }
+        room(mut v, NIGHTFALL) { v =>
+            let glow = ""
+            aarya.figure.oval(mut glow, aarya.figure.pt(172.0, -176.0), 48.0, 48.0)
+            aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, ".16", glow)
+            let moon = ""
+            aarya.figure.oval(mut moon, aarya.figure.pt(172.0, -176.0), 27.0, 27.0)
+            aarya.figure.paint(mut v, aarya.figure.theme.IVORY, moon)
+            let stars = ""
+            let i: f32 = 0.0
+            for (x, y) in [(-206.0f32, -176.0f32), (-160.0, -206.0), (-140.0, -150.0), (-26.0, -190.0), (18.0, -216.0), (38.0, -160.0), (132.0, -138.0), (216.0, -140.0)] {
+                i += 1.0
+                aarya.backgrounds.tusita.sparkle(mut stars, x, y, 3.6 + 1.6 * aarya.rig.sin_deg(time * 60.0 + i * 83.0))
+            }
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, stars)
+        }
+        for x in [-86.0f32, 86.0] { lamp(mut v, x, time) }
         couch(mut v)
     }
 }
 
-/// An arched window, with the full moon of the festival in it.
-priv fn window<Msg: std.Storable>(mut v: web.View<Msg>) {
-    let arch = "M40-80V-176C40-224 152-224 152-176V-80Z"
-    aarya.backgrounds.inked(mut v, NIGHT, 3.4, arch)
-    let moon = ""
-    aarya.figure.oval(mut moon, aarya.figure.pt(96.0, -156.0), 26.0, 26.0)
-    aarya.backgrounds.inked(mut v, 0xfdf6d8, 2.2, moon)
-    let stars = ""
-    for (x, y, r) in [(58.0f32, -196.0f32, 2.6f32), (136.0, -186.0, 2.2), (66.0, -116.0, 2.0), (134.0, -112.0, 2.6)] {
-        aarya.figure.oval(mut stars, aarya.figure.pt(x, y), r, r)
+/// The king's hall by day, with a rug where people stand.
+pub fn hall<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.group(mut v, "hall") { v =>
+        room(mut v, DAYTIME) { v =>
+            for (x, y, size) in [(-190.0f32, -176.0f32, 0.42f32), (30.0, -196.0, 0.4), (160.0, -160.0, 0.46)] {
+                aarya.backgrounds.tusita.cloud(mut v, x + aarya.rig.sin_deg(time * 14.0 + x) * 8.0, y, size, 0xffffff, 0xe8f3fa)
+            }
+        }
+        let rug = ""
+        aarya.figure.oval(mut rug, aarya.figure.pt(0.0, 28.0), 212.0, 25.0)
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD, rug)
+        let middle = ""
+        aarya.figure.oval(mut middle, aarya.figure.pt(0.0, 28.0), 203.0, 21.0)
+        aarya.figure.paint(mut v, DAYTIME.drape.fill, middle)
     }
-    aarya.figure.paint(mut v, 0xfdf6d8, stars)
-    // The sill and the frame.
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 2.6, "M32-86H160V-70H32Z")
 }
 
-/// A carved pillar with a bracket capital, standing on the floor.
-priv fn pillar<Msg: std.Storable>(mut v: web.View<Msg>, x: f32) {
-    aarya.figure.at(mut v, aarya.figure.pt(x, 6.0), 0.0, 1.0, 1.0)
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 3.0, "M-22 0H22V-16H-22ZM-15-16H15V-262H-15ZM-26-262H26V-284H-26Z")
-    aarya.figure.stroke(mut v, aarya.backgrounds.RED_DEEP, 3.0, "M-15-60H15M-15-70H15M-15-200H15M-15-210H15")
-    aarya.figure.paint(mut v, aarya.backgrounds.RED_DEEP, "M-9-186A9 9 0 0 1 9-186A9 9 0 0 1-9-186Z")
-    v.close()
+/// The wall with its arches, the gardens beyond, the drapes and the floor. `sky` draws what is in the sky.
+priv fn room<Msg: std.Storable>(mut v: web.View<Msg>, h: Hour, sky: (mut web.View<Msg>) -> ()) {
+    aarya.figure.paint(mut v, h.sky, "M-290-284H290V0H-290Z")
+    sky(mut v)
+    aarya.figure.paint(mut v, h.far, "M-290-84C-230-128-180-122-130-92-70-130-10-122 40-92 96-132 160-124 290-86V0H-290Z")
+    let trees = ""
+    for (x, y, r) in [(-226.0f32, -58.0f32, 28.0f32), (-190.0, -72.0, 30.0), (-136.0, -56.0, 26.0), (-44.0, -62.0, 27.0), (4.0, -50.0, 24.0), (48.0, -66.0, 28.0), (128.0, -56.0, 26.0), (178.0, -70.0, 30.0), (222.0, -56.0, 28.0)] { aarya.figure.oval(mut trees, aarya.figure.pt(x, y), r, r) }
+    aarya.figure.paint(mut v, h.near, trees)
+    // The wall is one shape. Each arch runs the other way round, which leaves it open.
+    let wall = "M-290-284H290V4H-290Z"
+    let trim = ""
+    for x in ARCHES {
+        opening(mut wall, x, ARCH)
+        opening(mut trim, x, ARCH + 3.0)
+    }
+    aarya.figure.paint(mut v, h.wall, wall)
+    aarya.figure.stroke(mut v, h.shade, 7.0, trim)
+    aarya.figure.paint(mut v, h.shade, "M-290-284H290V-262H-290ZM-290-26H290V4H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-290-262H290V-257H-290Z")
+    aarya.figure.paint(mut v, h.floor, "M-290 0H290V60H-290Z")
+    aarya.figure.paint(mut v, h.edge, "M-290 0H290V5H-290Z")
+    aarya.figure.paint(mut v, h.drape.fill, "M-290-257H-236C-240-180-252-120-290-92ZM290-257H236C240-180 252-120 290-92Z")
+    aarya.figure.stroke(mut v, h.drape.shade, 2.6, "M-256-255C-258-190-268-140-286-112M-274-255C-275-210-280-170-288-150M256-255C258-190 268-140 286-112M274-255C275-210 280-170 288-150")
 }
 
-/// The floor: a cream ground with a red band and a line of lotuses along the front.
-priv fn floor<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, 0xe7d4ab, "M-290 18H290V68H-290Z")
-    aarya.figure.stroke(mut v, aarya.backgrounds.INK, 3.0, "M-290 18H290")
-    aarya.figure.paint(mut v, aarya.backgrounds.RED_DEEP, "M-290 44H290V52H-290Z")
+/// A pointed arch standing on the ledge, `half` to each side of `x`, drawn anticlockwise.
+priv fn opening(mut d: str, x: f32, half: f32) {
+    aarya.figure.place(mut d, "M", aarya.figure.pt(x + half, -26.0))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x + half, -156.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(x + half, -200.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x + half * 0.4, -214.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x, -238.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(x - half * 0.4, -214.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x - half, -200.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x - half, -156.0))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x - half, -26.0))
+    d.push("Z")
 }
 
-/// A standing oil lamp. Its flame leans a little as the night air moves.
+/// An oil lamp on the wall between two arches. Its flame leans a little.
 priv fn lamp<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, time: f32) {
-    aarya.figure.at(mut v, aarya.figure.pt(x, 14.0), 0.0, 1.0, 1.0)
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 2.6, "M-26 0H26C20-8 14-10 8-14V-96H18C14-106 4-110-0-118-4-110-14-106-18-96H-8V-14C-14-10-20-8-26 0Z")
+    let flicker = aarya.rig.sin_deg(time * 210.0 + x) * 1.4
+    for (r, opacity) in [(58.0f32, ".10"), (32.0, ".18")] {
+        let d = ""
+        aarya.figure.oval(mut d, aarya.figure.pt(x, -132.0), r + flicker, r + flicker)
+        aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, opacity, d)
+    }
     let flame = ""
-    let lean = aarya.rig.sin_deg(time * 110.0 + x) * 3.0
-    aarya.figure.place(mut flame, "M", aarya.figure.pt(0.0, -120.0))
-    aarya.figure.place(mut flame, "C", aarya.figure.pt(10.0 + lean, -128.0))
-    aarya.figure.place(mut flame, " ", aarya.figure.pt(6.0 + lean, -140.0))
-    aarya.figure.place(mut flame, " ", aarya.figure.pt(lean, -150.0))
-    aarya.figure.place(mut flame, "C", aarya.figure.pt(-6.0 + lean, -140.0))
-    aarya.figure.place(mut flame, " ", aarya.figure.pt(-10.0 + lean, -128.0))
-    aarya.figure.place(mut flame, " ", aarya.figure.pt(0.0, -120.0))
-    aarya.figure.paint(mut v, LAMP, flame)
-    let glow = ""
-    aarya.figure.oval(mut glow, aarya.figure.pt(lean * 0.5, -136.0), 26.0, 30.0)
-    aarya.figure.tinted(mut v, LAMP, ".22", glow)
-    v.close()
+    aarya.figure.place(mut flame, "M", aarya.figure.pt(x - 5.0, -126.0))
+    aarya.figure.place(mut flame, "Q", aarya.figure.pt(x - 5.0, -136.0))
+    aarya.figure.place(mut flame, " ", aarya.figure.pt(x + flicker, -146.0))
+    aarya.figure.place(mut flame, "Q", aarya.figure.pt(x + 5.0, -136.0))
+    aarya.figure.place(mut flame, " ", aarya.figure.pt(x + 5.0, -126.0))
+    flame.push("Z")
+    aarya.figure.paint(mut v, 0xffd76a, flame)
+    let bowl = ""
+    aarya.figure.place(mut bowl, "M", aarya.figure.pt(x - 13.0, -126.0))
+    aarya.figure.place(mut bowl, "L", aarya.figure.pt(x + 13.0, -126.0))
+    aarya.figure.place(mut bowl, "Q", aarya.figure.pt(x, -106.0))
+    aarya.figure.place(mut bowl, " ", aarya.figure.pt(x - 13.0, -126.0))
+    bowl.push("Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, bowl)
 }
 
-/// The royal couch: turned legs, a carved frame, a white mattress and a red bolster at its head.
+/// Her couch: a low red frame on round gold feet, a pale mattress and a headboard like a petal.
 priv fn couch<Msg: std.Storable>(mut v: web.View<Msg>) {
-    let legs = ""
-    for x in [COUCH_LEFT + 22.0, COUCH_LEFT + 66.0, COUCH_RIGHT - 66.0, COUCH_RIGHT - 22.0] {
-        aarya.figure.capsule(mut legs, aarya.figure.pt(x, 16.0), 9.0, aarya.figure.pt(x, -30.0), 7.0)
-    }
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.BARK, 2.6, legs)
-    let frame = ""
-    aarya.figure.place(mut frame, "M", aarya.figure.pt(COUCH_LEFT, -30.0))
-    aarya.figure.place(mut frame, "L", aarya.figure.pt(COUCH_RIGHT, -30.0))
-    aarya.figure.place(mut frame, "L", aarya.figure.pt(COUCH_RIGHT, -48.0))
-    aarya.figure.place(mut frame, "L", aarya.figure.pt(COUCH_LEFT, -48.0))
-    frame.push("Z")
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 2.8, frame)
-    let line = ""
-    aarya.figure.place(mut line, "M", aarya.figure.pt(COUCH_LEFT + 10.0, -39.0))
-    aarya.figure.place(mut line, "L", aarya.figure.pt(COUCH_RIGHT - 10.0, -39.0))
-    aarya.figure.stroke(mut v, aarya.backgrounds.RED_DEEP, 2.4, line)
-    // The head board, at her head, and the mattress she lies on.
-    let board = ""
-    aarya.figure.place(mut board, "M", aarya.figure.pt(COUCH_LEFT - 4.0, -30.0))
-    aarya.figure.place(mut board, "L", aarya.figure.pt(COUCH_LEFT + 18.0, -30.0))
-    aarya.figure.place(mut board, "L", aarya.figure.pt(COUCH_LEFT + 18.0, -124.0))
-    aarya.figure.place(mut board, "C", aarya.figure.pt(COUCH_LEFT + 18.0, -140.0))
-    aarya.figure.place(mut board, " ", aarya.figure.pt(COUCH_LEFT - 4.0, -140.0))
-    aarya.figure.place(mut board, " ", aarya.figure.pt(COUCH_LEFT - 4.0, -124.0))
-    board.push("Z")
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.YELLOW, 2.8, board)
-    let bed = ""
-    aarya.figure.place(mut bed, "M", aarya.figure.pt(COUCH_LEFT + 4.0, -48.0))
-    aarya.figure.place(mut bed, "L", aarya.figure.pt(COUCH_RIGHT - 4.0, -48.0))
-    aarya.figure.place(mut bed, "L", aarya.figure.pt(COUCH_RIGHT - 4.0, COUCH_TOP))
-    aarya.figure.place(mut bed, "L", aarya.figure.pt(COUCH_LEFT + 4.0, COUCH_TOP))
-    bed.push("Z")
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.WHITE, 2.6, bed)
-    let bolster = ""
-    aarya.figure.capsule(mut bolster, aarya.figure.pt(COUCH_LEFT + 26.0, COUCH_TOP - 10.0), 14.0, aarya.figure.pt(COUCH_LEFT + 54.0, COUCH_TOP - 10.0), 14.0)
-    aarya.backgrounds.inked(mut v, aarya.backgrounds.RED, 2.4, bolster)
+    let shadow = ""
+    aarya.figure.oval(mut shadow, aarya.figure.pt((COUCH_LEFT + COUCH_RIGHT) * 0.5, 20.0), 170.0, 11.0)
+    aarya.figure.tinted(mut v, NIGHTFALL.sky, ".3", shadow)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-196-30C-206-88-200-138-182-156-160-138-154-88-160-30Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-190-34C-198-86-194-126-182-142-168-126-162-86-166-34Z")
+    let feet = ""
+    for x in [-168.0f32, -34.0, 102.0] { aarya.figure.capsule(mut feet, aarya.figure.pt(x, -24.0), 9.0, aarya.figure.pt(x, 10.0), 6.0) }
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, feet)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-186-62H116Q124-62 124-54V-44H-190V-54Q-190-62-186-62Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-194-46H128V-26Q128-20 122-20H-188Q-194-20-194-26Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-194-48H128V-42H-194Z")
 }

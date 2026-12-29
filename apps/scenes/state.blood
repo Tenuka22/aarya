@@ -8,7 +8,34 @@ priv const LONGEST: f32 = 0.1
 pub enum Msg {
     Pause
     Again
+    /// Goes to a bubble of the lesson.
+    Go(u64)
+    /// Pauses the lesson, goes on with it, or tells it again from the beginning.
+    Hold
+    /// Answers the question.
+    Pick(u64)
 }
+
+/// The recorded voice of the bubble the narrator is on.
+@derive(Copy, Eq, Show)
+pub enum Voice {
+    /// Asked for, and not heard yet.
+    Waiting
+    Speaking
+    /// Said, stopped, or not to be had: the whole line is shown.
+    Silent
+}
+
+/// The `<audio>` element that `public/voice/voice.js` plays.
+pub const VOICE: str = "voice"
+/// A voice that has not begun after this long is not waited for.
+priv const PATIENCE_MS: u32 = 6000
+/// The timers of a lesson.
+priv const PATIENCE: u32 = 1
+priv const ONWARD: u32 = 2
+/// How long a right answer is praised before the lesson goes on.
+priv const PRAISE: u32 = 3
+priv const PRAISE_MS: u32 = 2000
 
 /// What a scene needs besides the one it follows. None of it moves by itself: a second figure
 /// holding one pose, where the nelum open, or the clip the elephant's legs are read from.
@@ -17,8 +44,9 @@ pub enum Set {
     Tusita(aarya.rig.Shot)
     /// Where the nelum open.
     Lumbini(aarya.scenes.lumbini.Path)
-    /// The elephant's walk, which the dream reads at the moment it needs.
-    Dream(aarya.rig.Clip)
+    /// The elephant's walk, which the dream reads at the moment it needs, the son it foretells, and the king
+    /// she tells it to.
+    Dream { walk: aarya.rig.Clip, child: aarya.rig.Shot, king: aarya.rig.Shot }
     /// Nothing but the road, which passes by itself.
     Road
     /// The child, and how large his mother is drawn and where, so her hand holds the branch.
@@ -40,6 +68,25 @@ pub struct State {
     priv arrival: Option<u32>
     /// Whether the island draws the lesson's own links, which the path on the front page needs.
     pub lesson: bool
+    /// The lesson is told as a chat: the narrator speaks one bubble at a time and the learner taps on.
+    /// `actor` is then the narrator, and `time` counts from the start of the bubble.
+    pub chat: bool
+    /// The bubble the narrator is on.
+    pub step: u64
+    /// The one the narrator tells of. Empty unless she tells the lesson.
+    pub guests: Vec<Guest>
+    pub voice: Voice
+    /// How far into the voice the learner has heard, in seconds.
+    pub heard: f32
+    /// The browser allows no sound before the first click, so the lesson runs without it until then.
+    pub muted: bool
+    /// The question she is asking, the wrong answers given to it so far, and whether it is solved.
+    pub ask: Option<u64>
+    pub tried: Vec<u64>
+    pub solved: bool
+    /// Which questions are answered, and how many of them at the first try.
+    pub answered: Vec<bool>
+    pub firsts: u64
 }
 
 /// The island is opened with a scene's slug, or `learn:<slug>` for the lesson page.
@@ -47,6 +94,7 @@ pub fn start(init: str) -> State {
     let lesson = init.starts_with("learn:")
     let slug = if lesson { init[6..] } else { init[0..init.len()] }
     let scene = Scene.from_slug(slug) ?? .FiveObservations
+    if lesson && scene.told() { return told(scene) }
     let who = scene.who()
     let body = who.body()
     let script = match scene {
@@ -76,7 +124,139 @@ pub fn start(init: str) -> State {
     }
     let set = set_of(scene, body, moves)
     let actor = aarya.rig.Actor.new(body, moves, act, facing, "")
-    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival, lesson }
+    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival, lesson, chat: false, step: 0, guests: [], voice: .Waiting, heard: 0.0, muted: false, ask: .None, tried: [], solved: false, answered: [], firsts: 0 }
+}
+
+/// The narrator, turned a little toward her bubble.
+priv const TELLING: f32 = 22.0
+
+/// A lesson the narrator tells, one bubble at a time.
+priv fn told(scene: Scene) -> State {
+    let who: aarya.characters.Who = .Narrator
+    let moves = who.moves()
+    let set = set_of(scene, who.body(), moves)
+    let actor = aarya.rig.Actor.new(who.body(), moves, moves.named("Stand") ?? 0, TELLING, "")
+    let script = lesson_of(scene)
+    let answered = [false for _ in script.asks]
+    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival: .None, lesson: true, chat: true, step: 0, guests: [Guest.new(cue_of(scene, 0))], voice: .Waiting, heard: 0.0, muted: false, ask: .None, tried: [], solved: false, answered: move answered, firsts: 0 }
+}
+
+/// Goes to a bubble, and plays on from there.
+priv fn turn_to(mut s: State, step: u64, mut cmds: web.Cmds<Msg>) {
+    if !s.playing {
+        s.playing = true
+        cmds.raf(1)
+    }
+    s.step = step
+    s.ask = .None
+    s.guests[0].follow(cue_of(s.scene, step), s.still)
+    say(mut s, mut cmds)
+}
+
+/// Goes on from what she has said: to the question behind it, if it is not answered yet, or to the next bubble.
+priv fn forward(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if s.ask is .None && s.next_ask() is .Some(i) {
+        s.ask = .Some(i)
+        s.tried = []
+        s.solved = false
+        say(mut s, mut cmds)
+    } else if !s.on_last() { turn_to(mut s, s.step + 1, mut cmds) } else { s.ask = .None }
+}
+
+/// Takes an answer. A right one is cheered and the lesson goes on; after a wrong one there is another try.
+priv fn pick(mut s: State, choice: u64, mut cmds: web.Cmds<Msg>) {
+    let asked = match s.ask { .Some(i) => i, .None => { return } }
+    if s.solved || s.tried.contains(choice) { return }
+    cmds.port(VOICE, "pause")
+    hush(mut s)
+    if choice != s.script.asks[asked].right {
+        s.tried.push(choice)
+        s.actor.play(s.moves, s.moves.named("Think") ?? 0)
+        return
+    }
+    if s.tried.is_empty() { s.firsts += 1 }
+    s.solved = true
+    s.answered[asked] = true
+    s.actor.play(s.moves, s.moves.named("Clap") ?? 0)
+    cmds.timeout(PRAISE, PRAISE_MS)
+}
+
+/// How far into a bubble it is shown to people who ask for less motion: once all is in its place.
+priv const SETTLED: f32 = 3.0
+
+/// The address of a line's or a question's voice, counted as `saying` does.
+priv fn State.voice_file(s: State, i: u64) -> str { "/voice/$UNIT/${s.scene.slug()}/${i + 1}.mp3" }
+
+/// Says the bubble she is on, or asks her question, from its first word. The picture stays under a question.
+priv fn say(mut s: State, mut cmds: web.Cmds<Msg>) {
+    hush(mut s)
+    s.voice = .Waiting
+    s.heard = 0.0
+    if s.ask is .None { s.time = if s.still { SETTLED } else { 0.0 } }
+    let next = if s.ask is .None && s.next_ask() is .Some(i) { s.voice_file(s.script.lines.len() + i) } else if s.on_last() { "" } else { s.voice_file(s.step + 1) }
+    cmds.port(VOICE, "play\n${s.voice_file(s.saying())}\n$next")
+    cmds.timeout(PATIENCE, PATIENCE_MS)
+}
+
+priv fn hush(mut s: State) {
+    s.voice = .Silent
+    s.actor.speech.speak(false)
+    s.actor.play(s.moves, s.moves.named("Stand") ?? 0)
+}
+
+/// Pauses the lesson, goes on with it, or tells it again from the beginning.
+priv fn hold(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if s.over() {
+        s.answered = [false for _ in s.script.asks]
+        s.firsts = 0
+        turn_to(mut s, 0, mut cmds)
+    } else if s.playing {
+        s.playing = false
+        cmds.port(VOICE, "pause")
+    } else {
+        s.playing = true
+        cmds.raf(1)
+        if s.voice != .Silent { cmds.port(VOICE, "resume") } else if s.still { cmds.timeout(ONWARD, 1200) }
+    }
+}
+
+/// What the `<audio>` element reports. The words and the lips follow its clock, not ours.
+priv fn hear(mut s: State, ev: web.PortEvent, mut cmds: web.Cmds<Msg>) -> bool {
+    if ev.event == "ready" {
+        say(mut s, mut cmds)
+    } else if ev.event == "at" {
+        // Something outside the page, such as a media key, may set it going again.
+        if !s.playing {
+            s.playing = true
+            cmds.raf(1)
+        }
+        let began = s.voice != .Speaking
+        if began {
+            // The voice may come late, after a slow load, so what is shown starts again with it.
+            if !s.still && s.ask is .None { s.time = 0.0 }
+            s.voice = .Speaking
+            s.actor.speech = aarya.rig.Speech.timed(s.script.voice[s.saying()])
+            s.actor.speech.speak(true)
+            s.actor.play(s.moves, s.moves.named("Talk") ?? 0)
+        }
+        s.heard = (std.num.parse_f64(ev.data) ?? 0.0).to_f32()
+        s.actor.speech.seek(s.heard)
+        // The next frame draws it, unless less motion was asked for and there are no frames.
+        return began || s.still
+    } else if ev.event == "key" {
+        if ev.data == "back" { if s.step > 0 { turn_to(mut s, s.step - 1, mut cmds) } }
+        else if ev.data == "on" { if !s.on_last() { turn_to(mut s, s.step + 1, mut cmds) } }
+        else if (ev.data == "pause") == (s.playing && !s.over()) { hold(mut s, mut cmds) }
+    } else if ev.event == "paused" {
+        s.playing = false
+    } else if ev.event == "muted" || ev.event == "aloud" {
+        s.muted = ev.event == "muted"
+    } else {
+        hush(mut s)
+        // Without motion there are no frames to count the time by.
+        if ev.event == "ended" && s.still { cmds.timeout(ONWARD, 1200) }
+    }
+    true
 }
 
 /// One act of its own, for a scene with a part written for it.
@@ -84,13 +264,13 @@ priv fn one(move name: str, move clip: aarya.rig.Clip, idle: f32, mood: aarya.ri
     aarya.rig.Moves { acts: [aarya.rig.Act { name: move name, hold: move clip, blend: 0.4, idle, mood }] }
 }
 
+/// Someone standing still.
+priv fn still_of(who: aarya.characters.Who, facing: f32) -> aarya.rig.Shot { aarya.rig.Actor.new(who.body(), who.moves(), 0, facing, "").shot }
+
 priv fn set_of(scene: Scene, body: aarya.rig.Body, moves: aarya.rig.Moves) -> Set {
     match scene {
-        .FiveObservations => {
-            let maya: aarya.characters.Who = .MahaMaya
-            .Tusita(aarya.rig.Actor.new(maya.body(), maya.moves(), 0, 0.0, "").shot)
-        }
-        .Dream => .Dream(aarya.characters.elephant.walk_with_lotus())
+        .FiveObservations => .Tusita(still_of(.MahaMaya, 0.0))
+        .Dream => .Dream { walk: aarya.characters.elephant.walk_with_lotus(), child: still_of(.Infant, 0.0), king: still_of(.Suddhodana, -26.0) }
         .Journey => .Road
         .Birth => {
             let child: aarya.characters.Who = .Infant
@@ -121,6 +301,9 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) 
             s = start(s.init())
             if idle { cmds.raf(1) }
         }
+        .Go(step) => { if step < s.script.lines.len() { turn_to(mut s, step, mut cmds) } }
+        .Hold => hold(mut s, mut cmds)
+        .Pick(choice) => pick(mut s, choice, mut cmds)
     }
     true
 }
@@ -130,14 +313,40 @@ pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool 
         .Frame(_, f) => {
             if !s.playing || s.still { return false }
             cmds.raf(1)
-            play(mut s, std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST))
+            let dt = std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST)
+            if !s.chat { play(mut s, dt) } else if dt > 0.0 {
+                s.time += dt
+                // The springs need short steps, however long a frame took.
+                let steps = (dt * 60.0 - 0.01).to_u32() + 1
+                for _ in 0..steps {
+                    s.actor.step(s.moves, dt / steps.to_f32())
+                    s.guests[0].step(dt / steps.to_f32())
+                }
+                if s.ask is .None && s.voice == .Silent && s.time >= s.lasts() && !s.over() { forward(mut s, mut cmds) }
+            }
             true
+        }
+        .Port(p) if p.id == VOICE => hear(mut s, p, mut cmds)
+        .Timeout(ONWARD) => {
+            let on = s.still && s.playing && s.ask is .None && s.voice == .Silent && !s.over()
+            if on { forward(mut s, mut cmds) }
+            on
+        }
+        .Timeout(PRAISE) => {
+            let on = s.solved && s.ask is .Some(_)
+            if on { forward(mut s, mut cmds) }
+            on
+        }
+        .Timeout(_) => {
+            let late = s.voice == .Waiting && s.playing
+            if late { hush(mut s) }
+            late
         }
         .Media(_, less) => {
             if s.still && !less {
-                s = start(s.init())
+                if !s.chat { s = start(s.init()) }
                 cmds.raf(1)
-            } else if less { play(mut s, s.script.ends() + 1.0 - s.time) }
+            } else if less { if s.chat { s.time = SETTLED } else { play(mut s, s.script.ends() + 1.0 - s.time) } }
             s.still = less
             less
         }

@@ -60,6 +60,33 @@ pub fn Speech.of(text: str) -> Speech {
     Speech { cues: move cues, time: 0.0, on: false }
 }
 
+/// One word of a recorded voice, and the seconds at which it begins and ends.
+pub struct Spoken { pub text: str, pub from: f32, pub until: f32 }
+
+/// Times the mouth to a recorded voice: each word's shapes fill the time the word takes.
+pub fn Speech.timed(words: [Spoken]) -> Speech {
+    let cues: Vec<Cue> = []
+    let end: f32 = 0.0
+    for w in words {
+        cues.push(Cue { until: w.from, mouth: Mouth {} })
+        let whole: f32 = 0.0
+        for i in 0..w.text.len() { if viseme(w.text.byte(i)) is .Some((_, seconds)) { whole += seconds } }
+        let at: f32 = 0.0
+        for i in 0..w.text.len() {
+            if viseme(w.text.byte(i)) is .Some((mouth, seconds)) {
+                at += seconds
+                cues.push(Cue { until: w.from + (w.until - w.from) * at / whole, mouth })
+            }
+        }
+        end = w.until
+    }
+    cues.push(Cue { until: end + REST, mouth: Mouth {} })
+    Speech { cues: move cues, time: 0.0, on: false }
+}
+
+/// Moves to the moment the recorded voice has reached.
+pub fn Speech.seek(mut s: Speech, time: f32) { s.time = time }
+
 /// Starts the line from its first word, or stops it.
 pub fn Speech.speak(mut s: Speech, on: bool) {
     if on && !s.on { s.time = 0.0 }

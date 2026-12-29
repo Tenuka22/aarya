@@ -128,7 +128,7 @@
 .stage svg { display: block; flex: none; width: calc(var(--tall) * .745); height: var(--tall); }
 .stage .reference { min-width: 0; height: var(--tall); object-fit: contain; }
 /* A model that is wider than it is tall, such as the elephant. */
-.stage svg.wide { width: min(100%, calc(var(--tall) * 1.25)); height: auto; }
+.stage svg.wide { width: calc(var(--tall) * .95); height: auto; }
 @media (max-width: 760px) {
   .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 16px; padding: 16px; }
   .studio h1, .controls, .stage { grid-area: auto; }

@@ -182,7 +182,7 @@ priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, side:
         let k = near * std.f32.smoothstep(0.7, 0.3, shut)
         aarya.figure.oval(mut spark, aarya.figure.pt(s.at.x + w * 0.3, s.at.y - tall * 0.32 + 4.0 * std.f32.max(shut, 0.0)), w * 0.36 * k, 4.2 * k)
         aarya.figure.oval(mut spark, aarya.figure.pt(s.at.x - w * 0.34, s.at.y + tall * 0.4 + 4.0 * std.f32.max(shut, 0.0)), w * 0.17 * k, 2.0 * k)
-        aarya.figure.paint(mut v, 0xffffff, spark)
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, spark)
     } else {
         let bow = std.f32.lerp(7.0, 12.0, std.f32.smoothstep(0.8, 1.4, smile))
         let d = ""
@@ -219,7 +219,7 @@ priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, smil
         aarya.figure.place(mut d, "Q", aarya.figure.pt(c.x, low + 6.0))
         aarya.figure.place(mut d, " ", aarya.figure.pt(c.x - half, corner))
         d.push("Z")
-        aarya.figure.paint(mut v, 0x8e3c34, d)
+        aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, d)
     } else {
         aarya.figure.stroke(mut v, FACE.lip, 4.0 * near, d)
     }

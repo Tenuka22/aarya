@@ -10,11 +10,31 @@ pub const DREAM_FACING: f32 = 8.0
 
 priv fn dream_lines() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "පසළොස්වක පෝය", pali: "Puṇṇamā", english: "On the full-moon night of the festival the queen keeps the precepts and lies down to sleep." },
-        aarya.scenes.Line { sinhala: "සුදු ඇතෙක්", pali: "Seto hatthī", english: "A white elephant comes down, a white lotus in his silver trunk." },
-        aarya.scenes.Line { sinhala: "තෙවරක් ප්‍රදක්ෂිණා", pali: "Tikkhattuṁ padakkhiṇaṁ", english: "Three times he goes round her couch, keeping it on his right." },
-        aarya.scenes.Line { sinhala: "දකුණු ඇලය", pali: "Dakkhiṇapassaṁ", english: "He touches her right side, and seems to enter her womb." },
-        aarya.scenes.Line { sinhala: "සිහිනය කී කල", pali: "Supinaṁ", english: "In the morning she tells the king, and the brahmins say a son will be born." },
+        aarya.scenes.Line { sinhala: "පසළොස්වක පෝය", pali: "Puṇṇamā", english: "On the full-moon night of the festival the queen keeps the precepts and lies down to sleep.", meaning: "උත්සවයේ පුන් පොහෝ රැයේ දේවිය සිල් සමාදන් වී නිදා ගනී." },
+        aarya.scenes.Line { sinhala: "සුදු ඇතෙක්", pali: "Seto hatthī", english: "A white elephant comes down, a white lotus in his silver trunk.", meaning: "සුදු ඇතෙක් රිදීවන් සොඬින් සුදු නෙළුමක් ගෙන පහළට එයි." },
+        aarya.scenes.Line { sinhala: "තෙවරක් ප්‍රදක්ෂිණා", pali: "Tikkhattuṁ padakkhiṇaṁ", english: "Three times he goes round her couch, keeping it on his right.", meaning: "ඇතා යහන දකුණු පසට සිටින සේ තෙවරක් එය වටා යයි." },
+        aarya.scenes.Line { sinhala: "දකුණු ඇලය", pali: "Dakkhiṇapassaṁ", english: "He touches her right side, and seems to enter her womb.", meaning: "ඇතා ඇගේ දකුණු ඇලය ස්පර්ශ කර කුසට පිවිසෙන්නාක් මෙන් පෙනේ." },
+        aarya.scenes.Line { sinhala: "සිහිනය කී කල", pali: "Supinaṁ", english: "In the morning she tells the king. The brahmins say she will have a son, who will be a great king, or a Buddha.", meaning: "උදෑසන දේවිය සිහිනය රජුට පවසයි. ඇයට පුතෙකු ලැබෙන බවත්, ඔහු සක්විති රජෙකු හෝ බුදුවරයෙකු වන බවත් බමුණෝ කියති." },
+    ]
+}
+
+pub fn dream_questions() -> Vec<aarya.scenes.Ask> {
+    [
+        aarya.scenes.Ask {
+            after: 1, right: 2
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "What did the elephant carry in his trunk?", meaning: "ඇතා සොඬින් ගෙන ආවේ කුමක් ද?" }
+            choices: [aarya.scenes.Choice { text: "A lamp", meaning: "පහනක්" }, aarya.scenes.Choice { text: "A crown", meaning: "ඔටුන්නක්" }, aarya.scenes.Choice { text: "A white lotus", meaning: "සුදු නෙළුමක්" }]
+        },
+        aarya.scenes.Ask {
+            after: 2, right: 0
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How many times did he go round her?", meaning: "ඇතා දේවිය වටා කී වරක් ගියේ ද?" }
+            choices: [aarya.scenes.Choice { text: "Three times", meaning: "තෙවරක්" }, aarya.scenes.Choice { text: "Once", meaning: "එක් වරක්" }, aarya.scenes.Choice { text: "Seven times", meaning: "සත් වරක්" }]
+        },
+        aarya.scenes.Ask {
+            after: 4, right: 1
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "What did the brahmins say her son would be?", meaning: "පුතා කවුරු වන බව බමුණෝ කීවෝ ද?" }
+            choices: [aarya.scenes.Choice { text: "A merchant", meaning: "වෙළෙන්දෙක්" }, aarya.scenes.Choice { text: "A great king, or a Buddha", meaning: "සක්විති රජෙක් හෝ බුදුවරයෙක්" }, aarya.scenes.Choice { text: "A brahmin", meaning: "බමුණෙක්" }]
+        },
     ]
 }
 
@@ -58,16 +78,24 @@ pub struct Round {
 
 /// How far round he has come, in degrees. He starts and stops gently, so nothing jolts.
 priv fn gone_round(time: f32) -> f32 {
-    let u = aarya.rig.clamp01((time - FROM) / (TILL - FROM))
-    (u - 0.8 * aarya.rig.sin_deg(u * 360.0) / 6.2831855) * ROUND
+    eased((time - FROM) / (TILL - FROM)) * ROUND
+}
+
+/// A share of the way, from 0 to 1, that starts and stops gently.
+priv fn eased(share: f32) -> f32 {
+    let u = aarya.rig.clamp01(share)
+    u - 0.8 * aarya.rig.sin_deg(u * 360.0) / 6.2831855
 }
 
 pub fn round_at(time: f32) -> Round {
-    let a = gone_round(time)
+    // He comes in as he arrives and fades as the light takes him.
+    on_round(gone_round(time), std.f32.smoothstep(COMES, COMES + 0.9, time) * (1.0 - std.f32.smoothstep(ENTERS, GONE, time)))
+}
+
+/// Where he is `a` degrees round the couch.
+priv fn on_round(a: f32, shown: f32) -> Round {
     let across = aarya.rig.sin_deg(a)
     let depth = -aarya.rig.cos_deg(a)
-    // He comes in as he arrives and fades as the light takes him.
-    let shown = std.f32.smoothstep(COMES, COMES + 0.9, time) * (1.0 - std.f32.smoothstep(ENTERS, GONE, time))
     let k = (depth + 1.0) * 0.5
     Round {
         x: MIDDLE + WIDE * across,

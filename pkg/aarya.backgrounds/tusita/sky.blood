@@ -1,35 +1,181 @@
-/// The sky all of Tusita shares: its blues, stars and clouds.
+/// The sky all of Tusita shares: dawn bands from sky blue overhead to gold at the horizon, the sun's glow
+/// and rays, stars, clouds at several depths, and the petals and sparkles that drift through the heavens.
+/// Every colour is the shared theme.
 namespace aarya.backgrounds.tusita
 
-priv fn sky<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, 0xc9d3f7, "M-290-284H290V68H-290Z")
-    aarya.figure.paint(mut v, 0xd9e0fb, "M-290-170C-140-210 140-210 290-170V68H-290Z")
-    aarya.figure.paint(mut v, 0xe9ebfd, "M-290-84C-140-120 140-120 290-84V68H-290Z")
-    let stars = ""
-    for i in 0..22u32 {
-        let k = i.to_f32()
-        let r = 1.0 + aarya.rig.chance(k + 0.3)
-        aarya.figure.oval(mut stars, aarya.figure.pt(-280.0 + aarya.rig.chance(k) * 560.0, -276.0 + aarya.rig.chance(k + 0.5) * 110.0), r, r)
+/// A four-pointed sparkle of radius `r` centred on (x, y).
+pub fn sparkle(mut d: str, x: f32, y: f32, r: f32) {
+    let s = r * 0.18
+    aarya.figure.place(mut d, "M", aarya.figure.pt(x, y - r))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x + s, y - s))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x + r, y))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x + s, y + s))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x, y + r))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x - s, y + s))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x - r, y))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x - s, y - s))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x, y - r))
+    d.push("Z")
+}
+
+/// A pointed petal running from `a` to `b`, `w` wide at its fullest.
+pub fn leaf(mut d: str, a: aarya.figure.Pt, b: aarya.figure.Pt, w: f32) {
+    let len = std.f32.max(((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)).sqrt(), 0.01)
+    let nx = -(b.y - a.y) / len * w * 2.0
+    let ny = (b.x - a.x) / len * w * 2.0
+    let mid = aarya.figure.pt((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+    aarya.figure.place(mut d, "M", a)
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(mid.x + nx, mid.y + ny))
+    aarya.figure.place(mut d, " ", b)
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(mid.x - nx, mid.y - ny))
+    aarya.figure.place(mut d, " ", a)
+    d.push("Z")
+}
+
+/// A lotus in bloom seen from the side: a cup of outer petals in `fill`, a paler heart, and a seat.
+pub fn lotus_bloom<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32, fill: u32) {
+    let outer = ""
+    for lean in [-60.0f32, -30.0, 0.0, 30.0, 60.0] {
+        let tip = aarya.figure.pt(x + aarya.rig.sin_deg(lean) * 30.0 * size, y - aarya.rig.cos_deg(lean) * 34.0 * size)
+        leaf(mut outer, aarya.figure.pt(x, y), tip, 9.0 * size)
     }
-    aarya.figure.paint(mut v, 0xfff4c8, stars)
+    aarya.figure.paint(mut v, fill, outer)
+    aarya.figure.stroke(mut v, 0xc9647a, 1.2 * size, outer)
+    let heart = ""
+    for lean in [-30.0f32, 0.0, 30.0] {
+        let tip = aarya.figure.pt(x + aarya.rig.sin_deg(lean) * 20.0 * size, y - aarya.rig.cos_deg(lean) * 26.0 * size)
+        leaf(mut heart, aarya.figure.pt(x, y), tip, 5.0 * size)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, heart)
+    let seat = ""
+    aarya.figure.oval(mut seat, aarya.figure.pt(x, y + 2.0 * size), 16.0 * size, 4.0 * size)
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, seat)
 }
 
-priv fn cloud<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32, x: f32, y: f32, size: f32) {
+/// Petals drifting through the air: lotus pink and ivory, each a small leaf shape.
+pub fn drifting<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let pink = ""
+    let cream = ""
+    let sparks = ""
+    for i in 0..20u32 {
+        let k = i.to_f32()
+        let x = -272.0 + aarya.rig.chance(k) * 544.0 + aarya.rig.sin_deg(time * 20.0 + k * 3.0) * 8.0
+        let y = -230.0 + aarya.rig.chance(k + 0.5) * 250.0
+        let s = 2.2 + aarya.rig.chance(k + 0.2) * 1.6
+        if i % 2 == 0 {
+            leaf(mut pink, aarya.figure.pt(x - 2.5 * s, y), aarya.figure.pt(x + 2.5 * s, y + s), s * 0.9)
+        } else {
+            leaf(mut cream, aarya.figure.pt(x - 2.5 * s, y), aarya.figure.pt(x + 2.5 * s, y + s), s * 0.9)
+        }
+        if i % 4 == 1 { sparkle(mut sparks, x + 6.0, y - 6.0, 2.6 + s * 0.5) }
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, pink)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, cream)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, sparks)
+}
+
+/// The rising bands of dawn: each band lies below the one above it, so the sky runs from sky blue overhead,
+/// through lotus, to gold at the horizon.
+priv fn dawn<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY_TINT, "M-290-284H290V68H-290Z")
+    aarya.figure.tinted(mut v, aarya.figure.theme.SKY, ".3", "M-290-284H290V-214C140-240-140-240-290-214Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS_TINT, "M-290-164C-140-190 140-190 290-164V68H-290Z")
+    aarya.figure.tinted(mut v, aarya.figure.theme.LOTUS, ".35", "M-290-120C-140-146 140-146 290-120V68H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS_TINT, "M-290-80C-140-104 140-104 290-80V68H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-290-44C-140-66 140-66 290-44V68H-290Z")
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD, ".35", "M-290-16C-140-34 140-34 290-16V68H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-290 6C-140-6 140-6 290 6V68H-290Z")
+}
+
+/// The stars of the upper sky. Some are four-pointed sparkles that brighten and dim.
+priv fn stars<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let dots = ""
+    let sparkles = ""
+    for i in 0..30u32 {
+        let k = i.to_f32()
+        let x = -282.0 + aarya.rig.chance(k) * 564.0
+        let y = -278.0 + aarya.rig.chance(k + 0.5) * 118.0
+        let r = 1.0 + aarya.rig.chance(k + 0.3) * 1.2
+        if i % 5 == 0 {
+            sparkle(mut sparkles, x, y, 4.0 + r * (1.0 + 0.35 * aarya.rig.sin_deg(time * 60.0 + k * 40.0)))
+        } else {
+            aarya.figure.oval(mut dots, aarya.figure.pt(x, y), r, r)
+        }
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, dots)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, sparkles)
+}
+
+/// The sun, low over the horizon: a glow of soft discs, rays fanning up from it, and a gold core.
+priv fn sun<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let cx = 118.0f32
+    let cy = -30.0f32
+    let rays = ""
+    for i in 0..13u32 {
+        let a = -172.0 + i.to_f32() * 13.0 + aarya.rig.sin_deg(time * 3.0 + i.to_f32()) * 1.5
+        aarya.figure.place(mut rays, "M", aarya.figure.pt(cx, cy))
+        aarya.figure.place(mut rays, "L", aarya.figure.pt(cx + aarya.rig.cos_deg(a - 3.0) * 420.0, cy + aarya.rig.sin_deg(a - 3.0) * 420.0))
+        aarya.figure.place(mut rays, "L", aarya.figure.pt(cx + aarya.rig.cos_deg(a + 3.0) * 420.0, cy + aarya.rig.sin_deg(a + 3.0) * 420.0))
+        rays.push("Z")
+    }
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD, ".16", rays)
+    for (r, op) in [(230.0f32, ".16"), (150.0, ".22"), (88.0, ".32")] {
+        let glow = ""
+        aarya.figure.oval(mut glow, aarya.figure.pt(cx, cy), r, r)
+        aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, op, glow)
+    }
+    let core = ""
+    aarya.figure.oval(mut core, aarya.figure.pt(cx, cy), 40.0, 40.0)
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD, ".6", core)
+    let disc = ""
+    aarya.figure.oval(mut disc, aarya.figure.pt(cx, cy), 24.0, 24.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, disc)
+}
+
+/// The sky with all its parts, drawn back to front.
+priv fn sky<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    dawn(mut v)
+    stars(mut v, time)
+    sun(mut v, time)
+}
+
+/// The puffs of one cloud as a single outline.
+priv fn puffs(x: f32, y: f32, size: f32) -> str {
     let d = ""
-    for (dx, dy, r) in [(-44.0f32, 2.0f32, 14.0f32), (-24.0, -6.0, 20.0), (2.0, -12.0, 24.0), (28.0, -5.0, 19.0), (48.0, 3.0, 13.0)] { aarya.figure.oval(mut d, aarya.figure.pt(x + dx * size, y + dy * size), r * size, r * size) }
+    for (dx, dy, r) in [(-44.0f32, 2.0f32, 14.0f32), (-24.0, -6.0, 20.0), (2.0, -12.0, 24.0), (28.0, -5.0, 19.0), (48.0, 3.0, 13.0)] {
+        aarya.figure.oval(mut d, aarya.figure.pt(x + dx * size, y + dy * size), r * size, r * size)
+    }
     aarya.figure.capsule(mut d, aarya.figure.pt(x - 48.0 * size, y + 6.0 * size), 11.0 * size, aarya.figure.pt(x + 50.0 * size, y + 6.0 * size), 11.0 * size)
-    aarya.figure.paint(mut v, ink, d)
+    d
 }
 
+/// A cloud: a lotus-tinted underside, a pale body, and gold-tinted crowns where the dawn catches it.
+pub fn cloud<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32, body: u32, under: u32) {
+    aarya.figure.paint(mut v, under, puffs(x, y + 6.0 * size, size))
+    aarya.figure.paint(mut v, body, puffs(x, y, size))
+    let lit = ""
+    for (dx, dy, r) in [(-22.0f32, -10.0f32, 8.0f32), (4.0, -18.0, 9.0), (30.0, -9.0, 7.0)] {
+        aarya.figure.oval(mut lit, aarya.figure.pt(x + dx * size, y + dy * size), r * size, r * size * 0.6)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, lit)
+}
+
+/// The clouds far off in the sky, at several depths, drifting slowly.
 priv fn far_clouds<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "far-clouds") { v =>
-        for (x, y, size, pace) in [(-120.0f32, -196.0f32, 0.7f32, 17.0f32), (190.0, -232.0, 0.6, 13.0), (-46.0, -92.0, 0.6, 11.0)] { cloud(mut v, 0xf3f5ff, x + aarya.rig.sin_deg(time * pace) * 9.0, y, size) }
+        for (x, y, size, pace) in [(-150.0f32, -206.0f32, 0.8f32, 17.0f32), (176.0, -240.0, 0.7, 13.0), (-40.0, -128.0, 0.55, 11.0), (250.0, -150.0, 0.8, 15.0)] {
+            cloud(mut v, x + aarya.rig.sin_deg(time * pace) * 9.0, y, size, aarya.figure.theme.IVORY, aarya.figure.theme.LOTUS_TINT)
+        }
     }
 }
 
-/// The floor of clouds that heaven stands on.
+/// The floor of clouds that heaven stands on, drawn in front of the characters.
 pub fn near_clouds<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "near-clouds") { v =>
-        for (x, y, size, pace) in [(-250.0f32, 44.0f32, 1.3f32, 9.0f32), (-130.0, 54.0, 1.5, 12.0), (20.0, 50.0, 1.5, 8.0), (160.0, 56.0, 1.6, 10.0), (276.0, 46.0, 1.4, 7.0)] { cloud(mut v, 0xf5f6ff, x + aarya.rig.sin_deg(time * pace + x) * 6.0, y, size) }
+        aarya.figure.paint(mut v, aarya.figure.theme.LOTUS_TINT, "M-290 40C-150 26 150 26 290 40V68H-290Z")
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-290 50C-150 40 150 40 290 50V68H-290Z")
+        for (x, y, size, pace) in [(-250.0f32, 46.0f32, 1.3f32, 9.0f32), (-130.0, 56.0, 1.5, 12.0), (20.0, 52.0, 1.5, 8.0), (160.0, 58.0, 1.6, 10.0), (276.0, 48.0, 1.4, 7.0)] {
+            cloud(mut v, x + aarya.rig.sin_deg(time * pace + x) * 6.0, y, size, aarya.figure.theme.IVORY, aarya.figure.theme.LOTUS_TINT)
+        }
     }
 }

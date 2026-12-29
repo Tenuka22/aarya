@@ -7,17 +7,77 @@ namespace aarya.scenes.tusita
 /// He stands turned a little toward what he looks at.
 pub const FACING: f32 = 24.0
 
+/// How the narrator opens the unit.
+priv fn welcome() -> aarya.scenes.Line {
+    aarya.scenes.Line { sinhala: "ගෞතම බුදුරජාණන් වහන්සේ", pali: "Gotama Buddha", english: "Let us explore how Gautama Buddha, who showed us the way to Nirvana, was born.", meaning: "අපට නිවන් මඟ පෙන්වූ ගෞතම බුදුරජාණන් වහන්සේ උපන්නේ කෙසේදැයි විමසා බලමු." }
+}
+
+/// How she begins the story.
+priv fn opening() -> aarya.scenes.Line {
+    aarya.scenes.Line { sinhala: "පඤ්ච මහා විලෝකනය", pali: "Pañcamahāvilokana", english: "Before his last birth, the Bodhisatta lived in the Tusita heaven as Setaketu. He looked at five things.", meaning: "අවසන් උපතට පෙර බෝසතාණෝ සේතකේතු නමින් තුසිත දෙව්ලොව වැඩ සිටියහ. උන්වහන්සේ කරුණු පහක් විමසා බැලූහ." }
+}
+
 priv fn observations() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "කාලය", pali: "Kāla", english: "The time: people now live about a hundred years." },
-        aarya.scenes.Line { sinhala: "දීපය", pali: "Dīpa", english: "The continent: Jambudīpa, where Buddhas are born." },
-        aarya.scenes.Line { sinhala: "දේශය", pali: "Desa", english: "The country: the Middle Country, and its city Kapilavatthu." },
-        aarya.scenes.Line { sinhala: "කුලය", pali: "Kula", english: "The family: the Khattiyas. King Suddhodana will be his father." },
-        aarya.scenes.Line { sinhala: "මව", pali: "Mātā", english: "The mother: Queen Mahāmāyā, who will live ten months and seven days more." },
+        aarya.scenes.Line { sinhala: "කාලය", pali: "Kāla", english: "The time: in that age, people lived to a hundred. When lives are far longer, or shorter, people do not take in the teaching.", meaning: "කාලය: ඒ යුගයේ මිනිසුන්ගේ ආයුෂ වසර සියයකි. ආයුෂ ඊට බොහෝ වැඩි හෝ අඩු කාලවල මිනිස්සු දහම නොපිළිගනිති." },
+        aarya.scenes.Line { sinhala: "දීපය", pali: "Dīpa", english: "The continent: Jambudīpa, where Buddhas are born.", meaning: "දීපය: බුදුවරු උපදින ජම්බුද්වීපය." },
+        aarya.scenes.Line { sinhala: "දේශය", pali: "Desa", english: "The country: the Middle Country, and its city Kapilavatthu.", meaning: "දේශය: මධ්‍ය දේශය සහ එහි කපිලවස්තු නුවර." },
+        aarya.scenes.Line { sinhala: "කුලය", pali: "Kula", english: "The family: the Khattiyas, the most respected in that age. King Suddhodana would be his father.", meaning: "කුලය: එකල වඩාත් ගෞරවයට පත් ක්ෂත්‍රිය කුලය. පියා වන්නේ සුද්ධෝදන රජතුමා ය." },
+        aarya.scenes.Line { sinhala: "මව", pali: "Mātā", english: "The mother: Queen Mahāmāyā, who had kept the Five Precepts all her life. She would live ten months and seven days more.", meaning: "මව: දිවි තිබෙන තුරු පන්සිල් රැකි මහාමායා දේවිය. ඇය තව දස මසක් හා දින හතක් ජීවත් වන්නී ය." },
+    ]
+}
+
+/// How she closes it, which leads on to the queen's dream.
+priv fn closing() -> aarya.scenes.Line {
+    aarya.scenes.Line { sinhala: "ප්‍රතිඥාව", pali: "Paṭiññā", english: "All five were decided, and he gave the devas his promise. Now it was time for Queen Mahāmāyā to conceive.", meaning: "කරුණු පහම තීරණය විය. බෝසතාණෝ දෙවියන්ට ප්‍රතිඥා දුන්හ. දැන් මහාමායා දේවිය පිළිසිඳ ගන්නා කාලය යි." }
+}
+
+priv fn questions() -> Vec<aarya.scenes.Ask> {
+    [
+        aarya.scenes.Ask {
+            after: 2, right: 1
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How long did people live in that age?", meaning: "ඒ යුගයේ මිනිසුන්ගේ ආයුෂ කොපමණ ද?" }
+            choices: [aarya.scenes.Choice { text: "Ten years", meaning: "වසර දහයක්" }, aarya.scenes.Choice { text: "A hundred years", meaning: "වසර සියයක්" }, aarya.scenes.Choice { text: "A thousand years", meaning: "වසර දහසක්" }]
+        },
+        aarya.scenes.Ask {
+            after: 4, right: 0
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "Which city did he choose?", meaning: "උන්වහන්සේ තෝරාගත් නුවර කුමක් ද?" }
+            choices: [aarya.scenes.Choice { text: "Kapilavatthu", meaning: "කපිලවස්තු" }, aarya.scenes.Choice { text: "Rājagaha", meaning: "රජගහ නුවර" }, aarya.scenes.Choice { text: "Sāvatthī", meaning: "සැවැත් නුවර" }]
+        },
+        aarya.scenes.Ask {
+            after: 6, right: 2
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "Who would be his father?", meaning: "පියා වන්නේ කවු ද?" }
+            choices: [aarya.scenes.Choice { text: "Setaketu", meaning: "සේතකේතු" }, aarya.scenes.Choice { text: "A brahmin", meaning: "බමුණෙක්" }, aarya.scenes.Choice { text: "King Suddhodana", meaning: "සුද්ධෝදන රජතුමා" }]
+        },
+        aarya.scenes.Ask {
+            after: 7, right: 1
+            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How many things did he look at?", meaning: "උන්වහන්සේ විමසා බැලූ කරුණු කීයක් ද?" }
+            choices: [aarya.scenes.Choice { text: "Three", meaning: "තුනක්" }, aarya.scenes.Choice { text: "Five", meaning: "පහක්" }, aarya.scenes.Choice { text: "Seven", meaning: "හතක්" }]
+        },
     ]
 }
 
 pub fn script() -> aarya.scenes.Script { aarya.scenes.Script { lines: observations(), from: 2.4, each: 4.6, aloud: false, lang: "si" } }
+
+/// The lesson as the narrator tells it: her welcome, who Setaketu is, the five, and his promise.
+pub fn lesson() -> aarya.scenes.Script {
+    let s = script()
+    s.lines.insert(0, opening()) ?? ()
+    s.lines.insert(0, welcome()) ?? ()
+    s.lines.push(closing())
+    s.asks = questions()
+    s.voice = voice()
+    s
+}
+
+/// Who is on stage for each line. The time, the continent and the country are shown without anyone.
+pub fn cue(step: u64) -> aarya.scenes.Cue {
+    if step == 0 { aarya.scenes.Cue { who: .Infant, act: "Stand", facing: 0.0 } }
+    else if step == 5 { aarya.scenes.Cue { who: .Suddhodana, act: "Stand", facing: 0.0 } }
+    else if step == 6 { aarya.scenes.Cue { who: .MahaMaya, act: "Palms together", facing: 28.0 } }
+    else if step == 7 { aarya.scenes.Cue { who: .Setaketu, act: "Palms together", facing: 28.0 } }
+    else { aarya.scenes.Cue { who: .Setaketu, act: "Point", facing: FACING } }
+}
 
 pub fn performance(b: aarya.rig.Body) -> aarya.rig.Clip {
     let script = script()

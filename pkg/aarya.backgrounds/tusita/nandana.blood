@@ -1,28 +1,104 @@
-/// Nandana, the garden of delight that every heaven has: trees of pink and gold flowers beside a bright stream.
+/// Nandana, the garden of delight: wishing trees of leaf and blossom with jewelled fruit, flowering shrubs,
+/// a pale lotus stream, soft shafts of light and petals on the air.
 namespace aarya.backgrounds.tusita
 
+/// A wishing tree: a slender trunk with a gold band, one crown of leaves starred with blossom, and jewels hanging in it.
+priv fn wishing_tree<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32, blossom: u32) {
+    aarya.figure.at(mut v, aarya.figure.pt(x, ground), 0.0, size, size)
+    let trunk = ""
+    aarya.figure.capsule(mut trunk, aarya.figure.pt(0.0, 0.0), 9.0, aarya.figure.pt(-3.0, -96.0), 5.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.BARK, trunk)
+    aarya.figure.stroke(mut v, aarya.figure.theme.BARK, 4.0, "M-2-70Q-34-98-58-112M2-80Q36-104 60-120M-2-96Q-10-120-22-136")
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 3.0, "M-7-30H7M-6-44H6")
+    let crown = ""
+    let light = ""
+    let flowers = ""
+    let clusters = [(-62.0f32, -126.0f32, 32.0f32), (-18.0, -160.0, 38.0), (34.0, -156.0, 36.0), (70.0, -118.0, 30.0), (4.0, -112.0, 36.0), (-44.0, -96.0, 26.0), (40.0, -92.0, 24.0)]
+    for (cx, cy, r) in clusters {
+        aarya.figure.oval(mut crown, aarya.figure.pt(cx, cy), r, r * 0.9)
+        aarya.figure.oval(mut light, aarya.figure.pt(cx - r * 0.25, cy - r * 0.35), r * 0.45, r * 0.35)
+        aarya.figure.oval(mut flowers, aarya.figure.pt(cx - r * 0.3, cy + r * 0.2), r * 0.18, r * 0.18)
+        aarya.figure.oval(mut flowers, aarya.figure.pt(cx + r * 0.35, cy - r * 0.1), r * 0.18, r * 0.18)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, crown)
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF_TINT, light)
+    aarya.figure.paint(mut v, blossom, flowers)
+    let gems_sky = ""
+    let gems_red = ""
+    let gems_gold = ""
+    let glints = ""
+    for i in 0..12u32 {
+        let k = i.to_f32() + x * 0.01
+        let fx = -70.0 + aarya.rig.chance(k) * 140.0
+        let fy = -124.0 + aarya.rig.chance(k + 0.5) * 74.0
+        if i % 3 == 0 {
+            aarya.figure.oval(mut gems_sky, aarya.figure.pt(fx, fy), 3.4, 3.4)
+        } else if i % 3 == 1 {
+            aarya.figure.oval(mut gems_red, aarya.figure.pt(fx, fy), 3.4, 3.4)
+        } else {
+            aarya.figure.oval(mut gems_gold, aarya.figure.pt(fx, fy), 3.4, 3.4)
+        }
+        if i % 4 == 2 { sparkle(mut glints, fx + 3.0, fy - 3.0, 4.0) }
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY, gems_sky)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, gems_red)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, gems_gold)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, glints)
+    v.close()
+}
+
+/// A flowering shrub: a leaf-green mound dotted with blossom.
+priv fn shrub<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32, blossom: u32) {
+    let mound = ""
+    for (dx, r) in [(-26.0f32, 18.0f32), (0.0, 26.0), (26.0, 19.0)] {
+        aarya.figure.oval(mut mound, aarya.figure.pt(x + dx * size, ground - 14.0 * size), r * size, r * 0.8 * size)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, mound)
+    let dots = ""
+    for i in 0..16u32 {
+        let k = i.to_f32() + x
+        let dx = -30.0 + aarya.rig.chance(k) * 60.0
+        let dy = aarya.rig.chance(k + 0.4) * 22.0
+        aarya.figure.oval(mut dots, aarya.figure.pt(x + dx * size, ground - 14.0 * size - dy * size), 2.8 * size, 2.8 * size)
+    }
+    aarya.figure.paint(mut v, blossom, dots)
+}
+
+/// Distant hills of leaf tint, then a nearer band of leaf green.
+priv fn hills<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF_TINT, "M-290-64C-200-108-120-100-60-72 20-112 110-104 170-72 220-96 262-92 290-80V68H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, "M-290-40C-150-62 150-60 290-40V68H-290Z")
+}
+
+/// The pale lotus stream running across the grove, with two lotuses floating on it.
+priv fn stream<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY_TINT, "M-290 16C-170 4-40 8 60 20 150 30 230 12 290 14V68H-290Z")
+    aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, ".5", "M-290 30C-170 20-40 24 60 34 150 42 230 28 290 30V68H-290Z")
+    aarya.figure.stroke(mut v, aarya.figure.theme.IVORY, 2.0, "M-150 26C-90 20-40 24 10 32M80 46C120 42 160 44 200 50")
+    lotus_bloom(mut v, -40.0, 36.0, 0.5, aarya.figure.theme.LOTUS)
+    lotus_bloom(mut v, 170.0, 44.0, 0.6, aarya.figure.theme.LOTUS)
+}
+
+/// Soft shafts of light falling slantwise through the leaves.
+priv fn shafts<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".12", "M-170-284H-130L-30 50H-80ZM-20-284H30L110 50H50ZM120-284H150L250 40H210Z")
+}
+
+/// Nandana, the garden: hills and shrubs, wishing trees in gold and lotus, the stream, light and petals.
 pub fn nandana<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
-    aarya.figure.group(mut v, "sky") { v => sky(mut v) }
+    aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
     far_clouds(mut v, time)
     aarya.figure.group(mut v, "garden") { v =>
-        aarya.figure.paint(mut v, 0xc6e6cf, "M-290-60C-200-108-120-96-60-66 20-110 110-108 170-68 220-92 262-90 290-76V68H-290Z")
-        aarya.figure.paint(mut v, 0xaedcb6, "M-290-26C-150-48 150-48 290-26V68H-290Z")
-        for (x, size, crown, light) in [(-224.0f32, 1.0f32, 0xf7a9bfu32, 0xffcbd8u32), (-108.0, 0.7, 0xf8cf5c, 0xffe39a), (128.0, 0.78, 0xf7a9bf, 0xffcbd8), (232.0, 1.1, 0xf8cf5c, 0xffe39a)] {
-            aarya.figure.at(mut v, aarya.figure.pt(x, -8.0), 0.0, size, size)
-            aarya.figure.paint(mut v, 0xb98a5e, "M-9 0C-4-30-6-60-8-90H8C6-60 4-30 9 0Z")
-            let leaves = ""
-            for (dx, dy, r) in [(-44.0f32, -96.0f32, 32.0f32), (0.0, -128.0, 46.0), (44.0, -98.0, 33.0), (0.0, -92.0, 36.0)] { aarya.figure.oval(mut leaves, aarya.figure.pt(dx, dy), r, r) }
-            aarya.figure.paint(mut v, crown, leaves)
-            let flowers = ""
-            for i in 0..14u32 {
-                let k = i.to_f32() + x
-                aarya.figure.oval(mut flowers, aarya.figure.pt(-52.0 + aarya.rig.chance(k) * 104.0, -152.0 + aarya.rig.chance(k + 0.5) * 76.0), 5.0, 5.0)
-            }
-            aarya.figure.paint(mut v, light, flowers)
-            v.close()
-        }
-        aarya.figure.paint(mut v, 0x9fd6ea, "M70-34C30-18 120-6 76 12 40 28 96 44 70 68H170C150 40 120 30 146 12 176-8 86-18 92-34Z")
-        aarya.figure.stroke(mut v, 0xffffff, 2.4, "M76-20H92M104 4H128M96 34H118")
-        aarya.figure.paint(mut v, 0x9fd0a6, "M-290 30C-180 18-40 18 40 40 10 52-10 60-20 68H-290ZM160 30C200 20 250 20 290 28V68H196C190 52 176 38 160 30Z")
+        hills(mut v)
+        shrub(mut v, -176.0, 2.0, 1.0, aarya.figure.theme.LOTUS)
+        shrub(mut v, 60.0, -6.0, 0.6, aarya.figure.theme.GOLD)
+        shrub(mut v, 206.0, 4.0, 0.9, aarya.figure.theme.LOTUS)
+        wishing_tree(mut v, -236.0, 2.0, 1.1, aarya.figure.theme.LOTUS)
+        wishing_tree(mut v, -88.0, -4.0, 0.62, aarya.figure.theme.GOLD)
+        wishing_tree(mut v, 128.0, -2.0, 0.78, aarya.figure.theme.LOTUS)
+        wishing_tree(mut v, 244.0, 0.0, 1.0, aarya.figure.theme.GOLD)
+        stream(mut v)
+        shafts(mut v)
+        drifting(mut v, time)
     }
 }

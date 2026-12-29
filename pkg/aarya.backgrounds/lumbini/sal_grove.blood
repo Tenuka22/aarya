@@ -1,15 +1,25 @@
-/// The sal grove in flower. Sal trees are drawn from photographs: tall straight trunks that carry no
-/// branches until high up, broad oval leaves, and loose creamy panicles of flower rather than single
-/// blooms. The floor of a sal wood is open, with fallen leaves on it. One low branch bends down to
-/// the height of a hand, which is the branch the queen takes hold of.
+/// The sal grove in flower, in the manner of a storybook: tall straight trunks at several depths, the
+/// far ones paler under a veil of haze, layered canopy with creamy panicles of flower, warm shafts of
+/// sun through the leaves, and a mossy floor with ferns, grass, wildflowers and fallen petals. One low
+/// branch bends down to the height of a hand, which is the branch the queen takes hold of.
 namespace aarya.backgrounds.lumbini
 
-priv const BARK: u32 = 0x9a7b5e
-priv const BARK_DEEP: u32 = 0x7b5f45
-priv const LEAF: u32 = 0x4f7a3f
-priv const LEAF_LIGHT: u32 = 0x79a44f
-priv const BLOSSOM: u32 = 0xf6eccb
-priv const LITTER: u32 = 0xd9bb84
+priv const BARK: u32 = 0x8f7354
+priv const BARK_DEEP: u32 = 0x5e4a36
+priv const BARK_LIGHT: u32 = 0xc2a886
+priv const BARK_FAR: u32 = 0xc9c09c
+priv const LEAF_DEEP: u32 = 0x2c5233
+priv const LEAF: u32 = 0x4b7a3c
+priv const LEAF_LIGHT: u32 = 0x86b35a
+priv const BLOSSOM: u32 = 0xfbf3da
+priv const BLOSSOM_SHADE: u32 = 0xe2d6aa
+priv const LITTER: u32 = 0xc9a86a
+priv const LITTER_DEEP: u32 = 0xa98a52
+priv const MOSS: u32 = 0x84a058
+priv const SUN: u32 = 0xfff1b8
+priv const HAZE: u32 = 0xf3ead0
+priv const PINK: u32 = 0xe98fb0
+priv const GOLD: u32 = 0xf2c14e
 
 /// Where the low branch comes within reach, for a scene that puts a hand on it.
 pub const BRANCH_X: f32 = -4.0
@@ -17,32 +27,68 @@ pub const BRANCH_Y: f32 = -170.0
 
 pub fn sal_grove<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "grove") { v =>
-        aarya.figure.paint(mut v, 0xf7eed6, "M-290-284H290V68H-290Z")
-        // The wood behind: pale slender trunks, close together, with no floor showing between them.
-        let far = ""
-        for i in 0..17u32 {
-            let x = -288.0 + i.to_f32() * 36.0 + aarya.rig.chance(i.to_f32()) * 14.0
-            aarya.figure.capsule(mut far, aarya.figure.pt(x, -14.0), 4.6, aarya.figure.pt(x + 3.0, -214.0), 3.0)
-        }
-        aarya.figure.paint(mut v, 0xc8bb9a, far)
-        let haze = ""
-        for i in 0..13u32 {
-            let k = i.to_f32()
-            aarya.figure.oval(mut haze, aarya.figure.pt(-280.0 + k * 48.0, -196.0 - aarya.rig.chance(k) * 40.0), 54.0, 40.0)
-        }
-        aarya.figure.paint(mut v, 0xb6c9a0, haze)
-        // The four near trunks, straight and bare for most of their height.
+        aarya.figure.paint(mut v, 0xeadfb8, "M-290-284H290V68H-290Z")
+        aarya.figure.tinted(mut v, SUN, ".6", "M-290-284H290V-196H-290Z")
+        far_wood(mut v)
+        veil(mut v, -170.0, ".5")
+        mid_trunks(mut v)
+        veil(mut v, -100.0, ".28")
         for (x, wide) in [(-250.0f32, 17.0f32), (-128.0, 13.0), (62.0, 12.0), (196.0, 21.0)] { trunk(mut v, x, wide) }
         canopy(mut v)
-        // The branch that bends down within reach, off the great tree on the right. It is drawn
-        // over the canopy, so nothing hides the part a hand can hold.
+        hanging_boughs(mut v)
         bent_branch(mut v)
         floor(mut v)
+        // Light pools in the clearing, and falls through the leaves in shafts.
+        aarya.figure.tinted(mut v, SUN, ".26", "M-150-30C-90-52 90-52 150-30 130 -4 -130 -4 -150-30Z")
+        aarya.figure.tinted(mut v, SUN, ".22", "M-70-34C-30-44 30-44 70-34 60-22 -60-22 -70-34Z")
+        shafts(mut v, time)
     }
     falling(mut v, time)
 }
 
-/// A straight trunk, with its roots spreading where it meets the ground.
+/// The far wood: pale slender trunks and crowns, washed with haze so they recede.
+priv fn far_wood<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let trunks = ""
+    let crowns = ""
+    for i in 0..17u32 {
+        let k = i.to_f32()
+        let x = -288.0 + k * 36.0 + aarya.rig.chance(k) * 14.0
+        aarya.figure.capsule(mut trunks, aarya.figure.pt(x, -14.0), 4.6, aarya.figure.pt(x + 3.0, -214.0), 3.0)
+        if i % 2 == 0 { aarya.figure.oval(mut crowns, aarya.figure.pt(x + 2.0, -236.0 - aarya.rig.chance(k + 0.4) * 24.0), 44.0, 30.0) }
+    }
+    aarya.figure.paint(mut v, BARK_FAR, trunks)
+    aarya.figure.tinted(mut v, 0x9fb596, ".55", crowns)
+    aarya.figure.tinted(mut v, HAZE, ".5", "M-290-284H290V-40H-290Z")
+}
+
+/// A band of thin haze laid over the trees, so that what stands behind it looks far away.
+priv fn veil<Msg: std.Storable>(mut v: web.View<Msg>, at: f32, opacity: str) {
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(-290.0, at))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(-140.0, at - 26.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(140.0, at - 26.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(290.0, at))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(290.0, at + 60.0))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(-290.0, at + 60.0))
+    d.push("Z")
+    aarya.figure.tinted(mut v, HAZE, opacity, d)
+}
+
+/// Mid-distance trunks, between the far wood and the near ones.
+priv fn mid_trunks<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    for (x, wide) in [(-196.0f32, 9.0f32), (-62.0, 8.0), (116.0, 10.0), (262.0, 9.0)] {
+        aarya.figure.capsule(mut d, aarya.figure.pt(x, 0.0), wide, aarya.figure.pt(x + wide * 0.3, -278.0), wide * 0.6)
+    }
+    aarya.figure.paint(mut v, 0xa48d6c, d)
+    let crowns = ""
+    for (x, y) in [(-196.0f32, -248.0f32), (-62.0, -260.0), (116.0, -252.0), (262.0, -240.0)] {
+        aarya.figure.oval(mut crowns, aarya.figure.pt(x, y), 40.0, 26.0)
+    }
+    aarya.figure.tinted(mut v, 0x6f8f5c, ".7", crowns)
+}
+
+/// A straight trunk, with its roots spreading where it meets the ground, its lit side and its furrows.
 priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, wide: f32) {
     let d = ""
     aarya.figure.capsule(mut d, aarya.figure.pt(x, 2.0), wide, aarya.figure.pt(x + wide * 0.4, -284.0), wide * 0.66)
@@ -50,14 +96,18 @@ priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, wide: f32) {
         aarya.figure.capsule(mut d, aarya.figure.pt(x, -14.0), wide * 0.8, aarya.figure.pt(x + s * wide * 1.7, 4.0), wide * 0.34)
     }
     aarya.figure.paint(mut v, BARK, d)
-    aarya.figure.stroke(mut v, BARK_DEEP, 2.4, d)
+    // The sunward side of the trunk catches the light.
+    let lit = ""
+    aarya.figure.capsule(mut lit, aarya.figure.pt(x - wide * 0.4, -10.0), wide * 0.3, aarya.figure.pt(x - wide * 0.1, -284.0), wide * 0.18)
+    aarya.figure.tinted(mut v, BARK_LIGHT, ".6", lit)
+    aarya.figure.stroke(mut v, BARK_DEEP, 2.2, d)
     // The lines of the bark, which is deeply furrowed.
     let grain = ""
     for k in [-0.45f32, 0.1, 0.52] {
         aarya.figure.place(mut grain, "M", aarya.figure.pt(x + wide * k, -24.0))
         aarya.figure.place(mut grain, "L", aarya.figure.pt(x + wide * (k + 0.3), -200.0))
     }
-    aarya.figure.stroke(mut v, BARK_DEEP, 2.0, grain)
+    aarya.figure.stroke(mut v, BARK_DEEP, 1.8, grain)
 }
 
 /// The low branch: it leaves the great trunk on the right and bends down to the left.
@@ -73,61 +123,168 @@ priv fn bent_branch<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.place(mut arm, " ", aarya.figure.pt(-78.0, -204.0))
     aarya.figure.stroke(mut v, BARK, 12.0, arm)
     aarya.figure.stroke(mut v, BARK_DEEP, 3.0, arm)
+    aarya.figure.stroke(mut v, BARK_LIGHT, 1.4, arm)
     // Its leaves and flowers, around the bend and at the tip.
     let leaves = ""
     for (x, y, r) in [(170.0f32, -224.0f32, 23.0f32), (134.0, -188.0, 20.0), (84.0, -172.0, 19.0), (30.0, -166.0, 16.0), (-54.0, -200.0, 17.0), (-86.0, -216.0, 15.0)] {
-        aarya.figure.oval(mut leaves, aarya.figure.pt(x, y), r, r * 0.64)
+        aarya.figure.oval(mut leaves, aarya.figure.pt(x, y), r, r * 0.6)
     }
-    aarya.figure.paint(mut v, LEAF_LIGHT, leaves)
+    aarya.figure.paint(mut v, LEAF, leaves)
     for (x, y) in [(156.0f32, -208.0f32), (110.0, -172.0), (52.0, -158.0), (-66.0, -212.0)] { panicle(mut v, x, y, 0.9) }
 }
 
-/// The canopy: broad leaves in two greens with panicles of flower through them.
+/// The canopy: broad leaves in three greens, a sunlit layer on top, and panicles of flower through them.
 priv fn canopy<Msg: std.Storable>(mut v: web.View<Msg>) {
     let deep = ""
+    let mid = ""
     let light = ""
-    for i in 0..26u32 {
+    for i in 0..30u32 {
         let k = i.to_f32()
-        let x = -300.0 + k * 24.0 + aarya.rig.chance(k) * 18.0
-        let y = -284.0 + aarya.rig.chance(k + 0.5) * 72.0
+        let x = -300.0 + k * 20.0 + aarya.rig.chance(k) * 16.0
+        let y = -284.0 + aarya.rig.chance(k + 0.5) * 74.0
         let r = 20.0 + aarya.rig.chance(k + 0.25) * 12.0
-        if i % 2 == 0 { aarya.figure.oval(mut deep, aarya.figure.pt(x, y), r, r * 0.68) } else { aarya.figure.oval(mut light, aarya.figure.pt(x, y + 6.0), r * 0.9, r * 0.6) }
+        aarya.figure.oval(mut deep, aarya.figure.pt(x, y + 6.0), r, r * 0.66)
+        if i % 2 == 0 { aarya.figure.oval(mut mid, aarya.figure.pt(x + 4.0, y), r * 0.86, r * 0.6) }
+        if i % 3 == 0 { aarya.figure.oval(mut light, aarya.figure.pt(x - 6.0, y - 6.0), r * 0.6, r * 0.38) }
     }
-    aarya.figure.paint(mut v, LEAF, deep)
+    aarya.figure.paint(mut v, LEAF_DEEP, deep)
+    aarya.figure.paint(mut v, LEAF, mid)
     aarya.figure.paint(mut v, LEAF_LIGHT, light)
-    for i in 0..11u32 {
+    // Sun dapples on the top of the crown.
+    let dapple = ""
+    for i in 0..12u32 {
         let k = i.to_f32()
-        panicle(mut v, -272.0 + k * 56.0 + aarya.rig.chance(k) * 16.0, -268.0 + aarya.rig.chance(k + 0.75) * 58.0, 1.0)
+        aarya.figure.oval(mut dapple, aarya.figure.pt(-280.0 + k * 50.0 + aarya.rig.chance(k) * 20.0, -270.0 + aarya.rig.chance(k + 0.6) * 30.0), 16.0, 7.0)
+    }
+    aarya.figure.tinted(mut v, SUN, ".35", dapple)
+    for i in 0..13u32 {
+        let k = i.to_f32()
+        panicle(mut v, -272.0 + k * 46.0 + aarya.rig.chance(k) * 16.0, -268.0 + aarya.rig.chance(k + 0.75) * 58.0, 1.0)
+    }
+}
+
+/// Boughs of blossom hanging from the canopy at the edges of the grove, kept off the middle.
+priv fn hanging_boughs<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let stems = ""
+    for (x, len, sway) in [(-226.0f32, 64.0f32, -10.0f32), (-150.0, 44.0, 8.0), (120.0, 72.0, 12.0), (236.0, 52.0, -6.0)] {
+        aarya.figure.place(mut stems, "M", aarya.figure.pt(x, -226.0))
+        aarya.figure.place(mut stems, "Q", aarya.figure.pt(x + sway, -226.0 + len * 0.5))
+        aarya.figure.place(mut stems, " ", aarya.figure.pt(x + sway * 0.4, -226.0 + len))
+    }
+    aarya.figure.stroke(mut v, BARK_DEEP, 1.8, stems)
+    for (x, len, sway) in [(-226.0f32, 64.0f32, -10.0f32), (-150.0, 44.0, 8.0), (120.0, 72.0, 12.0), (236.0, 52.0, -6.0)] {
+        panicle(mut v, x + sway * 0.4, -226.0 + len, 1.1)
+        panicle(mut v, x + sway * 0.2, -226.0 + len * 0.6, 0.8)
     }
 }
 
 /// A loose cluster of small cream flowers, as sal carries them.
 priv fn panicle<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32) {
     let d = ""
+    let shade = ""
     for (dx, dy, r) in [(0.0f32, -8.0f32, 6.0f32), (-9.0, 0.0, 5.4), (9.0, -1.0, 5.0), (-4.0, 9.0, 4.6), (6.0, 8.0, 4.2), (0.0, 1.0, 5.6)] {
         aarya.figure.oval(mut d, aarya.figure.pt(x + dx * size, y + dy * size), r * size, r * size * 0.9)
+        aarya.figure.oval(mut shade, aarya.figure.pt(x + dx * size, y + dy * size + r * size * 0.5), r * size * 0.8, r * size * 0.3)
     }
     aarya.figure.paint(mut v, BLOSSOM, d)
+    aarya.figure.tinted(mut v, BLOSSOM_SHADE, ".8", shade)
 }
 
-/// Fallen leaves on open ground, with a little grass.
+/// Fallen leaves, moss and petals on open ground, with grass, ferns and wildflowers.
 priv fn floor<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, LITTER, "M-290-10C-150-26 150-26 290-10V68H-290Z")
-    aarya.figure.paint(mut v, 0xc8a870, "M-290 26C-140 12 140 12 290 26V68H-290Z")
-    let grass = ""
-    for i in 0..22u32 {
-        let k = i.to_f32()
-        let x = -284.0 + k * 26.0 + aarya.rig.chance(k) * 12.0
-        let y = 2.0 + aarya.rig.chance(k + 0.3) * 44.0
-        aarya.figure.oval(mut grass, aarya.figure.pt(x, y), 15.0, 4.0)
-    }
-    aarya.figure.paint(mut v, 0xa9bd73, grass)
+    aarya.figure.paint(mut v, MOSS, "M-290-10C-150-26 150-26 290-10V68H-290Z")
+    aarya.figure.paint(mut v, LITTER, "M-290 8C-140-6 140-6 290 8V68H-290Z")
+    aarya.figure.paint(mut v, LITTER_DEEP, "M-290 40C-140 30 140 30 290 40V68H-290Z")
     let fallen = ""
-    for i in 0..26u32 {
+    for i in 0..30u32 {
         let k = i.to_f32() + 0.11
-        aarya.figure.oval(mut fallen, aarya.figure.pt(-282.0 + aarya.rig.chance(k) * 564.0, 4.0 + aarya.rig.chance(k + 0.5) * 56.0), 7.0, 3.0)
+        aarya.figure.oval(mut fallen, aarya.figure.pt(-282.0 + aarya.rig.chance(k) * 564.0, 6.0 + aarya.rig.chance(k + 0.5) * 52.0), 7.0, 3.0)
     }
-    aarya.figure.paint(mut v, 0xbd9a63, fallen)
+    aarya.figure.paint(mut v, 0xb08a50, fallen)
+    let petals = ""
+    for i in 0..44u32 {
+        let k = i.to_f32() + 0.37
+        aarya.figure.oval(mut petals, aarya.figure.pt(-282.0 + aarya.rig.chance(k) * 564.0, 4.0 + aarya.rig.chance(k + 0.5) * 56.0), 3.6, 2.0)
+    }
+    aarya.figure.paint(mut v, BLOSSOM, petals)
+    let grass = ""
+    let bright = ""
+    for i in 0..26u32 {
+        let k = i.to_f32()
+        let x = -284.0 + k * 22.0 + aarya.rig.chance(k) * 12.0
+        let y = 4.0 + aarya.rig.chance(k + 0.3) * 50.0
+        blade_tuft(mut grass, x, y)
+        if i % 2 == 0 { blade_tuft(mut bright, x + 6.0, y - 2.0) }
+    }
+    aarya.figure.paint(mut v, 0x6b8a3c, grass)
+    aarya.figure.paint(mut v, 0xa9c46e, bright)
+    fern(mut v, -262.0, 40.0, 58.0, -26.0)
+    fern(mut v, -226.0, 24.0, 40.0, 18.0)
+    fern(mut v, 170.0, 44.0, 56.0, 22.0)
+    fern(mut v, 252.0, 30.0, 46.0, -20.0)
+    wildflowers(mut v)
+}
+
+/// A tuft of three grass blades rising from `x, y`.
+priv fn blade_tuft(mut d: str, x: f32, y: f32) {
+    let h = 12.0 + aarya.rig.chance(x) * 9.0
+    for (dx, lean) in [(-2.0f32, -4.0f32), (0.0, 0.6), (2.0, 4.0)] {
+        aarya.figure.capsule(mut d, aarya.figure.pt(x + dx, y), 1.6, aarya.figure.pt(x + dx + lean, y - h), 0.3)
+    }
+}
+
+/// A fern frond from its root at `x, y`, rising `high` and leaning `lean` to the side.
+priv fn fern<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, high: f32, lean: f32) {
+    let stem = ""
+    aarya.figure.trace(mut stem, [aarya.figure.pt(x, y), aarya.figure.pt(x + lean * 0.3, y - high * 0.5), aarya.figure.pt(x + lean, y - high)], true)
+    aarya.figure.stroke(mut v, LEAF, 1.8, stem)
+    let leaves = ""
+    for k in 0..8u32 {
+        let t = (k.to_f32() + 1.0) / 9.0
+        let bx = x + lean * t
+        let by = y - high * t
+        let len = 20.0 * (1.0 - t * 0.55)
+        aarya.figure.capsule(mut leaves, aarya.figure.pt(bx, by), 2.8 * (1.0 - t * 0.4), aarya.figure.pt(bx - len, by - len * 0.4), 0.5)
+        aarya.figure.capsule(mut leaves, aarya.figure.pt(bx, by), 2.8 * (1.0 - t * 0.4), aarya.figure.pt(bx + len, by - len * 0.4), 0.5)
+    }
+    aarya.figure.paint(mut v, LEAF, leaves)
+}
+
+/// Small wildflowers in pink and gold, on stems, along the floor away from the middle.
+priv fn wildflowers<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let stems = ""
+    let pink = ""
+    let gold = ""
+    for i in 0..16u32 {
+        let k = i.to_f32()
+        let x = -280.0 + k * 38.0 + aarya.rig.chance(k) * 14.0
+        if x > -60.0 && x < 60.0 { continue }
+        let y = 12.0 + aarya.rig.chance(k + 0.3) * 40.0
+        aarya.figure.place(mut stems, "M", aarya.figure.pt(x, y))
+        aarya.figure.place(mut stems, "L", aarya.figure.pt(x + 1.0, y - 9.0))
+        for p in 0..5u32 {
+            let a = p.to_f32() * 72.0
+            let c = aarya.figure.pt(x + 1.0 + aarya.rig.sin_deg(a) * 3.2, y - 9.0 + aarya.rig.cos_deg(a) * 3.2)
+            if i % 2 == 0 { aarya.figure.oval(mut pink, c, 2.4, 2.4) } else { aarya.figure.oval(mut gold, c, 2.4, 2.4) }
+        }
+    }
+    aarya.figure.stroke(mut v, LEAF, 1.2, stems)
+    aarya.figure.paint(mut v, PINK, pink)
+    aarya.figure.paint(mut v, GOLD, gold)
+}
+
+/// Shafts of sun slanting down through the canopy. They sway a little with time.
+priv fn shafts<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let d = ""
+    for (x, w) in [(-150.0f32, 30.0f32), (-40.0, 40.0), (70.0, 26.0), (158.0, 36.0)] {
+        let sway = aarya.rig.sin_deg(time * 12.0 + x) * 4.0
+        aarya.figure.place(mut d, "M", aarya.figure.pt(x + sway, -284.0))
+        aarya.figure.place(mut d, "L", aarya.figure.pt(x + w + sway, -284.0))
+        aarya.figure.place(mut d, "L", aarya.figure.pt(x + w + 44.0 + sway, 60.0))
+        aarya.figure.place(mut d, "L", aarya.figure.pt(x + 44.0 + sway, 60.0))
+        d.push("Z")
+    }
+    aarya.figure.tinted(mut v, SUN, ".14", d)
 }
 
 /// Flowers drift down through the grove.

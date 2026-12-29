@@ -20,6 +20,7 @@ priv fn hair<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
     aarya.figure.at(mut v, aarya.figure.pt(shot.drop.x * 0.8, shot.hair * 0.8), 0.0, 1.0, 1.0)
     aarya.figure.paint(mut v, HAIR.fill, h.locks(LOCKS, 80.0, false))
+    aarya.figure.stroke(mut v, HAIR_LIGHT, 2.0, "M-24-60Q-28-82-22-104M0-66Q0-86 0-108M24-60Q28-82 22-104")
     v.close()
     v.close()
 }
@@ -69,15 +70,25 @@ priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
         aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x + w, s.at.y + 3.0))
         leaves.push("Z")
     }
-    aarya.figure.paint(mut v, 0xffd976, leaves)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, leaves)
+    // A row of pearls runs along the lower edge of the band.
+    let pearls = ""
+    for i in 0..19u32 {
+        let round = i.to_f32() * 19.0 - 171.0
+        let s = h.spot(round, aarya.figure.height(BAND_LOW, round) + 3.0, 86.0)
+        if s.depth < 0.12 { continue }
+        aarya.figure.oval(mut pearls, s.at, 3.0 * std.f32.max(s.narrow, 0.4), 3.0)
+    }
+    aarya.figure.paint(mut v, PEARL, pearls)
     for round in [-60.0f32, 0.0, 60.0] {
-        let s = h.spot(round, (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5, 86.0)
+        let s = h.spot(round, (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5 + 3.0, 86.0)
         let size: f32 = if round == 0.0 { 13.0 } else { 8.0 }
-        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, size * s.narrow, size * 1.1, GOLD) }
+        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, size * s.narrow, size * 1.1, if round == 0.0 { GEM } else { GOLD }) }
     }
 }
 
 priv fn earring<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.paint(mut v, GOLD.fill, "M0-2C-9 6-9 20 0 28 9 20 9 6 0-2Z")
-    aarya.figure.stone(mut v, aarya.figure.pt(0.0, 14.0), 5.0, 6.0, GOLD)
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, 14.0), 5.0, 6.0, GEM)
+    aarya.figure.paint(mut v, PEARL, "M-2.5 30a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0Z")
 }

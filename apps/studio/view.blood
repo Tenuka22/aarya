@@ -2,7 +2,7 @@ namespace aarya.studio
 
 /// The part of the page a person fills, and the wider one an elephant fills.
 priv const PERSON_FRAME: str = "-145 -370 290 389"
-priv const BEAST_FRAME: str = "-215 -230 430 260"
+priv const BEAST_FRAME: str = "-190 -235 380 304"
 
 pub fn draw(s: State, mut v: web.View<Msg>) {
     v.main_el { v =>

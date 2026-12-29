@@ -1,5 +1,5 @@
 /// The scenes, each at a location from `aarya.backgrounds` and with two addresses: the design page
-/// `/design/scenes/<place>/<scene>/` and the lesson `/learn/<scene>/`. To add a scene, name it here,
+/// `/design/scenes/<place>/<scene>/` and the lesson `/learn/<unit>/<scene>/`. To add a scene, name it here,
 /// give it a line in each match below and a file in its place's folder.
 namespace aarya.scenes
 
@@ -16,7 +16,7 @@ pub fn Scene.location(s: Scene) -> aarya.backgrounds.Location {
 pub fn Scene.place(s: Scene) -> aarya.backgrounds.Place { s.location().place() }
 
 pub fn Scene.slug(s: Scene) -> str {
-    match s { .FiveObservations => "five-observations", .Dream => "the-dream", .Journey => "the-journey", .Birth => "the-birth", .SevenSteps => "seven-steps" }
+    match s { .FiveObservations => "five-observations", .Dream => "mahamayas-dream", .Journey => "journey-to-lumbini", .Birth => "birth-in-the-sal-grove", .SevenSteps => "seven-steps" }
 }
 
 pub fn Scene.name(s: Scene) -> str {
@@ -51,8 +51,11 @@ pub fn Scene.about(s: Scene) -> str {
 
 pub fn Scene.path(s: Scene) -> str { "/design/scenes/${s.place().slug()}/${s.slug()}" }
 
+/// The unit these lessons belong to. Another unit may have a dream or a journey of its own.
+pub const UNIT: str = "birth-of-the-buddha"
+
 /// The lesson's own address, which the path on the front page opens.
-pub fn Scene.lesson(s: Scene) -> str { "/learn/${s.slug()}" }
+pub fn Scene.lesson(s: Scene) -> str { "/learn/$UNIT/${s.slug()}" }
 
 /// The scene after this one on the path, if there is one.
 pub fn Scene.next(s: Scene) -> Option<Scene> {

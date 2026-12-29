@@ -1,42 +1,141 @@
-/// The open glade in the grove where the newborn takes his steps: grass in front, sal trees standing
-/// back from it, and the hills of the Himalaya country beyond them.
+/// The open glade at Lumbini where the newborn takes his first steps, in the manner of a storybook:
+/// rolling green hills in several tones, a pale sky with soft clouds and the sun, sal trees standing
+/// far off, clusters of flowers, grass tufts and a few butterflies in the light.
 namespace aarya.backgrounds.lumbini
+
+priv const MEADOW_SKY_TOP: u32 = 0xd6e9ea
+priv const MEADOW_SKY_LOW: u32 = 0xf7f0d6
+priv const HILL_FAR: u32 = 0xbfd3a4
+priv const HILL_MID: u32 = 0x9fbf78
+priv const HILL_NEAR: u32 = 0x7fa65a
+priv const HILL_FRONT: u32 = 0x5f8e47
+priv const MEADOW_LEAF_DEEP: u32 = 0x3e6a3a
+priv const MEADOW_LEAF: u32 = 0x5f8e47
+priv const MEADOW_LEAF_LIGHT: u32 = 0x9cc26a
+priv const MEADOW_SUN: u32 = 0xfff0b0
+priv const CLOUD: u32 = 0xffffff
 
 pub fn meadow<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.group(mut v, "meadow") { v =>
-        aarya.figure.paint(mut v, 0xf7eed6, "M-290-284H290V68H-290Z")
-        aarya.figure.paint(mut v, 0xd6e2c0, "M-290-120C-210-168-140-160-80-128-10-176 80-178 142-134 196-170 244-164 290-140V40H-290Z")
-        // The wall of the grove, far enough off to leave the glade open.
-        let trunks = ""
-        for i in 0..15u32 {
-            let x = -282.0 + i.to_f32() * 41.0 + aarya.rig.chance(i.to_f32()) * 11.0
-            aarya.figure.capsule(mut trunks, aarya.figure.pt(x, -42.0), 7.0, aarya.figure.pt(x + 4.0, -168.0), 4.6)
-        }
-        aarya.figure.paint(mut v, 0x9a7b5e, trunks)
-        let crowns = ""
-        let light = ""
-        for i in 0..15u32 {
-            let k = i.to_f32()
-            let x = -284.0 + k * 41.0
-            aarya.figure.oval(mut crowns, aarya.figure.pt(x, -176.0 - aarya.rig.chance(k) * 26.0), 38.0, 30.0)
-            aarya.figure.oval(mut light, aarya.figure.pt(x + 12.0, -164.0 - aarya.rig.chance(k + 0.5) * 20.0), 26.0, 19.0)
-        }
-        aarya.figure.paint(mut v, 0x4f7a3f, crowns)
-        aarya.figure.paint(mut v, 0x79a44f, light)
-        let flowers = ""
-        for i in 0..18u32 {
-            let k = i.to_f32()
-            aarya.figure.oval(mut flowers, aarya.figure.pt(-280.0 + k * 33.0, -186.0 - aarya.rig.chance(k + 0.2) * 30.0), 7.0, 6.0)
-        }
-        aarya.figure.paint(mut v, 0xf6eccb, flowers)
-        // The glade itself.
-        aarya.figure.paint(mut v, 0xbcd28e, "M-290-40C-150-56 150-56 290-40V68H-290Z")
-        aarya.figure.paint(mut v, 0xaac77c, "M-290 22C-140 8 140 8 290 22V68H-290Z")
-        let grass = ""
-        for i in 0..24u32 {
-            let k = i.to_f32()
-            aarya.figure.oval(mut grass, aarya.figure.pt(-284.0 + k * 24.0 + aarya.rig.chance(k) * 10.0, -14.0 + aarya.rig.chance(k + 0.4) * 64.0), 13.0, 3.6)
-        }
-        aarya.figure.paint(mut v, 0x8fb463, grass)
+        aarya.figure.paint(mut v, MEADOW_SKY_TOP, "M-290-284H290V-60H-290Z")
+        aarya.figure.tinted(mut v, MEADOW_SKY_LOW, ".8", "M-290-170H290V-60H-290Z")
+        sun(mut v)
+        clouds(mut v)
+        // The far hills, then the sal trees standing on the nearer rise.
+        aarya.figure.paint(mut v, HILL_FAR, "M-290-120C-210-168-140-160-80-128-10-176 80-178 142-134 196-170 244-164 290-140V40H-290Z")
+        aarya.figure.tinted(mut v, MEADOW_SKY_LOW, ".35", "M-290-120C-210-168-140-160-80-128-10-176 80-178 142-134 196-170 244-164 290-140V-60H-290Z")
+        distant_sal(mut v)
+        aarya.figure.paint(mut v, HILL_MID, "M-290-66C-200-96-100-84-20-70 60-56 150-82 290-60V40H-290Z")
+        aarya.figure.paint(mut v, HILL_NEAR, "M-290-30C-160-64 -40-40 60-30 170-20 240-54 290-40V40H-290Z")
+        glade_light(mut v)
+        aarya.figure.paint(mut v, HILL_FRONT, "M-290 2C-150-14 150-14 290 2V60H-290Z")
+        tufts(mut v)
+        flowers(mut v)
+        butterflies(mut v)
     }
+}
+
+/// The sun low in the pale sky, with a soft halo round it.
+priv fn sun<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let halo = ""
+    aarya.figure.oval(mut halo, aarya.figure.pt(206.0, -206.0), 92.0, 92.0)
+    aarya.figure.tinted(mut v, MEADOW_SUN, ".25", halo)
+    aarya.figure.oval(mut halo, aarya.figure.pt(206.0, -206.0), 62.0, 62.0)
+    aarya.figure.tinted(mut v, MEADOW_SUN, ".35", halo)
+    let disc = ""
+    aarya.figure.oval(mut disc, aarya.figure.pt(206.0, -206.0), 30.0, 30.0)
+    aarya.figure.paint(mut v, MEADOW_SUN, disc)
+}
+
+/// Clouds, soft and white, each made of a few overlapping ovals.
+priv fn clouds<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    for (x, y, wide) in [(-180.0f32, -226.0f32, 70.0f32), (-60.0, -248.0, 56.0), (40.0, -206.0, 84.0), (-240.0, -184.0, 46.0)] {
+        aarya.figure.oval(mut d, aarya.figure.pt(x, y), wide, wide * 0.3)
+        aarya.figure.oval(mut d, aarya.figure.pt(x - wide * 0.3, y - wide * 0.12), wide * 0.5, wide * 0.3)
+        aarya.figure.oval(mut d, aarya.figure.pt(x + wide * 0.3, y - wide * 0.18), wide * 0.6, wide * 0.36)
+    }
+    aarya.figure.tinted(mut v, CLOUD, ".85", d)
+    let shade = ""
+    for (x, y, wide) in [(-180.0f32, -220.0f32, 70.0f32), (40.0, -200.0, 84.0)] {
+        aarya.figure.oval(mut shade, aarya.figure.pt(x, y), wide * 0.9, wide * 0.1)
+    }
+    aarya.figure.tinted(mut v, 0xb9cfd6, ".4", shade)
+}
+
+/// Sal trees standing far off on the rise, small and pale in the distance.
+priv fn distant_sal<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let trunks = ""
+    let crowns = ""
+    for (x, size) in [(-236.0f32, 1.0f32), (-150.0, 0.8), (-104.0, 0.6), (-8.0, 0.9), (52.0, 0.7), (244.0, 1.1)] {
+        aarya.figure.capsule(mut trunks, aarya.figure.pt(x, -62.0), 4.0 * size, aarya.figure.pt(x + 2.0, -128.0 * size - 40.0), 2.6 * size)
+        aarya.figure.oval(mut crowns, aarya.figure.pt(x, -150.0 * size - 30.0), 34.0 * size, 20.0 * size)
+    }
+    aarya.figure.paint(mut v, 0x7d6a52, trunks)
+    aarya.figure.tinted(mut v, MEADOW_LEAF_DEEP, ".75", crowns)
+    aarya.figure.tinted(mut v, MEADOW_SKY_LOW, ".25", "M-290-150H290V-60H-290Z")
+}
+
+/// Soft light falling across the glade in a broad band.
+priv fn glade_light<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.tinted(mut v, MEADOW_SUN, ".2", "M-120-70C-40-80 60-80 140-70 120-40 -60-40 -120-70Z")
+    aarya.figure.tinted(mut v, MEADOW_SUN, ".16", "M-60-30C20-40 100-40 180-30 160 0 40 0 -60-30Z")
+}
+
+/// Grass tufts in several greens, scattered over the near ground.
+priv fn tufts<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let dark = ""
+    let light = ""
+    for i in 0..34u32 {
+        let k = i.to_f32()
+        let x = -286.0 + k * 17.0 + aarya.rig.chance(k) * 10.0
+        let y = -8.0 + aarya.rig.chance(k + 0.4) * 62.0
+        let h = 9.0 + aarya.rig.chance(k + 0.7) * 8.0
+        for (dx, lean) in [(-2.0f32, -4.0f32), (0.0, 0.8), (2.0, 4.0)] {
+            aarya.figure.capsule(mut dark, aarya.figure.pt(x + dx, y), 1.5, aarya.figure.pt(x + dx + lean, y - h), 0.3)
+        }
+        if i % 2 == 0 { aarya.figure.capsule(mut light, aarya.figure.pt(x + 1.0, y), 1.4, aarya.figure.pt(x + 3.0, y - h * 0.8), 0.3) }
+    }
+    aarya.figure.paint(mut v, MEADOW_LEAF, dark)
+    aarya.figure.paint(mut v, MEADOW_LEAF_LIGHT, light)
+}
+
+/// Clusters of small flowers, white, yellow and pink, on the near ground.
+priv fn flowers<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let white = ""
+    let gold = ""
+    let pink = ""
+    for i in 0..26u32 {
+        let k = i.to_f32()
+        let cx = -270.0 + aarya.rig.chance(k) * 540.0
+        let cy = 8.0 + aarya.rig.chance(k + 0.5) * 50.0
+        for p in 0..5u32 {
+            let a = p.to_f32() * 72.0 + k * 13.0
+            let c = aarya.figure.pt(cx + aarya.rig.sin_deg(a) * 4.0, cy + aarya.rig.cos_deg(a) * 2.6)
+            if i % 3 == 0 {
+                aarya.figure.oval(mut white, c, 2.6, 2.6)
+            } else if i % 3 == 1 {
+                aarya.figure.oval(mut gold, c, 2.6, 2.6)
+            } else {
+                aarya.figure.oval(mut pink, c, 2.6, 2.6)
+            }
+        }
+    }
+    aarya.figure.paint(mut v, CLOUD, white)
+    aarya.figure.paint(mut v, 0xf2c14e, gold)
+    aarya.figure.paint(mut v, 0xe98fb0, pink)
+}
+
+/// A few butterflies in the light, with wings open.
+priv fn butterflies<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let body = ""
+    for (x, y, tilt) in [(-120.0f32, -30.0f32, 0.0f32), (96.0, -54.0, 1.0), (-200.0, -72.0, 0.0)] {
+        aarya.figure.oval(mut body, aarya.figure.pt(x - 4.0, y), 4.0, 2.4)
+        aarya.figure.oval(mut body, aarya.figure.pt(x + 4.0, y), 4.0, 2.4)
+        aarya.figure.oval(mut body, aarya.figure.pt(x, y), 1.2, 3.0)
+        let wing = aarya.rig.sin_deg(tilt * 40.0) * 1.0 + 3.0
+        aarya.figure.oval(mut body, aarya.figure.pt(x - 5.0, y - wing), 5.0, 3.0)
+        aarya.figure.oval(mut body, aarya.figure.pt(x + 5.0, y - wing), 5.0, 3.0)
+    }
+    aarya.figure.paint(mut v, 0xf5a14e, body)
 }

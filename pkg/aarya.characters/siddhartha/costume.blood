@@ -50,10 +50,10 @@ pub fn mat<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     let cx = shot.bones.hips.x
     let outer = ""
     aarya.figure.oval(mut outer, aarya.figure.pt(cx, -2.0), 112.0, 19.0)
-    aarya.figure.paint(mut v, 0xc47c3a, outer)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, outer)
     let inner = ""
     aarya.figure.oval(mut inner, aarya.figure.pt(cx, -3.0), 105.0, 14.0)
-    aarya.figure.paint(mut v, 0xe9b46a, inner)
+    aarya.figure.paint(mut v, aarya.figure.theme.EARTH, inner)
     let stripes = ""
     for i in 0..6u32 {
         let dy = -10.0 + i.to_f32() * 4.0
@@ -61,7 +61,7 @@ pub fn mat<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
         aarya.figure.place(mut stripes, "M", aarya.figure.pt(cx - half, -3.0 + dy))
         aarya.figure.place(mut stripes, "L", aarya.figure.pt(cx + half, -3.0 + dy))
     }
-    aarya.figure.stroke(mut v, 0xc9873f, 1.2, stripes)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.2, stripes)
     v.close()
 }
 
@@ -187,9 +187,9 @@ pub fn wheel<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     aarya.figure.paint(mut v, GOLD.fill, inner)
     let field = ""
     aarya.figure.oval(mut field, c, r * 0.68, r * 0.68)
-    aarya.figure.paint(mut v, 0x2c6f86, field)
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY_DEEP, field)
     let spokes = ""
-    let colors: [u32; 4] = [0x4a9c62, 0xd24b3c, 0x3c78b8, 0xf0c849]
+    let colors: [u32; 4] = [aarya.figure.theme.LEAF, aarya.figure.theme.RED, aarya.figure.theme.SKY, aarya.figure.theme.GOLD]
     for i in 0..8u32 {
         let angle = i.to_f32() * 45.0
         let dx = aarya.rig.sin_deg(angle)

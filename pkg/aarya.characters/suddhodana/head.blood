@@ -1,0 +1,97 @@
+/// The king's head: a tall crown in tiers, gold flames at his ears, strong brows and a curled moustache.
+namespace aarya.characters.suddhodana
+
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -50.0 }, .{ round: -130.0, up: -42.0 }, .{ round: -102.0, up: -20.0 }, .{ round: -76.0, up: 0.0 }, .{ round: -42.0, up: 36.0 },
+    .{ round: 0.0, up: 44.0 }, .{ round: 42.0, up: 36.0 }, .{ round: 76.0, up: 0.0 }, .{ round: 102.0, up: -20.0 }, .{ round: 130.0, up: -42.0 },
+]
+priv const BAND_LOW: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 22.0 }, .{ round: -90.0, up: 25.0 }, .{ round: 0.0, up: 36.0 }, .{ round: 90.0, up: 25.0 }]
+priv const BAND_HIGH: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 40.0 }, .{ round: -90.0, up: 42.0 }, .{ round: 0.0, up: 54.0 }, .{ round: 90.0, up: 42.0 }]
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    let swing = shot.drop.x * -1.2
+    aarya.figure.ears(mut v, h, SKIN, true, swing) { v => flame(mut v) }
+    aarya.figure.face(mut v, h, shot.pose, shot.mouth, FACE)
+    aarya.figure.group(mut v, "moustache") { v => moustache(mut v, h, shot.pose.v[aarya.rig.SMILE]) }
+    aarya.figure.group(mut v, "cap") { v => aarya.figure.paint(mut v, HAIR, h.cap(HAIRLINE, 81.0)) }
+    aarya.figure.group(mut v, "crown") { v => crown(mut v, h) }
+    aarya.figure.ears(mut v, h, SKIN, false, swing) { v => flame(mut v) }
+    v.close()
+}
+
+/// Thick over the lip, thinning to a curl on each cheek, with a small beard on the chin.
+priv fn moustache<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, smile: f32) {
+    let out = aarya.figure.SKULL + 1.0
+    for side in [-1.0f32, 1.0] {
+        let root = h.spot(side * 1.0, -26.5, out)
+        let middle = h.spot(side * 13.0, -31.0, out)
+        let end = h.spot(side * 21.0, -31.0 + smile * 2.0, out)
+        let curl = h.spot(side * 23.0, -25.5 + smile * 2.0, out)
+        if middle.narrow < 0.08 { continue }
+        let thick = ""
+        aarya.figure.place(mut thick, "M", root.at)
+        aarya.figure.place(mut thick, "Q", h.spot(side * 7.0, -26.0, out).at)
+        aarya.figure.place(mut thick, " ", middle.at)
+        aarya.figure.stroke(mut v, HAIR, 7.6, thick)
+        let thin = ""
+        aarya.figure.place(mut thin, "M", middle.at)
+        aarya.figure.place(mut thin, "Q", end.at)
+        aarya.figure.place(mut thin, " ", curl.at)
+        aarya.figure.stroke(mut v, HAIR, 4.4, thin)
+    }
+    let chin = h.spot(0.0, -57.0, out - 5.0)
+    let shown = std.f32.smoothstep(0.25, 0.6, chin.narrow)
+    if shown > 0.02 {
+        let d = ""
+        aarya.figure.oval(mut d, chin.at, 10.0 * chin.narrow * shown, 6.5 * shown)
+        aarya.figure.paint(mut v, HAIR, d)
+    }
+}
+
+/// A red cap in a jewelled gold band, and three gold tiers rising to a spire. The tiers are round, so they
+/// look the same from every side.
+priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    aarya.figure.paint(mut v, COAT.fill, "M-62-58C-58-86-42-96-30-98H30C42-96 58-86 62-58Z")
+    aarya.figure.stroke(mut v, GOLD.fill, 4.0, "M-36-60C-34-80-24-92-18-98M36-60C34-80 24-92 18-98M0-60V-98")
+    aarya.figure.paint(mut v, GOLD.shade, "M-36-94C-36-103 36-103 36-94 36-86-36-86-36-94Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-34-97C-34-105 34-105 34-97 34-90-34-90-34-97ZM-25-102C-25-118-14-122-11-128H11C14-122 25-118 25-102Z")
+    aarya.figure.paint(mut v, GOLD.shade, "M-16-127C-16-133 16-133 16-127 16-121-16-121-16-127Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-14-129C-14-134 14-134 14-129 14-124-14-124-14-129ZM-7-131C-6-140-2-144 0-156 2-144 6-140 7-131Z")
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, -112.0), 5.4, 6.4, GOLD)
+    aarya.figure.paint(mut v, GOLD.shade, h.band(-180.0, 180.0, BAND_LOW, BAND_HIGH, 83.0))
+    aarya.figure.paint(mut v, GOLD.fill, h.band(-180.0, 180.0, BAND_LOW, BAND_HIGH, 84.5))
+    // Leaves stand along the band, the tallest at the brow.
+    let leaves = ""
+    let pearls = ""
+    for i in 0..15u32 {
+        let round = i.to_f32() * 24.0 - 168.0
+        let s = h.spot(round, aarya.figure.height(BAND_HIGH, round) + 1.0, 85.0)
+        let k = std.f32.smoothstep(0.0, 0.25, s.depth)
+        if k < 0.05 { continue }
+        let w = 10.0 * k * std.f32.max(s.narrow, 0.35)
+        let tall = (if round.abs() < 13.0 { 28.0 } else { 17.0 }) * k
+        aarya.figure.place(mut leaves, "M", aarya.figure.pt(s.at.x - w, s.at.y + 3.0))
+        aarya.figure.place(mut leaves, "Q", aarya.figure.pt(s.at.x - w, s.at.y - tall * 0.5))
+        aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x, s.at.y - tall))
+        aarya.figure.place(mut leaves, "Q", aarya.figure.pt(s.at.x + w, s.at.y - tall * 0.5))
+        aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x + w, s.at.y + 3.0))
+        leaves.push("Z")
+        let low = h.spot(round, aarya.figure.height(BAND_LOW, round) + 3.0, 86.0)
+        aarya.figure.oval(mut pearls, low.at, 3.2 * std.f32.max(low.narrow, 0.4), 3.2)
+    }
+    aarya.figure.paint(mut v, GOLD.fill, leaves)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, pearls)
+    for round in [-56.0f32, 0.0, 56.0] {
+        let s = h.spot(round, (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5 + 2.0, 86.0)
+        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, (if round == 0.0 { 12.0 } else { 7.5 }) * s.narrow, if round == 0.0 { 13.0 } else { 8.0 }, GOLD) }
+    }
+}
+
+/// A gold flame that stands up beside the ear, as on the kings of the painting, over a round earring.
+priv fn flame<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, GOLD.shade, "M-6 2C-18-10-14-26-4-34-7-22 4-20 1-8 8-12 9-20 7-26 16-14 14 0 4 6Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-4 1C-14-9-11-22-5-28-6-18 6-16 2-5 8-8 10-14 9-19 14-10 11 0 3 4Z")
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, 9.0), 7.0, 8.0, GOLD)
+}
