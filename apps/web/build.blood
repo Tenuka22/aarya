@@ -42,7 +42,12 @@ priv fn characters_page(css: str) -> web.Document {
                             v.attr("stroke-linejoin", "round")
                             v.aria("hidden", "true")
                             match m {
-                                .Person(who) => who.draw(mut v, aarya.rig.Actor.new(who.body(), who.moves(), 0, 28.0, "").shot)
+                                .Person(who) => {
+                                    let moves = who.moves()
+                                    let act = if who == aarya.characters.Who.Siddhartha { moves.named("Meditate") ?? 0 } else { 0 }
+                                    let facing = if who == aarya.characters.Who.Siddhartha { 0.0 } else { 28.0 }
+                                    who.draw(mut v, aarya.rig.Actor.new(who.body(), moves, act, facing, "").shot)
+                                }
                                 .WhiteElephant => {
                                     let moves = aarya.characters.elephant.moves()
                                     aarya.characters.elephant.draw(mut v, aarya.characters.elephant.Actor.new(moves, 0, 28.0).bones)
