@@ -42,12 +42,15 @@ pub fn start(init: str) -> State {
     let model = aarya.characters.Model.from_slug(init) ?? aarya.characters.Model.Person(.Siddhartha)
     let who: aarya.characters.Who = match model { .Person(w) => w, .WhiteElephant => .Siddhartha }
     let moves = who.moves()
-    let actor = aarya.rig.Actor.new(who.body(), moves, 0, VIEWS[1].1, LINE)
+    // The prince opens in his seated, smiling portrait pose.
+    let act = if who == aarya.characters.Who.Siddhartha { moves.named("Meditate") ?? 0 } else { 0 }
+    let facing = if who == aarya.characters.Who.Siddhartha { VIEWS[0].1 } else { VIEWS[1].1 }
+    let actor = aarya.rig.Actor.new(who.body(), moves, act, facing, LINE)
     let beast_moves = aarya.characters.elephant.moves()
     let beast = aarya.characters.elephant.Actor.new(beast_moves, 0, VIEWS[1].1)
     State {
         model, who, moves: move moves, actor: move actor, beast_moves: move beast_moves, beast: move beast,
-        view: VIEWS[1].1, still: false, rig: false, reference: false,
+        view: facing, still: false, rig: false, reference: false,
     }
 }
 

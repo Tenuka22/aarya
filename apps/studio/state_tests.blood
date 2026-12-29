@@ -48,6 +48,7 @@ test "less motion changes the pose at once and plays no frames" {
     let s = start("")
     let cmds = web.Cmds.new<Msg>()
     assert notify(mut s, .Media(1, true), mut cmds)
+    act_named(mut s, "Stand")
     let standing = s.actor.shot.bones.head.y
     act_named(mut s, "Meditate")
     assert s.actor.shot.bones.head.y > standing + 50.0
