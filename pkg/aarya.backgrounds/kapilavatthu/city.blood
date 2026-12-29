@@ -1,0 +1,153 @@
+/// Kapilavatthu seen from outside: the palace under its golden spire, the brick wall with round battlements
+/// and the gate, with the Himalayas behind. The stacked roofs and the wall follow the Burmese painting of King
+/// Suddhodana's court (Wellcome Collection L0026536). The city is from -100 to 100 each way; the land goes on to 180 at the sides.
+namespace aarya.backgrounds.kapilavatthu
+
+priv const SNOW: u32 = 0xf7fafd
+priv const PEAK: u32 = 0xaec4e2
+priv const BRICK: u32 = 0xd6824c
+priv const BRICK_DEEP: u32 = 0xb0623a
+priv const MEADOW: u32 = 0x86bb6c
+
+pub fn city_view<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.paint(mut v, 0xcfe4f7, "M-180-110H180V110H-180Z")
+    let sun = ""
+    aarya.figure.oval(mut sun, aarya.figure.pt(-52.0, -58.0), 25.0, 25.0)
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".7", sun)
+    let disc = ""
+    aarya.figure.oval(mut disc, aarya.figure.pt(-52.0, -58.0), 15.0, 15.0)
+    aarya.figure.paint(mut v, 0xffd76a, disc)
+    aarya.figure.paint(mut v, PEAK, "M-180 40V-6L-160-30-138-10-120-36-104-12-84-34-66-16-38-52-8-20 24-62 50-26 78-50 104-14 122-40 140-14 160-34 180-8V40Z")
+    aarya.figure.paint(mut v, SNOW, "M-160-30L-169-19-160-22-150-18ZM-120-36L-129-22-120-26-111-23ZM122-40L112-25 122-29 131-26ZM160-34L150-22 160-25 169-21ZM-84-34L-94-18-85-22-78-16-72-22ZM-38-52L-51-35-40-39-32-32-25-38ZM24-62L10-43 22-48 31-40 38-46ZM78-50L66-36 77-40 85-33 91-38Z")
+    // A cloud drifts slowly across the mountains.
+    let cloud = ""
+    let x = 66.0 + aarya.rig.sin_deg(time * 9.0) * 7.0
+    for (dx, dy, rx, ry) in [(-13.0f32, 0.0f32, 11.0f32, 5.0f32), (0.0, -4.0, 12.0, 8.0), (13.0, 0.0, 11.0, 5.0)] { aarya.figure.oval(mut cloud, aarya.figure.pt(x + dx, -78.0 + dy), rx, ry) }
+    aarya.figure.paint(mut v, 0xffffff, cloud)
+    trees(mut v)
+    palace(mut v, time)
+    city_wall(mut v)
+    gate(mut v)
+}
+
+/// The palace gardens, full of trees.
+priv fn trees<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let back = ""
+    for (x, y, r) in [(-98.0f32, 14.0f32, 18.0f32), (-78.0, 6.0, 17.0), (-54.0, 12.0, 15.0), (54.0, 12.0, 15.0), (78.0, 6.0, 17.0), (98.0, 14.0, 18.0), (-122.0, 8.0, 18.0), (-146.0, 14.0, 19.0), (-170.0, 8.0, 19.0), (122.0, 8.0, 18.0), (146.0, 14.0, 19.0), (170.0, 8.0, 19.0)] { aarya.figure.oval(mut back, aarya.figure.pt(x, y), r, r) }
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, back)
+    let light = ""
+    for (x, y, r) in [(-101.0f32, 8.0f32, 9.0f32), (-82.0, 0.0, 9.0), (-57.0, 7.0, 7.0), (51.0, 7.0, 7.0), (74.0, 0.0, 9.0), (95.0, 8.0, 9.0)] { aarya.figure.oval(mut light, aarya.figure.pt(x, y), r, r * 0.8) }
+    aarya.figure.paint(mut v, 0x5aa055, light)
+}
+
+/// A roof with turned-up eaves: red, edged with gold, `w` to each side of the middle and `tall` high, over `y`.
+priv fn roof<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, w: f32, tall: f32) {
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(x - w, y - 3.0))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x - w * 0.66, y - 2.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x - w * 0.52, y - tall))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x + w * 0.52, y - tall))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x + w * 0.66, y - 2.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x + w, y - 3.0))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x, y + 6.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x - w, y - 3.0))
+    d.push("Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, d)
+    let edge = ""
+    aarya.figure.place(mut edge, "M", aarya.figure.pt(x - w, y - 3.0))
+    aarya.figure.place(mut edge, "Q", aarya.figure.pt(x, y + 6.0))
+    aarya.figure.place(mut edge, " ", aarya.figure.pt(x + w, y - 3.0))
+    aarya.figure.place(mut edge, "M", aarya.figure.pt(x - w * 0.52, y - tall))
+    aarya.figure.place(mut edge, "L", aarya.figure.pt(x + w * 0.52, y - tall))
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 2.6, edge)
+}
+
+/// Three storeys, each smaller than the one below, and a spire with a flag. A hall stands on each side.
+priv fn palace<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let walls = ""
+    rect(mut walls, -74.0, 12.0, -46.0, 38.0)
+    rect(mut walls, 46.0, 12.0, 74.0, 38.0)
+    rect(mut walls, -38.0, 4.0, 38.0, 40.0)
+    rect(mut walls, -25.0, -22.0, 25.0, -6.0)
+    rect(mut walls, -14.0, -44.0, 14.0, -30.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, walls)
+    let doors = ""
+    for (x, y, w, h) in [(-60.0f32, 34.0f32, 5.0f32, 14.0f32), (60.0, 34.0, 5.0, 14.0), (-26.0, 34.0, 4.6, 18.0), (0.0, 34.0, 6.0, 21.0), (26.0, 34.0, 4.6, 18.0), (-13.0, -8.0, 3.2, 9.0), (0.0, -8.0, 3.2, 9.0), (13.0, -8.0, 3.2, 9.0), (0.0, -32.0, 3.0, 8.0)] { pointed(mut doors, x, y, w, h) }
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY_DEEP, doors)
+    for (x, y, w, tall) in [(-60.0f32, 13.0f32, 22.0f32, 13.0f32), (60.0, 13.0, 22.0, 13.0), (0.0, 5.0, 50.0, 14.0), (0.0, -21.0, 34.0, 12.0), (0.0, -43.0, 21.0, 11.0)] { roof(mut v, x, y, w, tall) }
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M-8-54H8L3-64H-3Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-6-56C-4-68-2-74 0-92 2-74 4-68 6-56ZM-60-1L-56 1-60-14-64 1ZM60-1L56 1 60-14 64 1Z")
+    let wave = aarya.rig.sin_deg(time * 160.0) * 2.0
+    let flag = ""
+    aarya.figure.place(mut flag, "M", aarya.figure.pt(0.0, -91.0))
+    aarya.figure.place(mut flag, "Q", aarya.figure.pt(8.0, -93.0 + wave))
+    aarya.figure.place(mut flag, " ", aarya.figure.pt(17.0, -87.0 - wave))
+    aarya.figure.place(mut flag, "Q", aarya.figure.pt(8.0, -86.0 + wave))
+    aarya.figure.place(mut flag, " ", aarya.figure.pt(0.0, -82.0))
+    flag.push("Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, flag)
+}
+
+/// A doorway or window with a pointed arch, standing on `y`.
+priv fn pointed(mut d: str, x: f32, y: f32, half: f32, tall: f32) {
+    aarya.figure.place(mut d, "M", aarya.figure.pt(x - half, y))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x - half, y - tall * 0.6))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x - half, y - tall * 0.86))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x, y - tall))
+    aarya.figure.place(mut d, "Q", aarya.figure.pt(x + half, y - tall * 0.86))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(x + half, y - tall * 0.6))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x + half, y))
+    d.push("Z")
+}
+
+/// The city wall, and the meadow and road before it.
+priv fn city_wall<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let tops = ""
+    for i in 0..27u32 {
+        let x = -182.0 + i.to_f32() * 14.0
+        aarya.figure.capsule(mut tops, aarya.figure.pt(x, 34.0), 5.4, aarya.figure.pt(x, 44.0), 5.4)
+    }
+    aarya.figure.paint(mut v, BRICK, tops)
+    aarya.figure.paint(mut v, BRICK, "M-180 40H180V72H-180Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-180 43H180V46.5H-180Z")
+    aarya.figure.stroke(mut v, BRICK_DEEP, 1.2, "M-180 54H180M-180 62H180M-146 47V54M-122 47V54M122 47V54M146 47V54M-134 54V62M-110 54V62M110 54V62M134 54V62M-98 47V54M-74 47V54M-50 47V54M50 47V54M74 47V54M98 47V54M-86 54V62M-62 54V62M-38 54V62M38 54V62M62 54V62M86 54V62M-98 62V70M-74 62V70M-50 62V70M50 62V70M74 62V70M98 62V70")
+    aarya.figure.paint(mut v, MEADOW, "M-180 70C-60 66 60 66 180 70V110H-180Z")
+    aarya.figure.paint(mut v, 0xecd3a0, "M-11 68H11C14 80 22 94 34 110H-34C-22 94-14 80-11 68Z")
+    let bushes = ""
+    for (x, y, rx, ry) in [(-78.0f32, 78.0f32, 15.0f32, 9.0f32), (-58.0, 82.0, 12.0, 8.0), (60.0, 80.0, 14.0, 9.0), (80.0, 76.0, 14.0, 10.0), (-128.0, 80.0, 18.0, 11.0), (-156.0, 76.0, 17.0, 11.0), (130.0, 80.0, 18.0, 11.0), (158.0, 76.0, 17.0, 11.0)] { aarya.figure.oval(mut bushes, aarya.figure.pt(x, y), rx, ry) }
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, bushes)
+    let flowers = ""
+    for (x, y) in [(-84.0f32, 76.0f32), (-74.0, 80.0), (-60.0, 80.0), (56.0, 78.0), (66.0, 82.0), (80.0, 73.0)] { aarya.figure.oval(mut flowers, aarya.figure.pt(x, y), 2.4, 2.4) }
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, flowers)
+}
+
+/// The city gate between two towers.
+priv fn gate<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let towers = ""
+    rect(mut towers, -34.0, 32.0, -17.0, 71.0)
+    rect(mut towers, 17.0, 32.0, 34.0, 71.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, towers)
+    let middle = ""
+    rect(mut middle, -18.0, 40.0, 18.0, 71.0)
+    aarya.figure.paint(mut v, BRICK, middle)
+    let slits = ""
+    pointed(mut slits, -25.5, 56.0, 2.8, 11.0)
+    pointed(mut slits, 25.5, 56.0, 2.8, 11.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.SKY_DEEP, slits)
+    let way = ""
+    pointed(mut way, 0.0, 71.0, 12.0, 27.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, way)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 2.8, way)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 1.4, "M0 46V70")
+    for x in [-25.5f32, 25.5] { roof(mut v, x, 33.0, 14.0, 10.0) }
+    roof(mut v, 0.0, 41.0, 17.0, 8.0)
+}
+
+/// A rectangle from its top left corner to its bottom right.
+priv fn rect(mut d: str, left: f32, top: f32, right: f32, bottom: f32) {
+    aarya.figure.place(mut d, "M", aarya.figure.pt(left, top))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(right, top))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(right, bottom))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(left, bottom))
+    d.push("Z")
+}

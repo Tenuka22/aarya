@@ -1,0 +1,46 @@
+/// The order the narrator's parts are drawn in, and her limbs.
+namespace aarya.characters.narrator
+
+/// Draws her inside an SVG whose origin is the ground under her feet.
+pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let b = shot.bones
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 50.0)
+    let from_behind = b.chest.f.z < -0.2
+    aarya.figure.group(mut v, "bun") { v => if !from_behind { bun(mut v, shot) } }
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    let near = aarya.figure.near_leg(b)
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
+    aarya.figure.group(mut v, "skirt") { v => skirt(mut v, t) }
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "lap-r" } else { "lap-l" }) { v => lap(mut v, b.legs[side]) } }
+    aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
+    aarya.figure.group(mut v, "drape") { v => drape(mut v, t) }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
+    aarya.figure.group(mut v, "bun-near") { v => if from_behind { bun(mut v, shot) } }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+/// A short red sleeve with a gold edge, and one bangle.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, far, ARM, part)
+    aarya.figure.ring(mut v, l, 1.84, ARM * 0.5, 3.0, GOLD)
+    if part == .Fore { return }
+    aarya.figure.tube(mut v, l, 0.0, 0.5, ARM + 3.0, BLOUSE, far)
+    aarya.figure.ring(mut v, l, 0.62, ARM * 0.5 + 1.2, 2.4, GOLD)
+}
+
+/// The skirt drawn round a folded leg. It swells into place as she sits.
+priv fn lap<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb) {
+    let folded = std.f32.smoothstep(0.35, 0.8, 1.0 - l.upper.d.y)
+    if folded > 0.02 { aarya.figure.tube(mut v, l, 0.15, 1.8, 30.0 * folded, COTTON, 0.0) }
+}
+
+/// A foot in a simple sandal.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.tube(mut v, l, 1.4, 2.0, 13.0, SKIN, far)
+    aarya.figure.foot(mut v, BODY, l, SKIN, far, .Some(BLOUSE))
+}

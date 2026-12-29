@@ -3,17 +3,19 @@
 /// dark outline round every shape. The sources are named on each location's page.
 namespace aarya.backgrounds
 
-/// The Kandyan palette.
-pub const INK: u32 = 0x2a1a12
-pub const RED: u32 = 0x9e3321
-pub const RED_DEEP: u32 = 0x7a2517
-pub const YELLOW: u32 = 0xe3a43b
-pub const YELLOW_LIGHT: u32 = 0xf3c868
-pub const CREAM: u32 = 0xf4e8cd
-pub const WHITE: u32 = 0xfcf8ee
-pub const GREEN: u32 = 0x4f7a3f
-pub const GREEN_LIGHT: u32 = 0x7aa550
-pub const BARK: u32 = 0x8c6a4a
+/// The Kandyan palette, taken from the shared theme so every place and character is drawn in the same
+/// colours. The names stay for the places that already draw with them.
+pub const INK: u32 = aarya.figure.theme.INK
+pub const RED: u32 = aarya.figure.theme.RED
+pub const RED_DEEP: u32 = aarya.figure.theme.RED_DEEP
+pub const YELLOW: u32 = aarya.figure.theme.GOLD
+pub const YELLOW_LIGHT: u32 = aarya.figure.theme.GOLD_TINT
+pub const CREAM: u32 = aarya.figure.theme.IVORY
+pub const WHITE: u32 = aarya.figure.theme.IVORY
+pub const GREEN: u32 = aarya.figure.theme.LEAF
+/// LEAF mixed 30% with GOLD: a yellower leaf for the lighter foliage.
+pub const GREEN_LIGHT: u32 = 0x6b8d37
+pub const BARK: u32 = aarya.figure.theme.BARK
 
 /// A filled shape with the firm outline the style asks for.
 pub fn inked<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, width: f32, d: str) {

@@ -12,15 +12,16 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
 priv const HEAD_SIZE: f32 = 0.88
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd2ae, shade: 0xe5a67e }
-priv const CREAM: aarya.figure.Tint = .{ fill: 0xf8e2b6, shade: 0xe0c18b }
-priv const ROBE: aarya.figure.Tint = .{ fill: 0xb56631, shade: 0x8b481f }
-priv const ROBE_DARK: u32 = 0x743819
-priv const RED: aarya.figure.Tint = .{ fill: 0xc0472f, shade: 0x923121 }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf2be48, shade: 0xc68a24 }
+priv const CREAM: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+// The saffron of his robe: GOLD_DEEP and RED_DEEP blended, then shaded toward INK.
+priv const ROBE: aarya.figure.Tint = .{ fill: 0xa4520b, shade: 0x793a0d }
+priv const ROBE_DARK: u32 = 0x581a11
+priv const RED: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
 priv const HAIR: aarya.figure.Tint = .{ fill: 0x3e2419, shade: 0x63402c }
 priv const HAIR_LIGHT: u32 = 0x7a5138
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x3a221a, brow: 0x42271c, blush: 0xf59c86, lip: 0xc46e58, brow_width: 4.2, mouth: 11.0 }
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x42271c, blush: aarya.figure.theme.LOTUS, lip: 0xc46e58, brow_width: 4.2, mouth: 11.0 }
 priv const ARM: f32 = 19.0
 
 pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.8) }

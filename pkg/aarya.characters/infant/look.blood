@@ -12,12 +12,12 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
 priv const HEAD_SIZE: f32 = 0.64
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd3af, shade: 0xe8a87d }
-priv const CLOTH: aarya.figure.Tint = .{ fill: 0xfffaf0, shade: 0xe8dac0 }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf5be45, shade: 0xd08d24 }
+priv const CLOTH: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
 priv const HAIR: aarya.figure.Tint = .{ fill: 0x40261b, shade: 0x63402c }
 priv const HAIR_LIGHT: u32 = 0x805740
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x342019, brow: 0x563426, blush: 0xf7a48e, lip: 0xc76457, brow_width: 3.8, mouth: 10.0 }
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x563426, blush: aarya.figure.theme.LOTUS, lip: 0xc76457, brow_width: 3.8, mouth: 10.0 }
 priv const ARM: f32 = 15.0
 
 pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.8) }

@@ -2,7 +2,14 @@
 namespace aarya.scenes
 
 /// A line in Sinhala letters, in Pali in Roman letters, and in English.
-pub struct Line { pub sinhala: str, pub pali: str, pub english: str }
+/// `meaning` is the whole English line in Sinhala, for the lessons the narrator tells.
+pub struct Line { pub sinhala: str, pub pali: str, pub english: str, pub meaning: str = "" }
+
+/// One of the answers to choose from, in English and in Sinhala.
+pub struct Choice { pub text: str, pub meaning: str }
+
+/// A question the narrator asks once she has told the line `after`. The lesson waits for the answer.
+pub struct Ask { pub after: u64, pub line: Line, pub choices: Vec<Choice>, pub right: u64 }
 
 pub struct Script {
     pub lines: Vec<Line>
@@ -13,6 +20,10 @@ pub struct Script {
     pub aloud: bool
     /// The language of the lines in Sinhala letters: `si`, or `pi-Sinh` for Pali.
     pub lang: str
+    /// The questions of a told lesson, in order.
+    pub asks: Vec<Ask> = []
+    /// When each English word is said, for a lesson with a recorded voice: every line, then every question.
+    pub voice: Vec<Vec<aarya.rig.Spoken>> = []
 }
 
 pub fn Script.begins(s: Script, i: u64) -> f32 { s.from + s.each * i.to_f32() }

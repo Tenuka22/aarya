@@ -15,6 +15,13 @@ pub fn dream_stage<Msg: std.Storable>(mut v: web.View<Msg>, walk: aarya.rig.Clip
     aarya.figure.group(mut v, "elephant-far") { v => if !round.near { elephant(mut v, walk, round) } }
     // The couch stands before the far side of his way round, and she lies on it.
     aarya.backgrounds.front(mut v, .Chamber, time)
+    sleeper(mut v, shot)
+    aarya.figure.group(mut v, "light") { v => light(mut v, time) }
+    aarya.figure.group(mut v, "elephant-near") { v => if round.near { elephant(mut v, walk, round) } }
+}
+
+/// The queen asleep on her couch, between her pillow and her cover.
+priv fn sleeper<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
     aarya.figure.group(mut v, "pillow") { v => pillow(mut v) }
     aarya.figure.group(mut v, "queen") { v =>
         aarya.figure.at(mut v, aarya.figure.pt(LIES_X, LIES_Y), LAID, LIES, LIES)
@@ -22,8 +29,6 @@ pub fn dream_stage<Msg: std.Storable>(mut v: web.View<Msg>, walk: aarya.rig.Clip
         v.close()
     }
     aarya.figure.group(mut v, "cover") { v => cover(mut v) }
-    aarya.figure.group(mut v, "light") { v => light(mut v, time) }
-    aarya.figure.group(mut v, "elephant-near") { v => if round.near { elephant(mut v, walk, round) } }
 }
 
 priv fn elephant<Msg: std.Storable>(mut v: web.View<Msg>, walk: aarya.rig.Clip, round: aarya.scenes.kapilavatthu.Round) {
@@ -50,7 +55,6 @@ priv fn pillow<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.place(mut d, "L", aarya.figure.pt(-186.0, -62.0))
     d.push("Z")
     aarya.figure.paint(mut v, 0xfbf5e6, d)
-    aarya.figure.stroke(mut v, 0x2a1a12, 2.6, d)
 }
 
 /// A light cover drawn up over her, from the waist to her feet.
@@ -65,14 +69,13 @@ priv fn cover<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.place(mut d, " ", aarya.figure.pt(120.0, -62.0))
     aarya.figure.place(mut d, "L", aarya.figure.pt(30.0, -62.0))
     d.push("Z")
-    aarya.figure.paint(mut v, 0xf2d9a8, d)
-    aarya.figure.stroke(mut v, 0x2a1a12, 2.6, d)
+    aarya.figure.paint(mut v, 0xf2a9b5, d)
     let folds = ""
     for x in [52.0f32, 80.0] {
         aarya.figure.place(mut folds, "M", aarya.figure.pt(x, -62.0))
         aarya.figure.place(mut folds, "L", aarya.figure.pt(x + 5.0, -80.0))
     }
-    aarya.figure.stroke(mut v, 0xd9b377, 2.0, folds)
+    aarya.figure.stroke(mut v, 0xd9808f, 2.0, folds)
 }
 
 /// The light that stands at her right side and sinks into her.

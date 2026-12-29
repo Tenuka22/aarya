@@ -23,16 +23,54 @@ pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
 /// Bare arms with gold at the shoulder, the upper arm and the wrist.
 priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
     let l = shot.bones.arms[side]
-    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, aarya.figure.far_side(l, shot.bones.waist), ARM, part)
-    for k in [1.7f32, 1.86] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.8, GOLD) }
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, ARM, SKIN, far)
+    hand(mut v, l, side, shot.pose, SKIN.at(far))
+    for k in [1.62f32, 1.78] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.8, GOLD) }
     if part == .Whole { for k in [0.42f32, 0.58] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.8, GOLD) } }
 }
 
-/// An ivory trouser leg gathered at the ankle, over a bare foot.
+/// A palm with a thumb and three fingers, so gestures read from any angle.
+priv fn hand<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, fill: u32) {
+    let size = ARM * 0.68
+    let along = l.tip.d
+    let across = l.tip.f
+    let curl = pose.v[aarya.rig.ARM_R + side * 10 + aarya.rig.CURL]
+    let finger = aarya.rig.clamp01(pose.v[aarya.rig.ARM_R + side * 10 + aarya.rig.POINT])
+    let len = size * (1.0 - curl * 0.35)
+    let base = l.end.plus(along.times(size * 0.3))
+    let d = ""
+    aarya.figure.capsule(mut d, aarya.figure.flat(base), size * 0.9, aarya.figure.flat(base.plus(along.times(len * 0.65))), size * 0.76)
+    for i in 0..3u64 {
+        let side_off = (i.to_f32() - 1.0) * size * 0.56
+        let root = base.plus(along.times(len * 0.5)).plus(across.times(side_off))
+        let reach = if i == 1 { 1.0 } else { 0.86 }
+        let tip_len = len * (reach + (if i == 1 { finger * 0.9 } else { 0.0 }))
+        aarya.figure.capsule(mut d, aarya.figure.flat(root), size * 0.29, aarya.figure.flat(root.plus(along.times(tip_len))), size * 0.22)
+    }
+    let thumb = base.plus(across.times(size * 0.62))
+    aarya.figure.capsule(mut d, aarya.figure.flat(thumb), size * 0.35, aarya.figure.flat(thumb.plus(across.times(size * 0.5)).plus(along.times(len * 0.45))), size * 0.28)
+    aarya.figure.paint(mut v, fill, d)
+}
+
+/// An ivory trouser leg gathered at the ankle, over a bare foot with visible toes.
 priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
     let l = shot.bones.legs[side]
     let far = aarya.figure.far_side(l, shot.bones.hips)
-    aarya.figure.foot(mut v, BODY, l, SKIN, far, .None)
+    let heel = BODY.heel(l)
+    let ball = BODY.ball(l)
+    let skin = ""
+    aarya.figure.capsule(mut skin, aarya.figure.flat(l.end), BODY.sole, aarya.figure.flat(heel), BODY.sole)
+    aarya.figure.capsule(mut skin, aarya.figure.flat(heel), BODY.sole, aarya.figure.flat(ball), BODY.toe * 0.95)
+    aarya.figure.paint(mut v, SKIN.at(far), skin)
+    let toes = ""
+    for i in 0..3u64 {
+        let at = heel.toward(ball, 0.74 + i.to_f32() * 0.08)
+        let across = l.tip.l.times(2.0)
+        aarya.figure.place(mut toes, "M", aarya.figure.flat(at.minus(across)))
+        aarya.figure.place(mut toes, "L", aarya.figure.flat(at.plus(across)))
+    }
+    aarya.figure.stroke(mut v, SKIN.shade, 1.1, toes)
     aarya.figure.tube(mut v, l, 0.0, 1.74, 26.0, IVORY, far)
     aarya.figure.ring(mut v, l, 1.95, 10.5, 5.0, GOLD)
 }

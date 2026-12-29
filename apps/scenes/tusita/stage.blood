@@ -1,8 +1,6 @@
 /// In the golden mansion: Setaketu, and the five views opening before him.
 namespace aarya.scenes.tusita
 
-/// Half the width of a view.
-priv const VIEW: f32 = 33.0
 priv const GOLD: u32 = 0xf8bf3e
 
 pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, script: aarya.scenes.Script, shot: aarya.rig.Shot, maya: aarya.rig.Shot, time: f32) {
@@ -21,35 +19,27 @@ pub fn stage<Msg: std.Storable>(mut v: web.View<Msg>, script: aarya.scenes.Scrip
 
 /// A view springs open, stands larger while he looks at it, and then settles among the others.
 priv fn grown(since: f32, each: f32) -> f32 {
-    let w = aarya.rig.clamp01(since / 0.6) - 1.0
-    let open = 1.0 + w * w * (2.7 * w + 1.7)
-    open * (1.0 + 0.24 * (1.0 - std.f32.smoothstep(each - 0.5, each, since)))
+    aarya.scenes.springs_open(since) * (1.0 + 0.24 * (1.0 - std.f32.smoothstep(each - 0.5, each, since)))
 }
 
 /// One view in its gold ring. They stand in an arc before him.
 priv fn view<Msg: std.Storable>(mut v: web.View<Msg>, i: u64, size: f32, maya: aarya.rig.Shot) {
     let along = i.to_f32() - 2.0
     aarya.figure.at(mut v, aarya.figure.pt(80.0 + along * 78.0, -182.0 + along * along * 9.0), 0.0, size, size)
-    let ring = ""
-    aarya.figure.oval(mut ring, aarya.figure.pt(0.0, 0.0), VIEW + 4.0, VIEW + 4.0)
-    aarya.figure.paint(mut v, GOLD, ring)
-    let clip = "tusita-view-$i"
-    let round = ""
-    aarya.figure.oval(mut round, aarya.figure.pt(0.0, 0.0), VIEW, VIEW)
-    let _ = v.open_svg("clipPath")
-    v.id(clip)
-    aarya.figure.paint(mut v, 0xffffff, round)
+    emblem(mut v, i, maya)
     v.close()
-    let _ = v.open_svg("g")
-    v.attr("clip-path", "url(#$clip)")
-    if i == 0 { hourglass(mut v) } else if i == 1 { continent(mut v) } else if i == 2 { city(mut v) } else if i == 3 { crown(mut v) } else {
-        aarya.figure.paint(mut v, 0xffe3e6, "M-40-40H40V40H-40Z")
-        aarya.figure.at(mut v, aarya.figure.pt(0.0, 110.0), 0.0, 0.43, 0.43)
-        aarya.characters.mahamaya.draw(mut v, maya)
-        v.close()
+}
+
+/// One view in its gold ring, centred on the origin.
+pub fn emblem<Msg: std.Storable>(mut v: web.View<Msg>, i: u64, maya: aarya.rig.Shot) {
+    aarya.scenes.medal(mut v, "tusita-view-$i") { v =>
+        if i == 0 { hourglass(mut v) } else if i == 1 { continent(mut v) } else if i == 2 { city(mut v) } else if i == 3 { crown(mut v) } else {
+            aarya.figure.paint(mut v, 0xffe3e6, "M-40-40H40V40H-40Z")
+            aarya.figure.at(mut v, aarya.figure.pt(0.0, 110.0), 0.0, 0.43, 0.43)
+            aarya.characters.mahamaya.draw(mut v, maya)
+            v.close()
+        }
     }
-    v.close()
-    v.close()
 }
 
 /// The time.

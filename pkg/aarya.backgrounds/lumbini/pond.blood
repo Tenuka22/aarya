@@ -1,23 +1,35 @@
-/// The sacred pond at Lumbini, from photographs of it: a square tank whose brick sides step down in
-/// three courses to still water, with the brick foundations of the old monasteries round it, the
-/// stone pillar beside it and sal trees behind.
+/// The sacred pond at Lumbini, in the manner of a storybook: a square tank whose brick sides step down in
+/// three courses to still water, with the old monastery walls round it, a stone pillar on the near bank,
+/// sal trees framing both sides, and the water giving back the sky and the trees in soft bands. Lotus
+/// pads and flowers float on it, and rings spread from the pads as time goes on.
 namespace aarya.backgrounds.lumbini
 
-priv const BRICK: u32 = 0xb5604a
-priv const BRICK_LIGHT: u32 = 0xc97a5c
+priv const BRICK: u32 = 0xc0644c
+priv const BRICK_LIGHT: u32 = 0xd98a6b
 priv const BRICK_DEEP: u32 = 0x8f4536
-priv const WATER: u32 = 0x8fb7c4
-priv const WATER_DEEP: u32 = 0x6f9dad
+priv const WATER: u32 = 0x7fb3c4
+priv const WATER_DEEP: u32 = 0x5d91a4
+priv const WATER_LIGHT: u32 = 0xa9d3de
+priv const POND_SKY_TOP: u32 = 0xc9e3ec
+priv const POND_SKY_LOW: u32 = 0xf3f1d6
+priv const POND_LEAF_DEEP: u32 = 0x2f5b35
+priv const POND_LEAF: u32 = 0x4b7a3c
+priv const POND_LEAF_LIGHT: u32 = 0x86b35a
+priv const LAWN: u32 = 0xa9c27e
 
 pub fn pond<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.group(mut v, "pond") { v =>
-        aarya.figure.paint(mut v, 0xdce9f2, "M-290-284H290V-60H-290Z")
-        // The trees behind, then the ground, then the ruins along its edge.
-        for (x, size) in [(-250.0f32, 0.92f32), (-150.0, 0.7), (96.0, 0.76), (196.0, 1.0), (268.0, 0.66)] {
-            aarya.backgrounds.tree(mut v, x, -60.0, size, 0x5d8a4a)
-        }
-        aarya.figure.paint(mut v, 0xb6c88a, "M-290-66C-150-82 150-82 290-66V-18H-290Z")
+        // The sky, banded from clear blue at the top to warm cream at the horizon.
+        aarya.figure.paint(mut v, POND_SKY_TOP, "M-290-284H290V-40H-290Z")
+        aarya.figure.tinted(mut v, POND_SKY_LOW, ".7", "M-290-170H290V-40H-290Z")
+        aarya.figure.tinted(mut v, 0xffffff, ".5", "M-290-120H290V-40H-290Z")
+        stupa(mut v)
+        far_trees(mut v)
+        aarya.figure.paint(mut v, LAWN, "M-290-66C-150-82 150-82 290-66V-18H-290Z")
+        aarya.figure.tinted(mut v, POND_LEAF_LIGHT, ".4", "M-290-40C-120-52 120-52 290-40V-18H-290Z")
         ruins(mut v)
+        aarya.figure.paint(mut v, LAWN, "M-290-30H290V68H-290Z")
+        aarya.figure.tinted(mut v, POND_LEAF, ".35", "M-290 8H290V68H-290Z")
         // Three courses of brick, each stepping in, and the water inside them.
         aarya.figure.paint(mut v, BRICK_LIGHT, "M-262-40H262L286 6H-286Z")
         aarya.figure.paint(mut v, BRICK, "M-240-32H240L262-2H-262Z")
@@ -29,58 +41,160 @@ pub fn pond<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
             aarya.figure.place(mut courses, "L", aarya.figure.pt(x * 0.93, -2.0))
         }
         aarya.figure.stroke(mut v, BRICK_DEEP, 1.4, courses)
-        aarya.figure.stroke(mut v, 0xe2b79f, 2.0, "M-262-40H262M-240-32H240M-218-24H218")
+        aarya.figure.stroke(mut v, 0xf0c4a8, 2.0, "M-262-40H262M-240-32H240M-218-24H218")
         aarya.figure.paint(mut v, WATER, "M-206-20H206L222-12H-222Z")
         aarya.figure.paint(mut v, WATER, "M-222-12H222V60H-222Z")
-        // The water gives back the trees and the sky in soft bands.
-        aarya.figure.tinted(mut v, 0x3f6b3a, ".22", "M-200-8C-120 6 60 6 200-8 150 30 60 40-30 40-110 40-170 24-200-8Z")
-        aarya.figure.tinted(mut v, 0xffffff, ".26", "M-222 46H222V60H-222Z")
-        aarya.figure.tinted(mut v, WATER_DEEP, ".35", "M-222 14H222V30H-222Z")
+        reflections(mut v)
         pillar(mut v)
+        reeds(mut v)
         pads(mut v)
+        sparkles(mut v, time)
     }
     aarya.figure.group(mut v, "ripples") { v =>
-        let ripples = ""
-        for (x, y, long) in [(-120.0f32, 18.0f32, 44.0f32), (18.0, 4.0, 52.0), (84.0, 34.0, 38.0), (170.0, 12.0, 30.0), (-180.0, 44.0, 34.0)] {
-            let at = x + aarya.rig.sin_deg(time * 26.0 + x) * 6.0
-            aarya.figure.place(mut ripples, "M", aarya.figure.pt(at - long * 0.5, y))
-            aarya.figure.place(mut ripples, "L", aarya.figure.pt(at + long * 0.5, y))
-        }
-        aarya.figure.stroke(mut v, 0xd6ecf2, 2.6, ripples)
+        ripples(mut v, time)
     }
+}
+
+/// The distant stupa: a pale, low silhouette in the haze behind the trees, kept small and calm.
+priv fn stupa<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let d = ""
+    aarya.figure.oval(mut d, aarya.figure.pt(20.0, -104.0), 30.0, 10.0)
+    aarya.figure.capsule(mut d, aarya.figure.pt(20.0, -104.0), 26.0, aarya.figure.pt(20.0, -132.0), 15.0)
+    aarya.figure.capsule(mut d, aarya.figure.pt(20.0, -132.0), 15.0, aarya.figure.pt(20.0, -152.0), 6.0)
+    aarya.figure.oval(mut d, aarya.figure.pt(20.0, -156.0), 6.0, 6.0)
+    aarya.figure.tinted(mut v, 0xb4c8b8, ".7", d)
+}
+
+/// Trees standing back on both banks, in three depths of green, framing the tank.
+priv fn far_trees<Msg: std.Storable>(mut v: web.View<Msg>) {
+    for (x, size, leaf) in [(-250.0f32, 1.0f32, POND_LEAF_DEEP), (-150.0, 0.7, POND_LEAF), (96.0, 0.76, POND_LEAF), (196.0, 1.05, POND_LEAF_DEEP), (268.0, 0.66, POND_LEAF)] {
+        sal(mut v, x, -60.0, size, leaf)
+    }
+}
+
+/// A sal tree: a slender trunk under a crown of layered leaves, with its sunlit top lighter.
+priv fn sal<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32, leaf: u32) {
+    let trunk = ""
+    aarya.figure.capsule(mut trunk, aarya.figure.pt(x, ground), 6.0 * size, aarya.figure.pt(x + 2.0 * size, ground - 160.0 * size), 4.0 * size)
+    aarya.figure.paint(mut v, 0x7b5f45, trunk)
+    let crown = ""
+    let light = ""
+    for k in 0..9u32 {
+        let t = k.to_f32()
+        let cx = x + aarya.rig.sin_deg(t * 40.0) * 36.0 * size
+        let cy = ground - 166.0 * size - aarya.rig.chance(t) * 26.0 * size
+        aarya.figure.oval(mut crown, aarya.figure.pt(cx, cy), 34.0 * size, 24.0 * size)
+        aarya.figure.oval(mut light, aarya.figure.pt(cx - 6.0 * size, cy - 8.0 * size), 18.0 * size, 9.0 * size)
+    }
+    aarya.figure.paint(mut v, leaf, crown)
+    aarya.figure.tinted(mut v, POND_LEAF_LIGHT, ".8", light)
 }
 
 /// The low brick walls of the old monasteries, which stand round the tank.
 priv fn ruins<Msg: std.Storable>(mut v: web.View<Msg>) {
     let walls = ""
+    let tops = ""
     for (x, wide, high) in [(-268.0f32, 46.0f32, 20.0f32), (-196.0, 34.0, 14.0), (-120.0, 52.0, 18.0), (124.0, 44.0, 16.0), (198.0, 36.0, 22.0), (262.0, 40.0, 14.0)] {
         aarya.figure.place(mut walls, "M", aarya.figure.pt(x - wide * 0.5, -40.0))
         aarya.figure.place(mut walls, "L", aarya.figure.pt(x - wide * 0.5, -40.0 - high))
         aarya.figure.place(mut walls, "L", aarya.figure.pt(x + wide * 0.5, -40.0 - high))
         aarya.figure.place(mut walls, "L", aarya.figure.pt(x + wide * 0.5, -40.0))
         walls.push("Z")
+        // Each wall has a row of bricks along its top, lighter.
+        aarya.figure.place(mut tops, "M", aarya.figure.pt(x - wide * 0.5, -40.0 - high))
+        aarya.figure.place(mut tops, "L", aarya.figure.pt(x + wide * 0.5, -40.0 - high))
     }
     aarya.figure.paint(mut v, BRICK, walls)
     aarya.figure.stroke(mut v, BRICK_DEEP, 1.6, walls)
+    aarya.figure.stroke(mut v, BRICK_LIGHT, 2.2, tops)
+}
+
+/// Reflections in the water: the sky above, and the trees and walls on the banks, laid as stacked
+/// translucent bands that grow fainter with depth.
+priv fn reflections<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.tinted(mut v, POND_SKY_LOW, ".3", "M-222-12H222V60H-222Z")
+    aarya.figure.tinted(mut v, 0x3f6b3a, ".2", "M-200-8C-120 6 60 6 200-8 150 30 60 40-30 40-110 40-170 24-200-8Z")
+    aarya.figure.tinted(mut v, POND_LEAF_DEEP, ".18", "M-180-2C-100 10 -20 12 60 6 40 22 -40 26-110 22-150 16-170 10-180-2Z")
+    aarya.figure.tinted(mut v, BRICK_DEEP, ".16", "M-150 4H-96V14H-150Z M90 2H150V12H90Z")
+    aarya.figure.tinted(mut v, WATER_LIGHT, ".35", "M-222 20H222V28H-222Z")
+    aarya.figure.tinted(mut v, WATER_DEEP, ".35", "M-222 38H222V46H-222Z")
+    aarya.figure.tinted(mut v, 0xffffff, ".26", "M-222 52H222V58H-222Z")
 }
 
 /// The stone pillar on the near bank.
 priv fn pillar<Msg: std.Storable>(mut v: web.View<Msg>) {
     let d = ""
     aarya.figure.capsule(mut d, aarya.figure.pt(-262.0, -36.0), 11.0, aarya.figure.pt(-262.0, -186.0), 9.0)
-    aarya.figure.paint(mut v, 0xb9b2a4, d)
+    aarya.figure.paint(mut v, 0xc4bdae, d)
     aarya.figure.stroke(mut v, 0x8e887b, 2.0, d)
+    let shade = ""
+    aarya.figure.capsule(mut shade, aarya.figure.pt(-256.0, -36.0), 5.0, aarya.figure.pt(-256.0, -184.0), 4.0)
+    aarya.figure.tinted(mut v, 0x6f685d, ".3", shade)
     let cap = ""
     aarya.figure.oval(mut cap, aarya.figure.pt(-262.0, -192.0), 14.0, 7.0)
     aarya.figure.paint(mut v, 0xa7a195, cap)
 }
 
-/// Lotus leaves lying flat on the water, with two flowers open.
+/// Reeds and cattails at the water's edge on both sides, leaning a little.
+priv fn reeds<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let stalks = ""
+    let heads = ""
+    for (x, high, lean) in [(-240.0f32, 84.0f32, -10.0f32), (-226.0, 60.0, 8.0), (-212.0, 92.0, -6.0), (206.0, 78.0, 10.0), (222.0, 98.0, -8.0), (238.0, 64.0, 6.0)] {
+        aarya.figure.place(mut stalks, "M", aarya.figure.pt(x, 2.0))
+        aarya.figure.place(mut stalks, "Q", aarya.figure.pt(x + lean * 0.2, 2.0 - high * 0.5))
+        aarya.figure.place(mut stalks, " ", aarya.figure.pt(x + lean, 2.0 - high))
+        aarya.figure.oval(mut heads, aarya.figure.pt(x + lean, 2.0 - high + 6.0), 2.6, 7.0)
+    }
+    aarya.figure.stroke(mut v, POND_LEAF, 2.0, stalks)
+    aarya.figure.paint(mut v, 0x7a4f34, heads)
+}
+
+/// Lotus leaves lying flat on the water, with two flowers open, pink and white.
 priv fn pads<Msg: std.Storable>(mut v: web.View<Msg>) {
     let d = ""
-    for (x, y, r) in [(-150.0f32, 24.0f32, 26.0f32), (-70.0, 8.0, 18.0), (36.0, 30.0, 22.0), (130.0, 10.0, 17.0), (186.0, 36.0, 24.0)] {
+    let edge = ""
+    for (x, y, r) in [(-150.0f32, 24.0f32, 26.0f32), (-70.0, 8.0, 18.0), (36.0, 30.0, 22.0), (130.0, 10.0, 17.0), (186.0, 36.0, 24.0), (-20.0, 46.0, 15.0)] {
         aarya.figure.oval(mut d, aarya.figure.pt(x, y), r, r * 0.3)
+        aarya.figure.oval(mut edge, aarya.figure.pt(x, y + r * 0.1), r * 0.9, r * 0.2)
     }
     aarya.figure.paint(mut v, 0x5f9e5b, d)
-    for (x, y) in [(-108.0f32, 16.0f32), (96.0, 26.0)] { aarya.backgrounds.lotus(mut v, x, y, 0.8, 0xf6b9c8) }
+    aarya.figure.tinted(mut v, 0xc8e6a0, ".5", edge)
+    aarya.backgrounds.lotus(mut v, -108.0, 16.0, 0.8, 0xf6b9c8)
+    aarya.backgrounds.lotus(mut v, 96.0, 26.0, 0.8, 0xfbf4f0)
+    aarya.backgrounds.lotus(mut v, 150.0, 40.0, 0.5, 0xfbf4f0)
+}
+
+/// Rings spreading from the pads across the still water. Each ring grows and fades with time.
+priv fn ripples<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let rings = ""
+    for (x, y) in [(-110.0f32, 18.0f32), (18.0, 6.0), (84.0, 34.0), (170.0, 12.0), (-180.0, 44.0)] {
+        for k in 0..3u32 {
+            let phase = time * 0.12 + k.to_f32() / 3.0 + x * 0.01
+            let grow = phase - phase.floor()
+            let rx = 8.0 + grow * 40.0
+            aarya.figure.oval(mut rings, aarya.figure.pt(x, y), rx, rx * 0.22)
+        }
+    }
+    aarya.figure.stroke(mut v, 0xe8f7fb, 1.4, rings)
+}
+
+/// Small points of light on the water and dragonflies over it.
+priv fn sparkles<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let dots = ""
+    for i in 0..16u32 {
+        let k = i.to_f32()
+        let x = -210.0 + k * 28.0 + aarya.rig.chance(k) * 14.0
+        let y = 6.0 + aarya.rig.chance(k + 0.3) * 48.0
+        aarya.figure.oval(mut dots, aarya.figure.pt(x + aarya.rig.sin_deg(time * 30.0 + k * 50.0) * 3.0, y), 1.6, 1.2)
+    }
+    aarya.figure.tinted(mut v, 0xffffff, ".8", dots)
+    let fly = ""
+    for (x, y, wing) in [(-40.0f32, -112.0f32, 0.0f32), (150.0, -90.0, 1.0)] {
+        let flap = aarya.rig.sin_deg(time * 900.0 + wing * 90.0) * 3.0
+        aarya.figure.place(mut fly, "M", aarya.figure.pt(x - 8.0, y))
+        aarya.figure.place(mut fly, "L", aarya.figure.pt(x + 8.0, y))
+        aarya.figure.oval(mut fly, aarya.figure.pt(x - 3.0, y - 3.0 - flap), 4.0, 1.4)
+        aarya.figure.oval(mut fly, aarya.figure.pt(x + 3.0, y - 3.0 + flap), 4.0, 1.4)
+    }
+    aarya.figure.stroke(mut v, 0x2d4a52, 1.6, fly)
 }

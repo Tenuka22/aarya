@@ -30,3 +30,64 @@
 @media (prefers-reduced-motion: reduce) {
   .unit a.step-coin, .scene-onward .next { transition: none; }
 }
+
+/* The lesson told as a chat: the character speaks in bubbles and the learner taps on. */
+.chat-page { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; min-height: 100svh; max-width: 1100px; margin: 0 auto; padding: 12px 20px 16px; }
+.chat-top { display: flex; align-items: center; gap: 14px; }
+.chat-close { font-size: 1.5rem; font-weight: 700; color: var(--ink-soft); text-decoration: none; padding: 4px 8px; }
+/* One part for each bubble. The bar is thin, but a finger has the whole height to land on. */
+.chat-bar { flex: 1; display: flex; }
+.chat-part { flex: 1; min-width: 0; height: 44px; padding: 0 3px; border: 0; background: none; display: flex; align-items: center; }
+.chat-part > span { width: 100%; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; transition: transform .15s var(--settle); }
+.chat-part > span > span { display: block; height: 100%; border-radius: 6px; background: var(--green); }
+.chat-part:hover > span, .chat-part[aria-current] > span { transform: scaleY(1.35); }
+.chat-muted svg { display: block; width: 24px; height: 24px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-count { font-weight: 700; color: var(--ink-soft); min-width: 3ch; text-align: end; }
+/* The picture leads. Under it the narrator looks in beside her bubble. */
+.chat-stage { display: flex; flex-direction: column-reverse; justify-content: center; gap: 16px; min-height: 0; }
+.chat-show { width: 100%; max-width: calc((100svh - 400px) * 580 / 344); aspect-ratio: 580 / 344; margin: 0 auto; border-radius: 28px; background: var(--line); }
+.chat-tell { display: flex; align-items: flex-end; gap: 24px; width: 100%; max-width: 900px; margin: 0 auto; }
+.chat-who { flex: none; width: 168px; height: 172px; overflow: hidden; }
+.chat-who svg { display: block; height: 330px; aspect-ratio: 260 / 340; margin-left: -42px; }
+.chat-bubble { position: relative; flex: 1; min-width: 0; align-content: start; min-height: 148px; display: grid; gap: 6px; justify-items: start; padding: 16px 24px; border: 2px solid var(--line); border-radius: 22px; background: var(--wall); box-shadow: 0 4px 0 var(--line); text-align: start; animation: chat-pop .35s var(--spring); }
+.chat-bubble::before { content: ""; position: absolute; left: -12px; bottom: 72px; width: 20px; height: 20px; background: var(--wall); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); transform: rotate(45deg); }
+.chat-term { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.chat-bubble .sinhala { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.chat-bubble .pali { font-style: italic; color: var(--ink-soft); }
+.chat-bubble .english { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.chat-bubble .word { display: inline-block; transition: opacity .12s, transform .2s var(--spring), color .2s; }
+.chat-bubble .word.waiting { opacity: 0; transform: translateY(6px); }
+.chat-bubble .word.now { color: var(--red); }
+.chat-bubble .meaning { font-size: .9375rem; line-height: 1.45; color: var(--ink-soft); }
+.chat-foot { display: flex; gap: 12px; justify-content: center; padding-top: 12px; border-top: 2px solid var(--line); }
+.chat-foot svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.chat-hop { flex: none; width: 60px; padding: 0; display: grid; place-items: center; }
+.chat-go { flex: 1; max-width: 360px; text-align: center; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.chat-foot { flex-wrap: wrap; }
+.chat-score { flex-basis: 100%; text-align: center; font-weight: 700; color: var(--green); }
+.chat-answers { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 900px; margin: 0 auto; }
+.chat-answer { display: grid; gap: 2px; justify-items: center; align-content: center; padding: 10px 12px; }
+.chat-answer .answer { font-size: 1.125rem; font-weight: 700; }
+.chat-answer .meaning { font-size: .875rem; font-weight: 400; }
+.chat-answer.right { opacity: 1; background: var(--green); border-color: var(--green); color: #fff; }
+.chat-answer.wrong { opacity: .5; text-decoration: line-through; }
+.chat-verdict { grid-column: 1 / -1; min-height: 1.5em; text-align: center; font-weight: 700; }
+@keyframes chat-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (max-width: 640px) {
+  .chat-page { gap: 12px; padding: 10px 16px 16px; }
+  .chat-stage { justify-content: space-between; gap: 12px; }
+  .chat-show { flex: 1; aspect-ratio: auto; max-width: none; min-height: 200px; max-height: calc(100vw - 32px); margin: auto 0; border-radius: 22px; }
+  .chat-tell { gap: 14px; }
+  .chat-who { width: 92px; height: 132px; }
+  .chat-who svg { height: 224px; margin-left: -40px; }
+  .chat-bubble { min-height: 132px; gap: 4px; padding: 12px 16px 14px; border-radius: 18px; }
+  .chat-bubble::before { left: -9px; bottom: 66px; width: 16px; height: 16px; }
+  .chat-answers { grid-template-columns: 1fr; gap: 8px; }
+  .chat-answer { grid-template-columns: 1fr auto; align-items: baseline; justify-items: start; padding: 10px 16px; }
+  .chat-bubble .sinhala { font-size: 1.1875rem; }
+  .chat-bubble .pali { font-size: .9375rem; }
+  .chat-bubble .english { font-size: 1.0625rem; line-height: 1.35; }
+  .chat-bubble .meaning { font-size: .8125rem; }
+  .chat-go { max-width: none; padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .chat-bubble { animation: none; } .chat-bubble .word { transition: none; } .chat-part > span { transition: none; } }

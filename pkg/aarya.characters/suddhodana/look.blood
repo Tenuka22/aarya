@@ -1,0 +1,37 @@
+/// King Suddhodana of the Sakyas, Siddhartha's father. A broad man in the red and gold of his court, with a
+/// moustache and a tall tiered crown. The crown, the flames at his ears and the colours follow the Burmese
+/// manuscript painting "King Suddhodana asks brahmins to interpret the Queen's dream" (Wellcome Collection
+/// L0026536); the shapes are our own.
+namespace aarya.characters.suddhodana
+
+pub const BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 15.0, thigh: 47.0, shin: 43.0, ankle: 12.0, foot: 15.0, sole: 9.0, toe: 8.0,
+    waist: 28.0, shoulder: 45.0, shoulder_out: 33.0, neck: 53.0, head: 56.0,
+    upper_arm: 42.0, forearm: 39.0, seat: 26.0, knee: 16.0,
+}
+
+priv const HEAD_SIZE: f32 = 0.68
+
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xeab98a, shade: 0xc98f5f }
+priv const COAT: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }
+priv const CAPE: aarya.figure.Tint = .{ fill: aarya.figure.theme.LEAF, shade: aarya.figure.theme.LEAF_DEEP }
+priv const IVORY: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
+priv const HAIR: u32 = 0x2b1b17
+
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: HAIR, blush: 0xe79a80, lip: 0xa84a3c, lowered: 0.08, brow_width: 6.4, mouth: 11.0 }
+priv const ARM: f32 = 18.0
+
+pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.7) }
+
+/// How tall the head is, without the crown.
+pub fn unit() -> f32 { 162.0 * HEAD_SIZE }
+
+/// Half width, half depth and how far forward, at heights from the waist. A broad chest and a full middle.
+pub fn girths() -> Vec<aarya.figure.Girth> {
+    let table: [(f32, f32, f32, f32); 10] = [
+        (-130.0, 54.0, 42.0, 0.0), (-70.0, 47.0, 37.0, 0.0), (-26.0, 39.0, 32.0, 1.0), (0.0, 35.0, 28.0, 2.0), (18.0, 37.0, 28.0, 2.0),
+        (34.0, 40.0, 27.0, 1.0), (45.0, 34.0, 22.0, 0.0), (50.0, 22.0, 16.0, 0.0), (54.0, 13.0, 13.0, 0.0), (64.0, 12.0, 12.0, 0.0),
+    ]
+    [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
+}

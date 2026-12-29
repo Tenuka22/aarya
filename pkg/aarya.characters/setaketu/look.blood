@@ -8,15 +8,18 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
     upper_arm: 42.0, forearm: 39.0, seat: 25.0, knee: 15.0,
 }
 
-priv const HEAD_SIZE: f32 = 0.62
+priv const HEAD_SIZE: f32 = 0.68
 
-priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd9a6, shade: 0xecb679 }
-priv const IVORY: aarya.figure.Tint = .{ fill: 0xfff6e2, shade: 0xe8d6ae }
-priv const BLUE: aarya.figure.Tint = .{ fill: 0x3794bd, shade: 0x256f94 }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf8bf3e, shade: 0xd48d25 }
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd5ad, shade: 0xe6a97e }
+priv const IVORY: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+priv const BLUE: aarya.figure.Tint = .{ fill: aarya.figure.theme.SKY, shade: aarya.figure.theme.SKY_DEEP }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
+priv const GEM: aarya.figure.Tint = .{ fill: aarya.figure.theme.LEAF, shade: aarya.figure.theme.LEAF_DEEP }
+priv const PEARL: u32 = aarya.figure.theme.IVORY
 priv const HAIR: aarya.figure.Tint = .{ fill: 0x35231f, shade: 0x5a3d33 }
+priv const HAIR_LIGHT: u32 = 0x7a5540
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2b1b18, brow: 0x35231f, blush: 0xf9b48d, lip: 0xc0594a, lowered: 0.12, brow_width: 5.0, mouth: 13.0 }
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x3a2620, blush: aarya.figure.theme.LOTUS, lip: 0xc0594a, lowered: 0.16, lash: 7.0, brow_width: 4.0, mouth: 11.0 }
 priv const ARM: f32 = 16.0
 
 pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.75) }

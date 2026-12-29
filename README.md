@@ -30,7 +30,7 @@ the five great observations to the seven steps. Nothing is saved or locked; ever
 | `apps/studio` | The character studio at `/design/characters/`, one WebAssembly island. |
 | `apps/scenes` | Animated scenes, one WebAssembly island. `places.blood` groups them by place and gives each a lesson address; `/design/scenes/` lists them. |
 | `pkg/aarya.backgrounds` | Places and the locations in each, as drawings with no characters. Scenes stand on them; `/design/backgrounds/` lists them. |
-| `apps/web` | The web app: builds the pages and serves them on port 4000. It builds the learning path at `/`, a lesson page at `/learn/<scene>/` for each scene on it, and the `/design/` pages. |
+| `apps/web` | The web app: builds the pages and serves them on port 4000. It builds the learning path at `/`, a lesson page at `/learn/<unit>/<scene>/` for each scene on it, and the `/design/` pages. |
 | `apps/server` | The API over the lessons, on port 8080. |
 
 Planned, not built yet: lesson pages, iOS, Android, desktop.
@@ -46,6 +46,18 @@ blood test
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
+
+### The voice of a lesson
+The narrator (`pkg/aarya.characters/narrator`) tells the lesson. Her English is spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), a free
+voice that runs on your own machine. After changing a lesson's English lines, run
+[`uv`](https://docs.astral.sh/uv/) once and commit what it writes:
+
+```sh
+uv run scripts/voice.py
+```
+
+It makes one MP3 for each line and each question, and notes when every word is said, so the words appear with the voice.
+Building and running Aarya needs neither `uv` nor Python.
 
 ## Run it
 The server and the web app are separate programs.

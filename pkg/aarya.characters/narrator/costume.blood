@@ -1,0 +1,62 @@
+/// Her Kandyan sari: ivory cotton with a red and gold border, over a red blouse. The cloth crosses from
+/// her right hip to her left shoulder, and a pleated frill stands out below the waist.
+namespace aarya.characters.narrator
+
+priv const SHOULDERS: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 50.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -10.0 }]
+priv const BLOUSE_LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 10.0 }]
+priv const BLOUSE_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 44.0 }, .{ round: -90.0, up: 47.0 }, .{ round: 0.0, up: 38.0 }, .{ round: 90.0, up: 47.0 }]
+priv const WAIST: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 0.0 }]
+priv const HEM: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -110.0 }]
+priv const FRILL: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -24.0 }, .{ round: -90.0, up: -22.0 }, .{ round: 0.0, up: -17.0 }, .{ round: 90.0, up: -26.0 }]
+
+/// The lower and upper edges of the cloth across her chest and back.
+priv const DRAPE_LOW: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: 16.0 }, .{ round: -90.0, up: -4.0 }, .{ round: -30.0, up: 1.0 }, .{ round: 25.0, up: 16.0 }, .{ round: 70.0, up: 34.0 }, .{ round: 120.0, up: 38.0 },
+]
+priv const DRAPE_HIGH: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: 40.0 }, .{ round: -90.0, up: 12.0 }, .{ round: -30.0, up: 23.0 }, .{ round: 25.0, up: 45.0 }, .{ round: 70.0, up: 50.0 }, .{ round: 120.0, up: 50.0 },
+]
+
+priv const PLEATS: [[(f32, f32); 4]; 6] = [
+    [(-12.0, -24.0), (-13.0, -50.0), (-14.0, -76.0), (-15.0, -98.0)], [(0.0, -24.0), (0.0, -50.0), (0.0, -76.0), (0.0, -98.0)],
+    [(12.0, -24.0), (13.0, -50.0), (14.0, -76.0), (15.0, -98.0)], [(-70.0, -30.0), (-64.0, -50.0), (-60.0, -72.0), (-58.0, -96.0)],
+    [(70.0, -34.0), (64.0, -54.0), (60.0, -74.0), (58.0, -96.0)], [(180.0, -30.0), (180.0, -52.0), (180.0, -74.0), (180.0, -96.0)],
+]
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 9.5, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 9.5)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, SKIN.fill, t.cut(s, LOW, SHOULDERS, 0.0))
+    aarya.figure.paint(mut v, BLOUSE.fill, t.cut(s, BLOUSE_LOW, BLOUSE_TOP, 1.0))
+}
+
+priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(true)
+    aarya.figure.paint(mut v, COTTON.fill, t.cut(s, HEM, WAIST, 0.6))
+    aarya.figure.folds(mut v, t, COTTON.shade, 1.4, PLEATS, 1.0, true)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 4.6), 4.6, 1.2, true, BLOUSE.fill)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 11.4), 1.2, 1.2, true, GOLD.fill)
+}
+
+/// The cloth over the shoulder, then the frill it is tucked into.
+priv fn drape<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    aarya.figure.paint(mut v, COTTON.fill, t.cut(s, DRAPE_LOW, DRAPE_HIGH, 2.0))
+    aarya.figure.folds(mut v, t, COTTON.shade, 1.2, [
+        [(-60.0, 4.0), (-30.0, 9.0), (0.0, 18.0), (30.0, 32.0)],
+        [(-50.0, 12.0), (-22.0, 17.0), (6.0, 27.0), (36.0, 41.0)],
+    ], 2.4, false)
+    aarya.figure.trim(mut v, t, t.along(s, DRAPE_HIGH, -1.6), 1.8, 2.6, false, BLOUSE.fill)
+    aarya.figure.trim(mut v, t, t.along(s, DRAPE_HIGH, -4.4), 0.8, 2.6, false, GOLD.fill)
+    let all = t.all(true)
+    aarya.figure.paint(mut v, COTTON.shade, t.cut(all, FRILL, WAIST, 4.4))
+    aarya.figure.paint(mut v, COTTON.fill, t.cut(all, FRILL, WAIST, 3.4))
+    aarya.figure.folds(mut v, t, COTTON.shade, 1.1, [
+        [(i.to_f32() * 24.0 - 180.0, -2.0), (i.to_f32() * 24.0 - 180.0, -7.0), (i.to_f32() * 24.0 - 180.0, -12.0), (i.to_f32() * 24.0 - 180.0, -17.0)] for i in 0..15u32
+    ], 3.8, true)
+    aarya.figure.trim(mut v, t, t.along(all, FRILL, 1.2), 1.8, 4.2, true, BLOUSE.fill)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.0), 2.6, 3.8, true, GOLD.fill)
+}

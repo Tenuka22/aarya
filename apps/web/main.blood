@@ -8,7 +8,9 @@ pub layer Site(dir: str): http.App needs { std.sys.Fs } {
         let root = std.path.OsPath.from_str(dir)
         let path = std.text.from_utf8_lossy(req.path())
         let found = http.serve_file(root, path, req)
-        if found.status != 404 { return found }
+        // Names under /assets/ change with their contents. Everything else must be asked for again, or a
+        // browser goes on using a page or a voice from before the last build.
+        if found.status != 404 { return if path.starts_with("/assets/") { found } else { found.with_header("Cache-Control", "no-cache") } }
         let page = std.sys.Fs.read_text("$dir/404.html") ?? "Not found. Run scripts/build-web.sh to build the site."
         http.Response.text(404, page).with_content_type("text/html; charset=utf-8")
     }
@@ -33,7 +35,9 @@ test "pages are served and unknown paths are not found" {
         std.sys.Fs.make_dir_all("/site/design")?
         std.sys.write_text("/site/design/index.html", "gallery")?
         provide { Site("/site") } {
-            assert http.call(.Get, "/design/").status == 200
+            let page = http.call(.Get, "/design/")
+            assert page.status == 200
+            assert page.header("Cache-Control") == .Some("no-cache")
             assert http.call(.Get, "/nope").status == 404
         }
     }

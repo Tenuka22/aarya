@@ -1,0 +1,38 @@
+/// The order King Suddhodana's parts are drawn in, and his limbs.
+namespace aarya.characters.suddhodana
+
+/// Draws him inside an SVG whose origin is the ground under his feet.
+pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let b = shot.bones
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 53.0)
+    let from_behind = b.chest.f.z < -0.2
+    aarya.figure.group(mut v, "cape") { v => if !from_behind { aarya.figure.mantle(mut v, t, CLOAK, CAPE.shade, GOLD.fill) } }
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    let near = aarya.figure.near_leg(b)
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
+    aarya.figure.group(mut v, "skirt") { v => skirt(mut v, t) }
+    aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
+    aarya.figure.group(mut v, "cape-near") { v => if from_behind { aarya.figure.mantle(mut v, t, CLOAK, CAPE.fill, GOLD.fill) } }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+/// Long red sleeves with wide gold cuffs, and gold at the upper arm.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.arm(mut v, l, side, shot.pose, SKIN, far, ARM - 2.0, part)
+    aarya.figure.tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 1.66, ARM + 2.0, COAT, far)
+    for k in [1.64f32, 1.78] { aarya.figure.ring(mut v, l, k, ARM * 0.5 + 1.0, 4.2, GOLD) }
+    if part == .Whole { aarya.figure.ring(mut v, l, 0.46, ARM * 0.5 + 1.4, 4.4, GOLD) }
+}
+
+/// An ivory trouser leg and a gold shoe.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    aarya.figure.foot(mut v, BODY, l, GOLD, far, .Some(COAT))
+    aarya.figure.tube(mut v, l, 0.0, 1.78, 27.0, IVORY, far)
+    aarya.figure.ring(mut v, l, 1.9, 11.0, 4.6, GOLD)
+}

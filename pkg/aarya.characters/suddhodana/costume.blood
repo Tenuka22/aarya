@@ -1,0 +1,56 @@
+/// His clothes: a red court coat to the knee, bordered in woven gold, with a wide gold collar, an ivory sash
+/// and a green cape.
+namespace aarya.characters.suddhodana
+
+priv const CLOAK: aarya.figure.Mantle = .{ high: 42.0, low: -92.0, out: 20.0 }
+priv const TOP: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 52.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -6.0 }]
+priv const WAIST: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 0.0 }]
+priv const HEM: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: -76.0 }, .{ round: -90.0, up: -74.0 }, .{ round: 0.0, up: -68.0 }, .{ round: 90.0, up: -74.0 }]
+priv const COLLAR_LOW: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 40.0 }, .{ round: -90.0, up: 42.0 }, .{ round: 0.0, up: 27.0 }, .{ round: 90.0, up: 42.0 }]
+priv const COLLAR_HIGH: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 51.0 }, .{ round: -90.0, up: 51.0 }, .{ round: 0.0, up: 46.0 }, .{ round: 90.0, up: 51.0 }]
+
+priv const PLEATS: [[(f32, f32); 4]; 5] = [
+    [(-32.0, -10.0), (-38.0, -26.0), (-42.0, -42.0), (-46.0, -58.0)], [(32.0, -10.0), (38.0, -26.0), (42.0, -42.0), (46.0, -58.0)],
+    [(-78.0, -10.0), (-82.0, -28.0), (-86.0, -44.0), (-88.0, -60.0)], [(78.0, -10.0), (82.0, -28.0), (86.0, -44.0), (88.0, -60.0)],
+    [(180.0, -10.0), (180.0, -28.0), (180.0, -46.0), (180.0, -62.0)],
+]
+
+/// The skirt of the coat, with a gold panel down its front.
+priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(true)
+    aarya.figure.paint(mut v, COAT.fill, t.cut(s, HEM, WAIST, 2.0))
+    aarya.figure.folds(mut v, t, COAT.shade, 1.7, PLEATS, 2.2, true)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 5.0), 5.0, 2.4, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, t.along(s, HEM, 12.6), 1.0, 2.6, true, GOLD.fill)
+    let gems = ""
+    for i in 0..13u32 {
+        let round = i.to_f32() * 27.0 - 162.0
+        if t.square(round, true) < 0.2 { continue }
+        let p = aarya.figure.flat(t.point(round, aarya.figure.height(HEM, round) + 5.0, 2.8))
+        aarya.figure.theme.diamond(mut gems, p.x, p.y, 2.8)
+    }
+    aarya.figure.paint(mut v, COAT.shade, gems)
+    // The ivory sash hangs from his belt, edged with gold.
+    aarya.figure.trim(mut v, t, [(0.0, -2.0), (0.0, -20.0), (0.0, -40.0), (0.0, -58.0)], 9.0, 3.0, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, [(0.0, -2.0), (0.0, -20.0), (0.0, -40.0), (0.0, -55.0)], 6.8, 3.2, true, IVORY.fill)
+    aarya.figure.trim(mut v, t, [(0.0, -46.0), (0.0, -49.0)], 6.8, 3.4, true, COAT.fill)
+}
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
+    let s = t.all(false)
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 13.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 13.0)
+    aarya.figure.paint(mut v, SKIN.shade, neck)
+    aarya.figure.paint(mut v, COAT.fill, t.cut(s, LOW, TOP, 1.0))
+    // Two rows of gold down the front of the coat.
+    for round in [-13.0f32, 13.0] { aarya.figure.trim(mut v, t, [(round, 30.0), (round, 20.0), (round, 10.0), (round, 0.0)], 1.5, 1.8, false, GOLD.fill) }
+    aarya.figure.paint(mut v, GOLD.fill, t.cut(s, COLLAR_LOW, COLLAR_HIGH, 1.8))
+    aarya.figure.trim(mut v, t, t.along(s, COLLAR_LOW, 0.0), 1.5, 2.0, false, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(s, COLLAR_LOW, 6.0), 0.8, 2.0, false, COAT.fill)
+    aarya.figure.brooch(mut v, t, 0.0, 33.0, 7.0, 3.2, false, GOLD)
+    let all = t.all(true)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.0), 6.4, 3.8, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.6), 5.0, 4.0, true, GOLD.fill)
+    aarya.figure.brooch(mut v, t, 0.0, 0.0, 9.0, 4.8, true, GOLD)
+}

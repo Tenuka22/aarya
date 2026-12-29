@@ -12,18 +12,19 @@ pub const BODY: aarya.rig.Body = aarya.rig.Body {
 priv const HEAD_SIZE: f32 = 0.70
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xffcfaa, shade: 0xe3a378 }
-priv const CREAM: aarya.figure.Tint = .{ fill: 0xfff2d5, shade: 0xe7cfa1 }
+priv const CREAM: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
 /// The lower layer of the skirt.
-priv const UNDER: u32 = 0xf7e3b8
-priv const SILK: aarya.figure.Tint = .{ fill: 0xf8cf63, shade: 0xdda83d }
-priv const GOLD: aarya.figure.Tint = .{ fill: 0xf2b63d, shade: 0xc78a23 }
-priv const GEM: aarya.figure.Tint = .{ fill: 0x1e8a63, shade: 0x116046 }
-priv const PEARL: u32 = 0xfff9ec
-priv const ROSE: u32 = 0xffb9c6
+priv const UNDER: u32 = aarya.figure.theme.IVORY
+// Gold silk: GOLD blended toward IVORY for the light, GOLD itself for the fold.
+priv const SILK: aarya.figure.Tint = .{ fill: 0xfad581, shade: aarya.figure.theme.GOLD }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
+priv const GEM: aarya.figure.Tint = .{ fill: aarya.figure.theme.LEAF, shade: aarya.figure.theme.LEAF_DEEP }
+priv const PEARL: u32 = aarya.figure.theme.IVORY
+priv const ROSE: u32 = aarya.figure.theme.LOTUS
 priv const HAIR: aarya.figure.Tint = .{ fill: 0x352019, shade: 0x57372a }
 priv const HAIR_LIGHT: u32 = 0x78513a
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x2e1a15, brow: 0x3c251c, blush: 0xf69d88, lip: 0xc9504a, lowered: 0.22, lash: 10.0, brow_width: 3.6, mouth: 11.0 }
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x3c251c, blush: aarya.figure.theme.LOTUS, lip: 0xc9504a, lowered: 0.22, lash: 10.0, brow_width: 3.6, mouth: 11.0 }
 priv const ARM: f32 = 14.0
 
 /// Her weight rests on one hip.

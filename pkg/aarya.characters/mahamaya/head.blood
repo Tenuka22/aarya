@@ -116,7 +116,7 @@ priv fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, pose
         let s = h.spot(0.0, 17.0, aarya.figure.SKULL)
         let d = ""
         aarya.figure.oval(mut d, s.at, 4.0 * std.f32.max(s.narrow, 0.0), 4.4)
-        aarya.figure.paint(mut v, 0xc92f3b, d)
+        aarya.figure.paint(mut v, aarya.figure.theme.RED, d)
     }
 }
 
@@ -135,7 +135,7 @@ priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, side:
         let spark = ""
         let k = near * std.f32.smoothstep(0.7, 0.3, shut)
         aarya.figure.oval(mut spark, aarya.figure.pt(s.at.x + w * 0.28, s.at.y - tall * 0.3 + 4.0 * std.f32.max(shut, 0.0)), w * 0.32 * k, 3.6 * k)
-        aarya.figure.paint(mut v, 0xffffff, spark)
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, spark)
         // A dark upper lid with a flick at the outer corner.
         let liner = ""
         aarya.figure.place(mut liner, "M", aarya.figure.pt(s.at.x - w * 1.05, s.at.y - tall * 0.2))
@@ -178,7 +178,7 @@ priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, smil
         aarya.figure.place(mut d, "Q", aarya.figure.pt(c.x, low + 6.0))
         aarya.figure.place(mut d, " ", aarya.figure.pt(c.x - half, corner))
         d.push("Z")
-        aarya.figure.paint(mut v, 0x8e3034, d)
+        aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, d)
     } else {
         aarya.figure.stroke(mut v, FACE.lip, 3.8 * near, d)
     }
@@ -230,7 +230,7 @@ priv fn bloom<Msg: std.Storable>(mut v: web.View<Msg>, p: aarya.figure.Pt, k: f3
         aarya.figure.oval(mut petals, aarya.figure.pt(x, y), 8.8 * k, 8.8 * k)
     }
     aarya.figure.oval(mut heart, p, 5.6 * k, 5.6 * k)
-    aarya.figure.paint(mut v, 0xe99aae, shade)
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, shade)
     aarya.figure.paint(mut v, ROSE, petals)
     aarya.figure.paint(mut v, GOLD.fill, heart)
 }

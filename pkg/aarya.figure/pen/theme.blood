@@ -1,0 +1,64 @@
+/// The one theme the whole app draws with: the colours of the buttons and the lesson path, and the
+/// few patterns that recur through the characters and places. Every character, background and page
+/// takes its colours from here, so a gold border on a robe, a palace pillar and a button ledge are the
+/// same gold. The values match the custom properties at the top of `pkg/aarya.ui/aarya.css`.
+namespace aarya.figure.theme
+
+/// Dark brown-black for outlines and text.
+pub const INK: u32 = 0x2b1410
+
+/// The red of Kandyan temple painting: walls, cloth, flags.
+pub const RED: u32 = 0xb8321f
+pub const RED_DEEP: u32 = 0x842012
+pub const RED_TINT: u32 = 0xfdeae6
+
+/// Gold and saffron: crowns, borders, lamps, light.
+pub const GOLD: u32 = 0xf6b420
+pub const GOLD_DEEP: u32 = 0xc48504
+pub const GOLD_TINT: u32 = 0xfff1cc
+
+/// Leaf green: trees, grass, pads.
+pub const LEAF: u32 = 0x2f7d40
+pub const LEAF_DEEP: u32 = 0x1f5a2c
+pub const LEAF_TINT: u32 = 0xe2f3e4
+
+/// Sky and water blue: day sky, night sky, ponds, deva robes.
+pub const SKY: u32 = 0x2f6fb5
+pub const SKY_DEEP: u32 = 0x20528a
+pub const SKY_TINT: u32 = 0xe1eefa
+
+/// Lotus pink: blossoms, blush, dawn light.
+pub const LOTUS: u32 = 0xec8fa0
+pub const LOTUS_TINT: u32 = 0xfbd9dc
+
+/// Ivory for white cloth, lotus petals and clouds, and bark brown for wood and trunks.
+pub const IVORY: u32 = 0xfff6e2
+pub const BARK: u32 = 0x8c6a4a
+pub const EARTH: u32 = 0xd9b36c
+
+/// Adds a diamond centred on (x, y) to `d`.
+pub fn diamond(mut d: str, x: f32, y: f32, r: f32) {
+    aarya.figure.place(mut d, "M", aarya.figure.pt(x, y - r))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x + r, y))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x, y + r))
+    aarya.figure.place(mut d, "L", aarya.figure.pt(x - r, y))
+    d.push("Z")
+}
+
+/// Adds a row of `n` diamonds `step` apart, the first at `x0`, on the line `y`. This is the band that runs
+/// along walls, rugs, hems and borders.
+pub fn diamond_row(mut d: str, x0: f32, y: f32, step: f32, r: f32, n: u32) {
+    for i in 0..n { diamond(mut d, x0 + step * i.to_f32(), y, r) }
+}
+
+/// Adds a row of `n` scallops `step` wide hanging from the line `y` and `drop` deep, the first starting at `x0`.
+/// This is the edge of a valance, a pennant string or a cloud base.
+pub fn scallops(mut d: str, x0: f32, y: f32, step: f32, drop: f32, n: u32) {
+    for i in 0..n {
+        let x = x0 + step * i.to_f32()
+        aarya.figure.place(mut d, "M", aarya.figure.pt(x, y))
+        aarya.figure.place(mut d, "Q", aarya.figure.pt(x + step * 0.5, y + drop))
+        aarya.figure.place(mut d, " ", aarya.figure.pt(x + step, y))
+        d.push("Z")
+    }
+}

@@ -36,7 +36,7 @@ pub const BUILD: Build = Build {
     barrel: 72.0, deep: 40.0, wide: 34.0, back: 104.0,
     thigh: 34.0, shin: 28.0, hoof: 13.0,
     fore: 46.0, hind: 50.0, out: 24.0,
-    ahead: 84.0, lift: 34.0, head: 29.0, ear: 25.0, tusk: 18.0,
+    ahead: 84.0, lift: 34.0, head: 36.0, ear: 31.0, tusk: 20.0,
     trunk: 15.0, tail: 17.0,
 }
 
@@ -58,12 +58,12 @@ pub const LEGS: [u64; 4] = [FORE_R, FORE_L, HIND_R, HIND_L]
 
 /// White, as a dream elephant is, with warm shadows rather than grey ones.
 pub const HIDE: aarya.figure.Tint = .{ fill: 0xf8f4ea, shade: 0xdcd3c0 }
-priv const EAR_IN: u32 = 0xf0c3c4
+priv const EAR_IN: u32 = aarya.figure.theme.LOTUS_TINT
 priv const TUSK: aarya.figure.Tint = .{ fill: 0xfffdf4, shade: 0xe9e2cf }
 priv const NAIL: u32 = 0xe7dec7
-priv const EYE: u32 = 0x33261d
-priv const LOTUS: aarya.figure.Tint = .{ fill: 0xfdfbf4, shade: 0xe6e0cd }
-priv const LOTUS_HEART: u32 = 0xf8cf5c
+priv const EYE: u32 = aarya.figure.theme.INK
+priv const LOTUS: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+priv const LOTUS_HEART: u32 = aarya.figure.theme.GOLD
 
 /// Standing at ease, the trunk hanging and the ears half out.
 pub fn stand() -> aarya.rig.Pose {

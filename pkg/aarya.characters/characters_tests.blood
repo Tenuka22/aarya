@@ -128,6 +128,8 @@ test "Siddhartha's cloth hangs without a jump and inside its edges" { through_lo
 test "Maha Maya's cloth hangs without a jump and inside its edges" { through_loops(.MahaMaya) }
 test "the infant's cloth hangs without a jump and inside its edges" { through_loops(.Infant) }
 test "Setaketu's cloth hangs without a jump and inside its edges" { through_loops(.Setaketu) }
+test "the narrator's cloth hangs without a jump and inside its edges" { through_loops(.Narrator) }
+test "Suddhodana's cloth hangs without a jump and inside its edges" { through_loops(.Suddhodana) }
 
 test "an address finds its character" {
     for who in EVERYONE { assert Who.from_slug(who.slug()) == .Some(who) }

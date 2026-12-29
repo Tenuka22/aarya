@@ -1,6 +1,10 @@
 namespace aarya.scenes
 
 pub fn draw(s: State, mut v: web.View<Msg>) {
+    if s.chat {
+        chat(s, mut v)
+        return
+    }
     v.main_el { v =>
         v.class("scene-page")
         let place = s.scene.place()
@@ -28,7 +32,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         match s.set {
             .Tusita(maya) => aarya.scenes.tusita.stage(mut v, s.script, s.actor.shot, maya, s.time)
             .Lumbini(path) => aarya.scenes.lumbini.stage(mut v, path, s.actor.shot, s.time)
-            .Dream(walk) => aarya.scenes.kapilavatthu.dream_stage(mut v, walk, s.actor.shot, s.time)
+            .Dream { walk, .. } => aarya.scenes.kapilavatthu.dream_stage(mut v, walk, s.actor.shot, s.time)
             .Road => aarya.scenes.kapilavatthu.journey_stage(mut v, s.actor.shot, s.time)
             .Grove { child, size, at } => aarya.scenes.lumbini.birth_stage(mut v, s.actor.shot, child, size, at, s.time)
         }
@@ -73,6 +77,221 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             }
         }
     }
+}
+
+/// What the picture takes in. Both have the same shape.
+priv fn frame_of(s: State) -> str { if s.scene == .Dream && s.step < 4 { aarya.scenes.kapilavatthu.DREAM_FRAME } else { aarya.backgrounds.FRAME } }
+
+/// One part of the bar at the top. A tap goes to its bubble.
+priv fn part(s: State, mut v: web.View<Msg>, i: u64) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("chat-part")
+    v.aria_label("Part ${i + 1}: ${s.script.lines[i].pali}")
+    if i == s.step { v.aria("current", "step") }
+    v.on_click(.Go(i))
+    let full = if i < s.step { 100u64 } else if i > s.step { 0u64 } else if s.over() { 100u64 } else { (std.f32.min(s.time / s.lasts(), 1.0) * 100.0).to_u64() }
+    v.span { v => v.span { v => v.attr("style", "width:$full%") } }
+    v.close()
+}
+
+/// The lesson told as a chat: a large picture that acts out the line, the narrator under it with a bubble of what
+/// she says, a bar of its parts, and buttons to go back, pause and skip. It plays on by itself, and waits only
+/// when she asks a question.
+priv fn chat(s: State, mut v: web.View<Msg>) {
+    let total = s.script.lines.len()
+    v.main_el { v =>
+        v.class("chat-page")
+        v.div { v =>
+            v.class("chat-top")
+            v.a("/") { v =>
+                v.class("chat-close")
+                v.aria("label", "Back to the path")
+                v.text("\u{2715}")
+            }
+            v.div { v =>
+                v.class("chat-bar")
+                v.attr("role", "group")
+                v.aria_label("Parts of the lesson")
+                for i in 0..total { part(s, mut v, i) }
+            }
+            if s.muted {
+                v.span { v =>
+                    v.class("chat-muted")
+                    v.role("img")
+                    v.aria_label("Sound is off until you click or press a key")
+                    sign(mut v, "M4 9v6h4l5 4.5v-15L8 9ZM17 9.5l5 5M22 9.5l-5 5")
+                }
+            }
+            v.span { v => v.class("chat-count"); v.text("${s.step + 1}/$total") }
+        }
+        v.div { v =>
+            v.class("chat-stage")
+            v.div { v =>
+                v.class("chat-tell")
+                v.div { v =>
+                    v.class("chat-who")
+                    let _ = v.open_svg("svg")
+                    v.attr("viewBox", "-130 -320 260 340")
+                    v.attr("stroke-linecap", "round")
+                    v.attr("stroke-linejoin", "round")
+                    v.role("img")
+                    v.aria_label("The narrator")
+                    aarya.characters.Who.Narrator.draw(mut v, s.actor.shot)
+                    v.close()
+                }
+                v.div { v =>
+                    v.class("chat-bubble")
+                    v.key("bubble-${s.saying()}")
+                    v.aria("live", "polite")
+                    if s.ask is .Some(i) { term(mut v, s.script.lang, s.script.asks[i].line) } else { term(mut v, s.script.lang, s.script.lines[s.step]) }
+                    spoken(s, mut v)
+                    words(mut v, "meaning", "si", if s.ask is .Some(i) { s.script.asks[i].line.meaning } else { s.script.lines[s.step].meaning })
+                }
+            }
+            let _ = v.open_svg("svg")
+            // What it shows may be the answer, so it is put away until that is given.
+            let hidden = s.ask is .Some(_) && !s.solved
+            v.class("chat-show")
+            v.attr("viewBox", frame_of(s))
+            // On a tall screen the picture fills its place and loses its sides.
+            v.attr("preserveAspectRatio", "xMidYMid slice")
+            v.attr("stroke-linecap", "round")
+            v.attr("stroke-linejoin", "round")
+            v.role("img")
+            v.aria_label(if hidden { "The picture is hidden until you answer" } else { s.script.lines[s.step].english })
+            if hidden { aarya.figure.group(mut v, "wonder") { v => wonder(s, mut v) } } else { aarya.figure.group(mut v, "telling") { v => show(s, mut v) } }
+            v.close()
+        }
+        v.audio { v =>
+            v.id(VOICE)
+            v.attr("preload", "auto")
+            v.hook_src("voice", "/voice/voice.js")
+        }
+        if s.ask is .Some(i) {
+            answers(s, mut v, i)
+            return
+        }
+        v.div { v =>
+            v.class("chat-foot")
+            if s.over() && !s.script.asks.is_empty() {
+                v.p { v =>
+                    v.class("chat-score")
+                    v.text("${s.firsts} of ${s.script.asks.len()} right at the first try")
+                }
+            }
+            let _ = v.open("button")
+            v.type_attr("button")
+            v.class("btn btn-quiet chat-hop")
+            v.aria_label("Back")
+            if s.step == 0 { v.attr("disabled", "") } else { v.on_click(.Go(s.step - 1)) }
+            sign(mut v, "M15 5 8 12l7 7")
+            v.close()
+            let (mark, label) = if s.over() { ("M5 12a7 7 0 1 0 2.5-5.4M8 2.5V7H3.5", "Play again") }
+                else if s.playing { ("M8 5v14M16 5v14", "Pause") }
+                else { ("M8 5.5v13l10-6.5Z", "Play") }
+            let _ = v.open("button")
+            v.type_attr("button")
+            v.class(if s.on_last() { "btn btn-quiet chat-go" } else { "btn btn-primary chat-go" })
+            v.on_click(.Hold)
+            sign(mut v, mark)
+            v.text(label)
+            v.close()
+            if !s.on_last() {
+                let _ = v.open("button")
+                v.type_attr("button")
+                v.class("btn btn-quiet chat-hop")
+                v.aria_label("Skip ahead")
+                v.on_click(.Go(s.step + 1))
+                sign(mut v, "M9 5l7 7-7 7")
+                v.close()
+            } else if s.scene.next() is .Some(next) {
+                v.a("${next.lesson()}/") { v => v.class("btn btn-primary chat-go"); v.text("Next lesson") }
+            } else {
+                v.a("/") { v => v.class("btn btn-primary chat-go"); v.text("Finish") }
+            }
+        }
+    }
+}
+
+priv fn term(mut v: web.View<Msg>, lang: str, line: Line) {
+    v.p { v =>
+        v.class("chat-term")
+        words(mut v, "sinhala", lang, line.sinhala)
+        if !line.pali.is_empty() {
+            v.text(" ")
+            words(mut v, "pali", "pi-Latn", line.pali)
+        }
+    }
+}
+
+/// What is in the picture's place while she waits for an answer.
+priv fn wonder(s: State, mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-400-320H400V140H-400Z")
+    let middle = aarya.figure.pt(0.0, -112.0)
+    aarya.scenes.tusita.rays(mut v, middle, 560.0, aarya.figure.theme.IVORY, ".8", s.time)
+    aarya.figure.at(mut v, middle, 5.0 * aarya.rig.sin_deg(s.time * 80.0), 1.0, 1.0)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 26.0, "M-34-34C-34-88 42-84 38-34 36-6 0-8 0 26")
+    let dot = ""
+    aarya.figure.oval(mut dot, aarya.figure.pt(0.0, 66.0), 15.0, 15.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, dot)
+    v.close()
+}
+
+/// The answers to her question. A wrong one is struck out and leaves the others; the right one turns green.
+priv fn answers(s: State, mut v: web.View<Msg>, asked: u64) {
+    let ask = s.script.asks[asked]
+    v.div { v =>
+        v.class("chat-foot chat-answers")
+        v.attr("role", "group")
+        v.aria_label("Answers")
+        for i in 0..ask.choices.len() {
+            let wrong = s.tried.contains(i)
+            let right = s.solved && i == ask.right
+            let _ = v.open("button")
+            v.type_attr("button")
+            v.class(if right { "btn btn-quiet chat-answer right" } else if wrong { "btn btn-quiet chat-answer wrong" } else { "btn btn-quiet chat-answer" })
+            if s.solved || wrong { v.attr("disabled", "") } else { v.on_click(.Pick(i)) }
+            words(mut v, "answer", "en", ask.choices[i].text)
+            words(mut v, "meaning", "si", ask.choices[i].meaning)
+            v.close()
+        }
+        v.p { v =>
+            v.class("chat-verdict")
+            v.attr("role", "status")
+            v.text(if s.solved { "සාදු! That is right." } else if !s.tried.is_empty() { "Not that one. Try again." } else { "" })
+        }
+    }
+}
+
+/// A line drawing on a button.
+priv fn sign(mut v: web.View<Msg>, d: str) {
+    let _ = v.open_svg("svg")
+    v.attr("viewBox", "0 0 24 24")
+    v.attr("aria-hidden", "true")
+    let _ = v.open_svg("path")
+    v.attr("d", d)
+    v.close()
+    v.close()
+}
+
+/// The English line, each word appearing as the voice says it. Once the voice is done, all of it stays.
+priv fn spoken(s: State, mut v: web.View<Msg>) {
+    let _ = v.open("span")
+    v.class("english")
+    v.attr("lang", "en")
+    let said = s.script.voice[s.saying()]
+    for i in 0..said.len() {
+        if i > 0 { v.text(" ") }
+        let _ = v.open("span")
+        v.class(if s.voice == .Silent { "word" }
+            else if s.voice == .Waiting || s.heard < said[i].from { "word waiting" }
+            else if i + 1 < said.len() && s.heard >= said[i + 1].from { "word" }
+            else { "word now" })
+        v.text(said[i].text)
+        v.close()
+    }
+    v.close()
 }
 
 priv fn nidana(mut v: web.View<Msg>) {

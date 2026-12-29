@@ -1,0 +1,333 @@
+/// The pictures of the five observations as the narrator tells them. Each fills the frame of a background and acts
+/// out one line. On a phone the sides are cut away, so what matters stays within 165 of the middle.
+namespace aarya.scenes.tusita
+
+/// `time` counts from the start of the line. `shot` is whoever `cue` puts on stage.
+pub fn show<Msg: std.Storable>(mut v: web.View<Msg>, step: u64, shot: aarya.rig.Shot, time: f32) {
+    aarya.figure.group(mut v, "picture-$step") { v =>
+        if step == 0 { welcome_picture(mut v, shot, time) }
+        else if step == 1 { heaven(mut v, shot, time) }
+        else if step == 2 { ages(mut v, time) }
+        else if step == 3 { continent_picture(mut v, time) }
+        else if step == 4 { city_picture(mut v, time) }
+        else if step == 5 { father(mut v, shot, time) }
+        else if step == 6 { mother(mut v, shot, time) }
+        else { promise(mut v, shot, time) }
+    }
+}
+
+priv fn person<Msg: std.Storable>(mut v: web.View<Msg>, who: aarya.characters.Who, shot: aarya.rig.Shot, x: f32, y: f32, size: f32) {
+    aarya.figure.group(mut v, who.slug()) { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(x, y), 0.0, size, size)
+        who.draw(mut v, shot)
+        v.close()
+    }
+}
+
+/// Broad rays turning slowly round a point.
+pub fn rays<Msg: std.Storable>(mut v: web.View<Msg>, at: aarya.figure.Pt, long: f32, ink: u32, opacity: str, time: f32) {
+    let d = ""
+    for i in 0..12u32 {
+        let a = i.to_f32() * 30.0 + time * 5.0
+        aarya.figure.place(mut d, "M", at)
+        for b in [a - 6.0, a + 6.0] { aarya.figure.place(mut d, "L", aarya.figure.pt(at.x + aarya.rig.sin_deg(b) * long, at.y - aarya.rig.cos_deg(b) * long)) }
+        d.push("Z")
+    }
+    aarya.figure.tinted(mut v, ink, opacity, d)
+}
+
+/// The child who will be born, on an opening lotus, with the light of dawn behind him.
+priv fn welcome_picture<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.figure.paint(mut v, 0xffe3b0, "M-290-284H290V60H-290Z")
+    rays(mut v, aarya.figure.pt(0.0, -110.0), 460.0, aarya.figure.theme.IVORY, ".6", time)
+    for (r, opacity) in [(150.0f32, ".5"), (118.0, ".8")] {
+        let d = ""
+        aarya.figure.oval(mut d, aarya.figure.pt(0.0, -120.0), r, r)
+        aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, opacity, d)
+    }
+    aarya.figure.paint(mut v, 0x8fcfd6, "M-290 4C-180-6 180-6 290 4V60H-290Z")
+    let drift = aarya.rig.sin_deg(time * 40.0) * 6.0
+    aarya.figure.at(mut v, aarya.figure.pt(drift, 0.0), 0.0, 1.0, 1.0)
+    aarya.figure.stroke(mut v, 0xc4ebee, 3.0, "M-250 22H-206M-176 40H-130M136 40H184M204 20H252M-60 50H-24M34 52H70")
+    v.close()
+    for (x, y, size) in [(-150.0f32, 34.0f32, 0.55f32), (152.0, 30.0, 0.6), (-236.0, 46.0, 0.7), (238.0, 48.0, 0.66)] { aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, size, aarya.figure.theme.LOTUS) }
+    let open = aarya.scenes.springs_open(time)
+    if open < 0.02 { return }
+    aarya.figure.group(mut v, "child") { v =>
+        aarya.figure.at(mut v, aarya.figure.pt(0.0, 6.0 - 3.0 * aarya.rig.sin_deg(time * 70.0)), 0.0, open, open)
+        aarya.characters.Who.Infant.draw(mut v, shot)
+        v.close()
+    }
+    aarya.figure.group(mut v, "seat") { v => aarya.backgrounds.tusita.lotus_bloom(mut v, 0.0, 44.0, 1.5 * open, aarya.figure.theme.LOTUS) }
+    petals(mut v, time)
+}
+
+/// Lotus petals falling, each at its own pace.
+priv fn petals<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let d = ""
+    for i in 0..9u32 {
+        let k = i.to_f32()
+        let fall = (time * (26.0 + k * 2.0) + k * 97.0) % 360.0
+        let x = -210.0 + k * 52.0 + aarya.rig.sin_deg(time * 60.0 + k * 70.0) * 14.0
+        let y = -290.0 + fall
+        aarya.backgrounds.tusita.leaf(mut d, aarya.figure.pt(x - 6.0, y - 3.0), aarya.figure.pt(x + 6.0, y + 3.0), 3.4)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, d)
+}
+
+/// Setaketu before his golden mansion. As she says he looked at five things, five lights wake over him.
+priv fn heaven<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Mansion, time)
+    for i in 0..5u32 {
+        let k = i.to_f32()
+        let size = aarya.scenes.springs_open(time - 4.2 - k * 0.22)
+        if size > 0.02 {
+            let away = k - 2.0
+            let at = aarya.figure.pt(away * 62.0, -246.0 + away * away * 7.0)
+            let glow = ""
+            aarya.figure.oval(mut glow, at, 24.0 * size, 24.0 * size)
+            aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, ".7", glow)
+            let star = ""
+            aarya.backgrounds.tusita.sparkle(mut star, at.x, at.y, (17.0 + 2.0 * aarya.rig.sin_deg(time * 120.0 + k * 60.0)) * size)
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD, star)
+        }
+    }
+    person(mut v, .Setaketu, shot, -96.0, 26.0, 0.72)
+    aarya.backgrounds.front(mut v, .Mansion, time)
+}
+
+/// One life, from its first year to its hundredth, while the sun crosses the sky.
+priv fn ages<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let day = aarya.rig.clamp01(time / 7.0)
+    aarya.figure.paint(mut v, 0xd3ebf8, "M-290-284H290V60H-290Z")
+    let sun = aarya.figure.pt(std.f32.lerp(-190.0, 190.0, day), -170.0 - 74.0 * aarya.rig.sin_deg(day * 180.0))
+    for (r, ink) in [(44.0f32, 0xfff4cfu32), (28.0, 0xffcf57)] {
+        let d = ""
+        aarya.figure.oval(mut d, sun, r, r)
+        aarya.figure.paint(mut v, ink, d)
+    }
+    aarya.figure.paint(mut v, 0xb9dcb0, "M-290-52C-200-112-110-100-40-62 40-108 150-112 290-58V60H-290Z")
+    aarya.figure.paint(mut v, 0x8cc27c, "M-290-10C-150-34 150-34 290-10V60H-290Z")
+    aarya.figure.paint(mut v, 0xf2dcae, "M-290 14C-150-8 150-8 290 14V40C150 18-150 18-290 40Z")
+    let lives: [(f32, f32, u32, str); 5] = [(-138.0, 0.52, 0xf2a9b5, "1"), (-80.0, 0.74, 0x4f9e63, "12"), (-6.0, 1.0, 0x3f7fc0, "30"), (70.0, 0.98, 0xb8452f, "60"), (134.0, 0.88, 0xd9973a, "100")]
+    for i in 0..5u64 {
+        let (x, tall, robe, years) = lives[i]
+        let open = aarya.scenes.springs_open(time - 0.3 - i.to_f32() * 0.55)
+        if open > 0.02 {
+            aarya.figure.group(mut v, "age-$i") { v =>
+                aarya.figure.at(mut v, aarya.figure.pt(x, 16.0), 0.0, open, open)
+                villager(mut v, i, tall, robe, time)
+                let _ = v.open_svg("text")
+                v.attr("y", "34")
+                v.attr("text-anchor", "middle")
+                v.attr("font-size", if i == 4 { "26" } else { "19" })
+                v.attr("font-weight", "700")
+                v.attr("fill", if i == 4 { "#b8321f" } else { "#5a3a20" })
+                v.text(years)
+                v.close()
+                v.close()
+            }
+        }
+    }
+}
+
+/// The same person at one of five ages: a baby sitting, a child, grown, greying, and old with a stick.
+priv fn villager<Msg: std.Storable>(mut v: web.View<Msg>, age: u64, tall: f32, robe: u32, time: f32) {
+    let skin: u32 = 0xd9a06e
+    let hair: u32 = if age < 3 { 0x2e1c17 } else if age == 3 { 0x9b938c } else { 0xf5f2ec }
+    let sway = aarya.rig.sin_deg(time * 80.0 + age.to_f32() * 50.0)
+    let shadow = ""
+    aarya.figure.oval(mut shadow, aarya.figure.pt(0.0, 0.0), 30.0 * tall, 5.0)
+    aarya.figure.tinted(mut v, 0x2f5a2c, ".2", shadow)
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, 0.0), if age == 4 { 7.0 + sway } else { sway * 1.2 }, tall, tall)
+    // A baby sits, so there is less of the robe.
+    let waist: f32 = if age == 0 { -44.0 } else { -84.0 }
+    if age > 0 { aarya.figure.paint(mut v, skin, "M-15-10H-4V0H-18C-18-6-16-8-15-10ZM4-10H15C16-8 18-6 18 0H4Z") }
+    let body = ""
+    aarya.figure.place(mut body, "M", aarya.figure.pt(-16.0, waist))
+    aarya.figure.place(mut body, "C", aarya.figure.pt(-26.0, waist * 0.6))
+    aarya.figure.place(mut body, " ", aarya.figure.pt(-28.0, -20.0))
+    aarya.figure.place(mut body, " ", aarya.figure.pt(-28.0, -6.0))
+    aarya.figure.place(mut body, "Q", aarya.figure.pt(0.0, 2.0))
+    aarya.figure.place(mut body, " ", aarya.figure.pt(28.0, -6.0))
+    aarya.figure.place(mut body, "C", aarya.figure.pt(28.0, -20.0))
+    aarya.figure.place(mut body, " ", aarya.figure.pt(26.0, waist * 0.6))
+    aarya.figure.place(mut body, " ", aarya.figure.pt(16.0, waist))
+    body.push("Z")
+    aarya.figure.paint(mut v, robe, body)
+    let sash = ""
+    aarya.figure.place(mut sash, "M", aarya.figure.pt(-15.0, waist + 5.0))
+    aarya.figure.place(mut sash, "Q", aarya.figure.pt(6.0, waist * 0.62))
+    aarya.figure.place(mut sash, " ", aarya.figure.pt(24.0, waist * 0.42))
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_TINT, 5.0, sash)
+    let arms = ""
+    aarya.figure.place(mut arms, "M", aarya.figure.pt(-17.0, waist + 11.0))
+    aarya.figure.place(mut arms, "L", aarya.figure.pt(-26.0, waist * 0.5))
+    aarya.figure.place(mut arms, "M", aarya.figure.pt(17.0, waist + 11.0))
+    aarya.figure.place(mut arms, "L", if age == 4 { aarya.figure.pt(35.0, -54.0) } else { aarya.figure.pt(27.0, waist * 0.5 - 4.0 * sway) })
+    aarya.figure.stroke(mut v, skin, 9.0, arms)
+    if age == 4 { aarya.figure.stroke(mut v, 0x7a4a2a, 5.0, "M36-66V0") }
+    let top = waist - 30.0
+    if age < 4 {
+        let back = ""
+        aarya.figure.oval(mut back, aarya.figure.pt(0.0, top - 6.0), 33.0, if age == 0 { 28.0 } else { 34.0 })
+        aarya.figure.paint(mut v, hair, back)
+    } else {
+        let sides = ""
+        for x in [-28.0f32, 28.0] { aarya.figure.oval(mut sides, aarya.figure.pt(x, top), 9.0, 13.0) }
+        aarya.figure.paint(mut v, hair, sides)
+    }
+    let head = ""
+    aarya.figure.oval(mut head, aarya.figure.pt(0.0, top + 2.0), 29.0, if age == 4 { 32.0 } else { 28.0 })
+    aarya.figure.paint(mut v, skin, head)
+    if age == 3 || age == 4 {
+        let beard = ""
+        let long: f32 = if age == 4 { 34.0 } else { 12.0 }
+        aarya.figure.place(mut beard, "M", aarya.figure.pt(-19.0, top + 15.0))
+        aarya.figure.place(mut beard, "Q", aarya.figure.pt(0.0, top + 14.0))
+        aarya.figure.place(mut beard, " ", aarya.figure.pt(19.0, top + 15.0))
+        aarya.figure.place(mut beard, "Q", aarya.figure.pt(14.0, top + 24.0 + long * 0.6))
+        aarya.figure.place(mut beard, " ", aarya.figure.pt(0.0, top + 22.0 + long))
+        aarya.figure.place(mut beard, "Q", aarya.figure.pt(-14.0, top + 24.0 + long * 0.6))
+        aarya.figure.place(mut beard, " ", aarya.figure.pt(-19.0, top + 15.0))
+        beard.push("Z")
+        aarya.figure.paint(mut v, hair, beard)
+    }
+    let eyes = ""
+    for x in [-11.0f32, 11.0] { aarya.figure.oval(mut eyes, aarya.figure.pt(x, top + 4.0), 3.4, 4.4) }
+    aarya.figure.paint(mut v, aarya.figure.theme.INK, eyes)
+    let blush = ""
+    for x in [-19.0f32, 19.0] { aarya.figure.oval(mut blush, aarya.figure.pt(x, top + 11.0), 4.6, 3.2) }
+    aarya.figure.tinted(mut v, 0xe8705a, ".45", blush)
+    let mouth = ""
+    aarya.figure.place(mut mouth, "M", aarya.figure.pt(-6.0, top + 14.0))
+    aarya.figure.place(mut mouth, "Q", aarya.figure.pt(0.0, top + 19.0))
+    aarya.figure.place(mut mouth, " ", aarya.figure.pt(6.0, top + 14.0))
+    aarya.figure.stroke(mut v, 0x8a3324, 2.6, mouth)
+    v.close()
+}
+
+/// Jambudīpa in its ocean, broad in the north and narrow in the south, with the snows, two rivers, and the great
+/// rose-apple tree it is named after. Light opens where the Buddhas are born.
+priv fn continent_picture<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    aarya.figure.paint(mut v, 0x6bbcd8, "M-290-284H290V60H-290Z")
+    for i in 0..7u32 {
+        let k = i.to_f32()
+        let x = aarya.rig.sin_deg(time * 34.0 + k * 60.0) * 10.0
+        let waves = ""
+        for j in 0..6u32 {
+            let at = -300.0 + j.to_f32() * 112.0 + (i % 2).to_f32() * 52.0 + x
+            aarya.figure.place(mut waves, "M", aarya.figure.pt(at, -262.0 + k * 50.0))
+            aarya.figure.place(mut waves, "Q", aarya.figure.pt(at + 12.0, -272.0 + k * 50.0))
+            aarya.figure.place(mut waves, " ", aarya.figure.pt(at + 24.0, -262.0 + k * 50.0))
+        }
+        aarya.figure.stroke(mut v, 0x9ad7e8, 3.0, waves)
+    }
+    let rise = aarya.scenes.springs_open(time)
+    if rise < 0.02 { return }
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, -112.0), 0.0, rise, rise)
+    aarya.figure.paint(mut v, 0x4f9fc0, "M-160-92C-120-150 120-150 160-92 176-30 92 24 58 86 36 134 14 164 0 164-16 164-34 126-56 82-88 26-174-30-160-92Z")
+    aarya.figure.paint(mut v, 0xf4dfa4, "M-156-98C-118-154 118-154 156-98 170-38 88 14 54 76 34 124 12 152 0 152-14 152-32 116-52 72-84 16-168-38-156-98Z")
+    aarya.figure.paint(mut v, 0x84c06f, "M-142-96C-106-142 106-142 142-96 154-44 78 8 46 70 28 112 10 136 0 136-12 136-26 104-44 66-74 10-152-44-142-96Z")
+    aarya.figure.paint(mut v, 0x9db7dc, "M-132-84L-104-124-84-100-56-136-30-104 0-140 30-104 56-136 84-100 104-124 132-84C90-94-90-94-132-84Z")
+    aarya.figure.paint(mut v, 0xffffff, "M-104-124L-114-110-104-113-95-111ZM-56-136L-68-120-57-124-45-122ZM0-140L-12-124 0-128 12-124ZM56-136L45-122 57-124 68-120ZM104-124L95-111 104-113 114-110Z")
+    aarya.figure.stroke(mut v, 0x58add0, 6.0, "M-70-88C-84-50-110-40-124-22M72-88C62-52 96-38 108-18")
+    let glow = std.f32.smoothstep(1.6, 2.8, time)
+    if glow > 0.02 {
+        for (r, opacity) in [(86.0f32, ".35"), (58.0, ".5")] {
+            let d = ""
+            let size = r * glow * (1.0 + 0.04 * aarya.rig.sin_deg(time * 130.0))
+            aarya.figure.oval(mut d, aarya.figure.pt(0.0, -20.0), size, size)
+            aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, opacity, d)
+        }
+    }
+    let sway = aarya.rig.sin_deg(time * 60.0) * 1.6
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, 36.0), sway, 1.0, 1.0)
+    aarya.figure.paint(mut v, 0x7a4a2a, "M-13 0C-7-22-8-40-9-56H9C8-40 7-22 13 0Z")
+    let crown = ""
+    for (x, y, r) in [(-40.0f32, -62.0f32, 26.0f32), (40.0, -62.0, 26.0), (-22.0, -88.0, 28.0), (22.0, -88.0, 28.0), (0.0, -66.0, 32.0)] { aarya.figure.oval(mut crown, aarya.figure.pt(x, y), r, r) }
+    aarya.figure.paint(mut v, 0x2f7d40, crown)
+    let lit = ""
+    for (x, y, r) in [(-28.0f32, -98.0f32, 13.0f32), (16.0, -100.0, 14.0), (-46.0, -70.0, 10.0), (38.0, -72.0, 11.0)] { aarya.figure.oval(mut lit, aarya.figure.pt(x, y), r, r * 0.7) }
+    aarya.figure.paint(mut v, 0x4f9c55, lit)
+    let fruit = ""
+    for (x, y) in [(-44.0f32, -52.0f32), (-24.0, -72.0), (-6.0, -52.0), (8.0, -84.0), (24.0, -58.0), (46.0, -56.0)] { aarya.figure.oval(mut fruit, aarya.figure.pt(x, y), 4.6, 6.0) }
+    aarya.figure.paint(mut v, 0x6b3a7a, fruit)
+    v.close()
+    for (x, y, late) in [(-58.0f32, 34.0f32, 2.0f32), (58.0, 34.0, 2.3), (0.0, 74.0, 2.6)] {
+        let size = 0.42 * aarya.scenes.springs_open(time - late)
+        if size > 0.02 { aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, size, aarya.figure.theme.LOTUS) }
+    }
+    v.close()
+}
+
+/// Coming up to Kapilavatthu.
+priv fn city_picture<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+    let size = 1.72 + 0.2 * std.f32.smoothstep(0.0, 6.0, time)
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, -112.0), 0.0, size, size)
+    aarya.backgrounds.kapilavatthu.city_view(mut v, time)
+    v.close()
+    let birds = ""
+    for i in 0..4u32 {
+        let k = i.to_f32()
+        let x = -200.0 + time * 26.0 + k * 34.0
+        let y = -236.0 + (k * 1.7).sin() * 14.0
+        let flap = aarya.rig.sin_deg(time * 420.0 + k * 90.0) * 5.0
+        aarya.figure.place(mut birds, "M", aarya.figure.pt(x - 9.0, y - flap))
+        aarya.figure.place(mut birds, "Q", aarya.figure.pt(x - 3.0, y - 4.0))
+        aarya.figure.place(mut birds, " ", aarya.figure.pt(x, y))
+        aarya.figure.place(mut birds, "Q", aarya.figure.pt(x + 3.0, y - 4.0))
+        aarya.figure.place(mut birds, " ", aarya.figure.pt(x + 9.0, y - flap))
+    }
+    aarya.figure.stroke(mut v, 0x41608a, 2.6, birds)
+}
+
+/// King Suddhodana in his hall, under the white parasol of a king.
+priv fn father<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.kapilavatthu.hall(mut v, time)
+    aarya.figure.group(mut v, "parasols") { v =>
+        for x in [-122.0f32, 122.0] {
+            aarya.figure.at(mut v, aarya.figure.pt(x, 22.0), aarya.rig.sin_deg(time * 50.0 + x) * 1.2, 1.0, 1.0)
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M-3 0V-190H3V0Z")
+            aarya.figure.paint(mut v, 0xffffff, "M-46-176C-42-212-18-226 0-228 18-226 42-212 46-176 30-184 16-184 0-176-16-184-30-184-46-176Z")
+            aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 3.6, "M-46-176C-30-184-16-184 0-176 16-184 30-184 46-176")
+            aarya.figure.stroke(mut v, 0xeadfcb, 2.0, "M0-226C-14-212-18-196-18-183M0-226C14-212 18-196 18-183")
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-5-226C-5-236-2-240 0-246 2-240 5-236 5-226Z")
+            v.close()
+        }
+    }
+    person(mut v, .Suddhodana, shot, 0.0, 30.0, 0.84 * aarya.scenes.springs_open(time + 0.2))
+}
+
+/// Queen Maha Maya at dusk. A lotus opens for each of the Five Precepts.
+priv fn mother<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.figure.paint(mut v, 0xfbd3c6, "M-290-284H290V60H-290Z")
+    aarya.figure.paint(mut v, 0xfde5cf, "M-290-150C-150-190 150-190 290-150V60H-290Z")
+    let light = ""
+    aarya.figure.oval(mut light, aarya.figure.pt(0.0, -142.0), 112.0, 112.0)
+    aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, ".85", light)
+    aarya.figure.paint(mut v, 0xd9b6c8, "M-290-60C-210-116-120-108-50-66 40-112 160-116 290-62V60H-290Z")
+    aarya.figure.paint(mut v, 0x7fb079, "M-290-4C-150-30 150-30 290-4V60H-290Z")
+    let bushes = ""
+    for (x, y, r) in [(-262.0f32, -12.0f32, 34.0f32), (-214.0, -2.0, 24.0), (216.0, -4.0, 26.0), (262.0, -14.0, 36.0)] { aarya.figure.oval(mut bushes, aarya.figure.pt(x, y), r, r) }
+    aarya.figure.paint(mut v, 0x4f8f55, bushes)
+    person(mut v, .MahaMaya, shot, 0.0, 34.0, 0.86)
+    aarya.figure.group(mut v, "precepts") { v =>
+        for i in 0..5u32 {
+            let k = i.to_f32()
+            let size = aarya.scenes.springs_open(time - 1.8 - k * 0.45)
+            if size > 0.02 {
+                let a = -78.0 + k * 39.0
+                let at = aarya.figure.pt(aarya.rig.sin_deg(a) * 146.0, -112.0 - aarya.rig.cos_deg(a) * 134.0 + aarya.rig.sin_deg(time * 60.0 + k * 70.0) * 3.0)
+                aarya.backgrounds.tusita.lotus_bloom(mut v, at.x, at.y, 0.62 * size, aarya.figure.theme.LOTUS)
+            }
+        }
+    }
+}
+
+/// Setaketu gives his promise before the devas.
+priv fn promise<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.back(mut v, .Assembly, time)
+    person(mut v, .Setaketu, shot, 0.0, 24.0, 0.76)
+    aarya.backgrounds.front(mut v, .Assembly, time)
+}
