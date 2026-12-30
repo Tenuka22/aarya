@@ -27,6 +27,14 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             if s.beastly() {
                 aarya.characters.elephant.draw(mut v, s.beast.bones)
             } else {
+                if s.back {
+                    let _ = v.open_svg("g")
+                    v.attr("opacity", ".55")
+                    aarya.figure.at(mut v, aarya.figure.pt(0.0, -10.0), 0.0, 1.0, 1.0)
+                    aarya.backgrounds.tusita.nandana(mut v, 0.0, 0.0)
+                    v.close()
+                    v.close()
+                }
                 let _ = v.open_svg("g")
                 v.attr("opacity", if s.rig { ".45" } else { "1" })
                 s.who.draw_as(mut v, s.actor.shot, s.dress)
@@ -80,6 +88,10 @@ priv fn controls(s: State, mut v: web.View<Msg>) {
                 v.p { v => v.class("note"); v.text("\"${sample}\"") }
             }
             pick(mut v, "Move the lips", s.actor.speech.on, .Speak)
+        }
+        v.fieldset { v =>
+            v.legend { v => v.text("Background") }
+            pick(mut v, "Garden", s.back, .Back)
         }
         v.fieldset { v =>
             v.legend { v => v.text("Structure") }

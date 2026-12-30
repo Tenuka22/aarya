@@ -17,6 +17,7 @@ pub enum Msg {
     Speak
     Rig
     Reference
+    Back
     /// Shows another deva or devi in place of this one.
     Another
 }
@@ -38,6 +39,8 @@ pub struct State {
     /// Draws the bones over a faded character, and shows the painting beside it.
     pub rig: bool
     pub reference: bool
+    /// Shows a garden behind the character.
+    pub back: bool
     /// Who a deva's page shows, and the seed that made them. There is none until the first frame.
     pub dress: aarya.characters.deva.Dress
     pub seed: Option<f32>
@@ -55,7 +58,7 @@ pub fn start(init: str) -> State {
     let beast = aarya.characters.elephant.Actor.new(beast_moves, 0, VIEWS[1].1)
     State {
         model, who, moves: move moves, actor: move actor, beast_moves: move beast_moves, beast: move beast,
-        view: facing, still: false, rig: false, reference: false, dress: who.dress(), seed: .None,
+        view: facing, still: false, rig: false, reference: false, back: false, dress: who.dress(), seed: .None,
     }
 }
 
@@ -80,6 +83,7 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut _cmds: web.Cmds<Msg>)
         .Speak => s.actor.speech.speak(!s.actor.speech.on)
         .Rig => { s.rig = !s.rig }
         .Reference => { s.reference = !s.reference }
+        .Back => { s.back = !s.back }
         .Another => meet(mut s, (s.seed ?? 0.0) + 1.0)
     }
     if s.still { jump(mut s) }
