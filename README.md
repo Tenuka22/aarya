@@ -49,7 +49,7 @@ blood test
 See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
 
 ### The voice of a lesson
-The narrator (`pkg/aarya.characters/narrator`) tells the lesson. Her English is spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), a free
+The narrator (`pkg/aarya.characters/narrator`) tells the lesson. Her English is spoken by [Kokoro](https://github.com/hexgrad/kokoro) (voice `af_heart`), a free
 voice that runs on your own machine. After changing a lesson's English lines, run
 [`uv`](https://docs.astral.sh/uv/) once and commit what it writes:
 

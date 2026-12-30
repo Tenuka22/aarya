@@ -1,15 +1,14 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
 # dependencies = [
-#   "pocket-tts",
-#   "tokenizers==0.22.1", # Later ones lack a method that pocket-tts calls.
+#   "kokoro>=0.9.4,<1.0",
+#   "soundfile",
 #   "torch==2.8.0",
 #   "torchaudio==2.8.0",
-#   "soundfile",
 #   "hf_xet",
 # ]
 # ///
-"""Speaks the English lines of the lessons with Pocket TTS, on this machine, and times every word.
+"""Speaks the English lines of the lessons with Kokoro TTS, on this machine, and times every word.
 
     uv run scripts/voice.py [lesson ...]
 
@@ -25,16 +24,28 @@ import re
 import sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 import soundfile as sf
 import torch
 import torchaudio
-from pocket_tts import TTSModel
+from kokoro import KPipeline
 
 ROOT = Path(__file__).resolve().parent.parent
-# One of the voices that come with Pocket TTS, each recorded from a real speaker.
-VOICE = "azelma"
-# How much her voice may vary: higher has more feeling.
-FEELING = 1.0
+# 1.0 is normal pace; a little slower gives clearer phrasing for a lesson.
+SPEED = 0.92
+# Each character has their own Kokoro voice. The narrator tells the story; others speak their own quotes.
+VOICES = {
+    "narrator": "af_heart",
+    "mahamaya": "af_bella",
+    "suddhodana": "am_michael",
+    "setaketu": "am_adam",
+    "siddhartha": "am_echo",
+    "infant-siddhartha": "af_nicole",
+    "deva": "am_puck",
+    "devi": "af_nova",
+}
 
 UNIT = "birth-of-the-buddha"
 # Lesson: the namespace its lines are in, the file that holds them in order, and the function to write.
@@ -92,15 +103,16 @@ class Ear:
         return sum(sure) / len(sure), times, text
 
 
-def speak(voice, state, ear, line):
+def speak(pipeline, ear, line, voice):
     """The sound of a line, its rate, and (word, from, until) for each word."""
     words = line.split()
     said = [next((w.replace(n, s) for n, s in SPOKEN.items() if n in w), w) for w in words]
     best = None
     for attempt in range(TRIES):
         torch.manual_seed(attempt)
-        sound = voice.generate_audio(state, " ".join(said)).detach().cpu().float()
-        sure, times, text = ear.listen(sound, voice.sample_rate, said)
+        parts = [audio for _, _, audio in pipeline(" ".join(said), voice=voice, speed=SPEED) if audio is not None]
+        sound = torch.cat(parts).detach().cpu().float()
+        sure, times, text = ear.listen(sound, 24000, said)
         if best is None or sure > best[0]:
             best = (sure, sound, times, text)
         if sure >= SURE:
@@ -109,20 +121,29 @@ def speak(voice, state, ear, line):
     print(f"    {sure:.2f} heard: {text}", flush=True)
     # A breath before and after, a soft end, and the same loudness for every line.
     start = max(0.0, times[0][0] - 0.15)
-    end = min(len(sound) / voice.sample_rate, times[-1][1] + 0.45)
-    sound = sound[int(start * voice.sample_rate) : int(end * voice.sample_rate)].clone()
-    fade = int(0.1 * voice.sample_rate)
+    end = min(len(sound) / 24000, times[-1][1] + 0.45)
+    sound = sound[int(start * 24000) : int(end * 24000)].clone()
+    fade = int(0.1 * 24000)
     sound[-fade:] *= torch.linspace(1, 0, fade)
     sound *= min(0.09 / sound.pow(2).mean().sqrt().item(), 0.95 / sound.abs().max().item())
     return sound.numpy(), [(w, a - start, b - start) for w, (a, b) in zip(words, times)]
 
 
 def main():
-    voice = state = ear = None
+    pipeline = ear = None
     for lesson, (namespace, source, name) in LESSONS.items():
         if len(sys.argv) > 1 and lesson not in sys.argv[1:]:
             continue
-        lines = re.findall(r'english: "([^"]*)"', source.read_text(encoding="utf-8"))
+        text = source.read_text(encoding="utf-8")
+        # Each line may name a speaker; the narrator speaks lines that name no one.
+        lines = []
+        for block in re.finditer(r'Line \{([^}]*)\}', text, re.DOTALL):
+            body = block.group(1)
+            english = re.search(r'english: "([^"]*)"', body)
+            if not english:
+                continue
+            speaker = re.search(r'speaker: "([^"]*)"', body)
+            lines.append((english.group(1), speaker.group(1) if speaker else "narrator"))
         out = ROOT / "apps/web/public/voice" / UNIT / lesson
         out.mkdir(parents=True, exist_ok=True)
         # What each recording was made from, so that only changed lines are said again.
@@ -136,17 +157,17 @@ def main():
             f"pub fn {name}() -> Vec<Vec<aarya.rig.Spoken>> {{",
             "    [",
         ]
-        for n, line in enumerate(lines, 1):
-            key = hashlib.sha256(json.dumps([VOICE, FEELING, SPOKEN, line]).encode()).hexdigest()
+        for n, (line, speaker) in enumerate(lines, 1):
+            voice = VOICES.get(speaker, VOICES["narrator"])
+            key = hashlib.sha256(json.dumps([voice, SPEED, SPOKEN, line]).encode()).hexdigest()
             file = out / f"{n}.mp3"
             if known.get(str(n), {}).get("key") != key or not file.exists():
-                if voice is None:
-                    voice = TTSModel.load_model(temp=FEELING)
-                    state = voice.get_state_for_audio_prompt(VOICE)
+                if pipeline is None:
+                    pipeline = KPipeline(lang_code="a")
                     ear = Ear()
-                print(f"{lesson} {n}: {line}", flush=True)
-                sound, words = speak(voice, state, ear, line)
-                sf.write(file, sound, voice.sample_rate)
+                print(f"{lesson} {n} ({speaker}/{voice}): {line}", flush=True)
+                sound, words = speak(pipeline, ear, line, voice)
+                sf.write(file, sound, 24000)
                 known[str(n)] = {"key": key, "words": words}
                 notes.write_text(json.dumps(known))
             code.append("        [")

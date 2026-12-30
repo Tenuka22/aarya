@@ -3,7 +3,8 @@ namespace aarya.scenes
 
 /// A line in Sinhala letters, in Pali in Roman letters, and in English.
 /// `meaning` is the whole English line in Sinhala, for the lessons the narrator tells.
-pub struct Line { pub sinhala: str, pub pali: str, pub english: str, pub meaning: str = "" }
+/// `speaker` is who says the line: the narrator tells the story, a character speaks their own words.
+pub struct Line { pub sinhala: str, pub pali: str, pub english: str, pub meaning: str = "", pub speaker: str = "narrator" }
 
 /// One of the answers to choose from, in English and in Sinhala.
 pub struct Choice { pub text: str, pub meaning: str }
