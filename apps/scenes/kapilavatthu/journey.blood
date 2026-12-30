@@ -21,11 +21,11 @@ priv fn journey_lines() -> Vec<aarya.scenes.Line> {
     ]
 }
 
-pub fn journey_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: journey_lines(), from: 1.0, each: 4.2, aloud: false, lang: "si" } }
+pub fn journey_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: journey_lines(), from: 1.0, each: 3.8, aloud: false, lang: "si" } }
 
 /// When she reaches the grove and stops, and how long she takes to slow down.
-pub const ARRIVES: f32 = 13.4
-priv const SLOWS: f32 = 1.1
+pub const ARRIVES: f32 = 14.2
+priv const SLOWS: f32 = 1.2
 
 /// How far along the road she has come. The road passes by this, so her feet and the ground agree.
 pub fn travel_at(time: f32) -> f32 {
