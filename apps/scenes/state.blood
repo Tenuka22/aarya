@@ -176,12 +176,14 @@ priv fn pick(mut s: State, choice: u64, mut cmds: web.Cmds<Msg>) {
     if choice != s.script.asks[asked].right {
         s.tried.push(choice)
         s.actor.play(s.moves, s.moves.named("Think") ?? 0)
+        cmds.port(VOICE, "wrong")
         return
     }
     if s.tried.is_empty() { s.firsts += 1 }
     s.solved = true
     s.answered[asked] = true
     s.actor.play(s.moves, s.moves.named("Clap") ?? 0)
+    cmds.port(VOICE, "correct")
     cmds.timeout(PRAISE, PRAISE_MS)
 }
 

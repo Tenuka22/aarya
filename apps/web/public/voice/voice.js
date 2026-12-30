@@ -36,6 +36,34 @@ function showing(state) {
   if (navigator.mediaSession) navigator.mediaSession.playbackState = state;
 }
 
+function tone(kind) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx();
+  const now = ctx.currentTime;
+  const gain = ctx.createGain();
+  gain.connect(ctx.destination);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "correct" ? 0.35 : 0.28));
+  const play = (freq, start, end) => {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, start);
+    osc.connect(gain);
+    osc.start(start);
+    osc.stop(end);
+  };
+  if (kind === "correct") {
+    play(523.25, now, now + 0.14);        // C5
+    play(783.99, now + 0.09, now + 0.35);  // G5
+  } else {
+    play(220, now, now + 0.12);
+    play(165, now + 0.08, now + 0.28);
+  }
+  setTimeout(() => ctx.close(), 500);
+}
+
 export default {
   mounted(el, ctx) {
     let frame = 0;
@@ -117,6 +145,7 @@ export default {
     if (what === "pause") { el.voice.pause(); return; }
     if (what === "mute") { el.muted = true; return; }
     if (what === "unmute") { el.muted = false; return; }
+    if (what === "correct" || what === "wrong") { if (!el.muted) tone(what); return; }
     el.voice.start(url);
     if (next) sound(next).catch(() => {});
   },

@@ -69,8 +69,12 @@
 .chat-answer { display: grid; gap: 2px; justify-items: center; align-content: center; padding: 10px 12px; }
 .chat-answer .answer { font-size: 1.125rem; font-weight: 700; }
 .chat-answer .meaning { font-size: .875rem; font-weight: 400; }
-.chat-answer.right { opacity: 1; background: var(--green); border-color: var(--green); color: #fff; }
-.chat-answer.wrong { opacity: .5; text-decoration: line-through; }
+.chat-answer.right { opacity: 1; background: var(--green); border-color: var(--green); color: #fff; animation: answer-pop 280ms ease-out; }
+.chat-answer.wrong { opacity: .5; text-decoration: line-through; animation: answer-shake 260ms ease-in-out; }
+.chat-answer[disabled] { cursor: default; }
+@keyframes answer-pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes answer-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .chat-answer.right, .chat-answer.wrong { animation: none; } }
 .chat-verdict { grid-column: 1 / -1; min-height: 2em; margin: 0; padding: 2px 0 8px; line-height: 1.7; text-align: center; font-weight: 700; font-size: 1.125rem; overflow: visible; }
 .chat-start { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgba(255, 250, 244, .92); text-align: center; color: var(--ink-soft); }
 .chat-start-go { display: inline-flex; gap: 10px; align-items: center; padding-inline: 36px; font-size: 1.25rem; }
