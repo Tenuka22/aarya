@@ -145,7 +145,10 @@ export default {
     if (what === "pause") { el.voice.pause(); return; }
     if (what === "mute") { el.muted = true; return; }
     if (what === "unmute") { el.muted = false; return; }
-    if (what === "correct" || what === "wrong") { if (!el.muted) tone(what); return; }
+    if (what === "correct" || what === "wrong") {
+      if (!el.muted) { const a = new Audio(`/voice/${what}.mp3`); a.play().catch(() => tone(what)); }
+      return;
+    }
     el.voice.start(url);
     if (next) sound(next).catch(() => {});
   },

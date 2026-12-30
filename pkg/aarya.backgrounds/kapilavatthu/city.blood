@@ -23,7 +23,6 @@ pub fn city_view<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.paint(mut v, SNOW, "M-160-30L-169-19-160-22-150-18ZM-120-36L-129-22-120-26-111-23ZM122-40L112-25 122-29 131-26ZM160-34L150-22 160-25 169-21ZM-84-34L-94-18-85-22-78-16-72-22ZM-38-52L-51-35-40-39-32-32-25-38ZM24-62L10-43 22-48 31-40 38-46ZM78-50L66-36 77-40 85-33 91-38Z")
     // A cloud drifts slowly across the mountains.
     aarya.backgrounds.tusita.cloud(mut v, 70.0 + aarya.rig.sin_deg(time * 9.0) * 7.0, -84.0, 0.4, 0xffffff, 0xd7e9f3)
-    trees(mut v)
     palace(mut v, time)
     city_wall(mut v)
     gate(mut v)
