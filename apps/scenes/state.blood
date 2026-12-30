@@ -175,7 +175,7 @@ priv fn pick(mut s: State, choice: u64, mut cmds: web.Cmds<Msg>) {
     hush(mut s)
     if choice != s.script.asks[asked].right {
         s.tried.push(choice)
-        s.actor.play(s.moves, s.moves.named("Think") ?? 0)
+        s.actor.play(s.moves, s.moves.named("No") ?? s.moves.named("Think") ?? 0)
         cmds.port(VOICE, "wrong")
         return
     }
