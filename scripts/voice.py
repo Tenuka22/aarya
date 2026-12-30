@@ -56,15 +56,19 @@ LESSONS = {
 
 # Names as an English reader would have to see them written to say them right.
 SPOKEN = {
-    "Buddha": "Bud-dha",
-    "Gautama": "Gowtama",
-    "Setaketu": "Sayta Kaytoo",
-    "Tusita": "Toosita",
-    "Jambudīpa": "Jambudeepa",
-    "Kapilavatthu": "Kapila Vuttoo",
-    "Khattiyas": "Kuttiyas",
-    "Suddhodana": "Sud-dho-dana",
-    "Mahāmāyā": "Mahaa Maayaa",
+    "Buddha": "Bood-dhah",
+    "Bodhisatta": "Boh-dee-sut-tah",
+    "Gautama": "Gaw-tah-mah",
+    "Setaketu": "Say-tah-kay-too",
+    "Tusita": "Too-see-tah",
+    "Jambudīpa": "Jum-boo-dee-pah",
+    "Kapilavatthu": "Kah-pee-lah-vut-too",
+    "Khattiyas": "Kut-tee-yahs",
+    "Suddhodana": "Sood-dhoh-dah-nah",
+    "Mahāmāyā": "Mah-hah-mah-yah",
+    "Nirvana": "Nir-vah-nah",
+    "devas": "day-vahs",
+    "brahmins": "brah-mins",
 }
 # A line is said again, up to this many times, while the recogniser is less sure than this of what it heard.
 TRIES = 3
