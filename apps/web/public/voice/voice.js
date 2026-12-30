@@ -44,47 +44,30 @@ export default {
     let wish = 0;
     let wanted = false;
 
-    // A page opened from its address may make no sound until it is clicked. Until then a clock runs in the voice's
-    // place, so the lesson goes on, and the first click anywhere lets the sound in where the clock is.
+    // A page opened from its address may make no sound until it is clicked. Until then the lesson waits, and the
+    // first click or key anywhere lets the voice in and starts it.
     let barred = false;
-    let ticking = false;
-    let since = 0;
-    let reached = 0;
 
-    const rest = () => { cancelAnimationFrame(frame); ticking = false; };
+    const rest = () => { cancelAnimationFrame(frame); };
     const tick = () => {
       ctx.push("at", String(el.currentTime));
       frame = requestAnimationFrame(tick);
     };
-    const count = () => {
-      reached = (performance.now() - since) / 1000;
-      if (reached >= el.duration) { rest(); wanted = false; ctx.push("ended"); return; }
-      ctx.push("at", String(reached));
-      frame = requestAnimationFrame(count);
-    };
     const play = async () => {
-      const mine = wish;
-      if (!barred) {
-        try { return await el.play(); } catch (e) {
-          if (e.name !== "NotAllowedError") throw e;
-          barred = true;
-          ctx.push("muted");
-          if (mine !== wish) return;
-        }
+      if (barred) return;
+      try { return await el.play(); } catch (e) {
+        if (e.name !== "NotAllowedError") throw e;
+        barred = true;
+        ctx.push("muted");
       }
-      rest();
-      ticking = true;
-      since = performance.now() - reached * 1000;
-      count();
     };
 
     const aloud = () => {
       // Some keys, such as Escape, do not count as a gesture.
       if (!barred || navigator.userActivation?.isActive === false) return;
       barred = false;
-      el.currentTime = reached;
       ctx.push("aloud");
-      if (ticking) { rest(); start(); }
+      if (wanted) start();
     };
     for (const act of ["click", "keydown"]) document.addEventListener(act, aloud, { capture: true, signal: gone.signal });
 
@@ -99,7 +82,6 @@ export default {
           const from = await sound(url);
           if (mine !== wish) return;
           el.src = from;
-          reached = 0;
         }
         await play();
       } catch (e) {
@@ -133,6 +115,8 @@ export default {
   onPort(el, data) {
     const [what, url, next] = data.split("\n");
     if (what === "pause") { el.voice.pause(); return; }
+    if (what === "mute") { el.muted = true; return; }
+    if (what === "unmute") { el.muted = false; return; }
     el.voice.start(url);
     if (next) sound(next).catch(() => {});
   },

@@ -130,6 +130,20 @@ test "the infant's cloth hangs without a jump and inside its edges" { through_lo
 test "Setaketu's cloth hangs without a jump and inside its edges" { through_loops(.Setaketu) }
 test "the narrator's cloth hangs without a jump and inside its edges" { through_loops(.Narrator) }
 test "Suddhodana's cloth hangs without a jump and inside its edges" { through_loops(.Suddhodana) }
+test "each seed makes a different deva, and the same seed the same one" {
+    for i in 0..200u32 {
+        let a = aarya.characters.deva.dressed(true, i.to_f32())
+        let b = aarya.characters.deva.dressed(true, i.to_f32() + 1.0)
+        let again = aarya.characters.deva.dressed(true, i.to_f32())
+        assert a.skin.fill != b.skin.fill && a.robe.fill != b.robe.fill && a.crown != b.crown
+        assert a.eye != b.eye && a.mouth != b.mouth
+        assert a.robe.fill != a.sash.fill
+        assert a.eye == again.eye && a.skin.fill == again.skin.fill && a.hair == again.hair
+    }
+}
+
+test "the deva's cloth hangs without a jump and inside its edges" { through_loops(.Deva) }
+test "the devi's cloth hangs without a jump and inside its edges" { through_loops(.Devi) }
 
 test "an address finds its character" {
     for who in EVERYONE { assert Who.from_slug(who.slug()) == .Some(who) }

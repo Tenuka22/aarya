@@ -1,0 +1,201 @@
+/// The devas of Tusita, the heavenly beings who live round Setaketu: a deva and a devi. They share one
+/// drawing and differ by their build and their dress, so a crowd can wear many colours. Crown, scarf and gold
+/// follow the devas of Kandyan temple painting; the shapes are our own.
+namespace aarya.characters.deva
+
+pub const DEVA_BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 14.0, thigh: 47.0, shin: 43.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
+    waist: 28.0, shoulder: 38.5, shoulder_out: 33.0, neck: 52.0, head: 50.0,
+    upper_arm: 41.0, forearm: 38.0, seat: 25.0, knee: 15.0,
+}
+
+pub const DEVI_BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 13.0, thigh: 48.0, shin: 43.0, ankle: 11.0, foot: 13.0, sole: 8.0, toe: 7.0,
+    waist: 28.0, shoulder: 36.5, shoulder_out: 28.5, neck: 50.0, head: 50.0,
+    upper_arm: 40.0, forearm: 37.0, seat: 24.0, knee: 15.0,
+}
+
+priv const HEAD_SIZE: f32 = 0.61
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
+priv const IVORY: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+priv const HAIR_LIGHT: u32 = 0x5a3d33
+
+/// The crowns: a spire, a stepped tower and an open lotus.
+@derive(Copy, Eq, Show)
+pub enum Crown { Spire, Tower, Lotus }
+
+/// How the hair falls: in a low bun, in two plaits, loose down the back, to the neck or short.
+@derive(Copy, Eq, Show)
+pub enum Hair { Bun, Plaits, Loose, Neck, Short }
+
+/// The mark on the brow.
+@derive(Copy, Eq, Show)
+pub enum Mark { Dot, Drop, Lines, Bare }
+
+/// What is woven into the robe.
+@derive(Copy, Eq, Show)
+pub enum Weave { Plain, Flowers, Bands }
+
+/// One of them: the face, the hair, the build and what is worn.
+@derive(Copy)
+pub struct Dress {
+    pub devi: bool
+    pub skin: aarya.figure.Tint
+    pub robe: aarya.figure.Tint
+    /// The devi's bodice, and the panel down the front of either robe.
+    pub sash: aarya.figure.Tint
+    pub scarf: aarya.figure.Tint
+    pub crown: Crown
+    pub weave: Weave = .Plain
+    pub gem: u32 = aarya.figure.theme.LEAF
+    pub hair: Hair
+    pub hair_ink: u32 = 0x2b1b17
+    /// The lotus over the ear, if there is one.
+    pub flower: Option<u32> = .None
+    pub mark: Mark = .Dot
+    pub moustache: bool = false
+    /// Drops at the ears, or plain hoops.
+    pub hoops: bool = false
+    pub blush: u32 = aarya.figure.theme.LOTUS
+    pub lip: u32 = 0xb84d45
+    pub ink: u32 = aarya.figure.theme.INK
+    pub eye: f32 = 1.0
+    pub apart: f32 = 25.0
+    pub lowered: f32 = 0.1
+    pub lash: f32 = 0.0
+    pub brow_width: f32 = 4.6
+    pub brow_up: f32 = 0.0
+    pub brow_tilt: f32 = 0.0
+    pub nose: f32 = 1.0
+    pub cheek: f32 = 1.0
+    pub mouth: f32 = 11.0
+    /// The size of the head and the breadth of the body, against the usual.
+    pub head: f32 = 1.0
+    pub broad: f32 = 1.0
+    /// Whether the right hand holds a lotus.
+    pub lotus: bool = false
+}
+
+priv const LEAF: aarya.figure.Tint = .{ fill: aarya.figure.theme.LEAF, shade: aarya.figure.theme.LEAF_DEEP }
+priv const RED: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }
+priv const SKY: aarya.figure.Tint = .{ fill: aarya.figure.theme.SKY, shade: aarya.figure.theme.SKY_DEEP }
+priv const ROSE: aarya.figure.Tint = .{ fill: 0xdc6f86, shade: 0xb34e66 }
+priv const TEAL: aarya.figure.Tint = .{ fill: 0x23858a, shade: 0x176267 }
+priv const PLUM: aarya.figure.Tint = .{ fill: 0x81508f, shade: 0x613a6d }
+priv const SAFFRON: aarya.figure.Tint = .{ fill: 0xe08a24, shade: 0xb5680f }
+priv const BLUSH: aarya.figure.Tint = .{ fill: aarya.figure.theme.LOTUS_TINT, shade: 0xeab4bb }
+priv const MIST: aarya.figure.Tint = .{ fill: aarya.figure.theme.SKY_TINT, shade: 0xb9d0e6 }
+priv const HONEY: aarya.figure.Tint = .{ fill: 0xffe39a, shade: 0xe6c169 }
+
+/// The two that open the pages of their own.
+pub const DEVA: Dress = .{ devi: false, skin: .{ fill: 0xeab98a, shade: 0xc98f5f }, robe: LEAF, sash: RED, scarf: IVORY, crown: .Tower, hair: .Neck, brow_width: 5.4 }
+pub const DEVI: Dress = .{ devi: true, skin: .{ fill: 0xffd2ae, shade: 0xe5a67e }, robe: ROSE, sash: LEAF, scarf: BLUSH, crown: .Lotus, hair: .Bun, flower: .Some(aarya.figure.theme.LOTUS), lash: 9.0, brow_width: 3.8 }
+
+/// Someone new. Every feature is drawn apart from the others, and the same `seed` always makes the same
+/// person. Seeds one apart never share a skin, a robe or a crown.
+pub fn dressed(devi: bool, seed: f32) -> Dress {
+    let skins: [aarya.figure.Tint; 6] = [.{ fill: 0xffd8ba, shade: 0xe6ad88 }, .{ fill: 0xf4c497, shade: 0xd2986a }, .{ fill: 0xdfa674, shade: 0xbb7f50 }, .{ fill: 0xc68a5c, shade: 0xa1693f }, .{ fill: 0xa9714a, shade: 0x865433 }, .{ fill: 0x8a5a3b, shade: 0x6b4229 }]
+    // The blush and the lips suit the skin.
+    let blushes: [u32; 6] = [0xf2a0ac, 0xec9590, 0xd98069, 0xbf6a50, 0x9f523c, 0x824130]
+    let lips: [u32; 6] = [0xc9564f, 0xb84d45, 0xa8443a, 0x96392f, 0x7d2d26, 0x68241f]
+    let robes = [LEAF, ROSE, SKY, SAFFRON, PLUM, RED, TEAL]
+    let scarves = [IVORY, BLUSH, HONEY, MIST]
+    let gems: [u32; 4] = [aarya.figure.theme.LEAF, aarya.figure.theme.RED, aarya.figure.theme.SKY, 0x81508f]
+    let hairs: [u32; 4] = [0x1f1412, 0x2b1b17, 0x3b2318, 0x4a2c1b]
+    let inks: [u32; 3] = [aarya.figure.theme.INK, 0x40210f, 0x1d2430]
+    let flowers: [u32; 3] = [aarya.figure.theme.LOTUS, aarya.figure.theme.IVORY, aarya.figure.theme.GOLD]
+    let styles: [Hair; 3] = if devi { [.Bun, .Plaits, .Loose] } else { [.Neck, .Short, .Loose] }
+    let marks: [Mark; 4] = [.Dot, .Drop, .Lines, .Bare]
+    let weaves: [Weave; 3] = [.Plain, .Flowers, .Bands]
+    let crowns: [Crown; 3] = [.Spire, .Tower, .Lotus]
+    let tone = spread(6, seed, 0.05)
+    let robe = spread(7, seed, 0.31)
+    Dress {
+        devi, skin: skins[tone], blush: blushes[tone], lip: lips[tone],
+        robe: robes[robe], sash: robes[(robe + 1 + one_of(6, seed + 0.77)) % 7], scarf: scarves[one_of(4, seed + 0.19)],
+        crown: crowns[spread(3, seed, 0.6)], weave: weaves[one_of(3, seed + 0.33)], gem: gems[one_of(4, seed + 0.47)],
+        hair: styles[one_of(3, seed + 0.59)], hair_ink: hairs[one_of(4, seed + 0.67)],
+        flower: if devi && aarya.rig.chance(seed + 0.71) > 0.3 { .Some(flowers[one_of(3, seed + 0.73)]) } else { .None },
+        mark: marks[one_of(4, seed + 0.83)], moustache: !devi && aarya.rig.chance(seed + 0.87) > 0.55, hoops: aarya.rig.chance(seed + 0.89) > 0.5,
+        ink: inks[one_of(3, seed + 0.91)], eye: between(0.84, 1.18, seed + 1.13), apart: between(22.5, 28.0, seed + 1.21),
+        lowered: between(0.0, 0.26, seed + 1.29), lash: if devi { between(5.0, 12.0, seed + 1.37) } else { 0.0 },
+        brow_width: if devi { between(2.8, 4.8, seed + 1.43) } else { between(4.6, 7.4, seed + 1.43) },
+        brow_up: between(-2.0, 4.0, seed + 1.51), brow_tilt: between(-5.0, 1.0, seed + 1.59),
+        nose: between(0.75, 1.3, seed + 1.67), cheek: between(0.7, 1.25, seed + 1.73), mouth: between(8.0, 14.0, seed + 1.81),
+        head: between(0.94, 1.05, seed + 1.87), broad: between(0.95, 1.1, seed + 1.93),
+    }
+}
+
+priv fn one_of(n: u64, at: f32) -> u64 { std.f32.min(aarya.rig.chance(at) * n.to_f32(), n.to_f32() - 0.01).to_u64() }
+
+/// Like `one_of`, but in golden steps, so seeds one apart land far from each other.
+priv fn spread(n: u64, seed: f32, from: f32) -> u64 { std.f32.min(std.f32.rem_euclid(seed * 0.618034 + from, 1.0) * n.to_f32(), n.to_f32() - 0.01).to_u64() }
+
+priv fn between(low: f32, high: f32, at: f32) -> f32 { std.f32.lerp(low, high, aarya.rig.chance(at)) }
+
+pub fn Dress.body(d: Dress) -> aarya.rig.Body { if d.devi { DEVI_BODY } else { DEVA_BODY } }
+
+/// How tall the head is, without the crown.
+pub fn unit() -> f32 { 162.0 * HEAD_SIZE }
+
+/// Leaning into the air, the legs trailing, one hand held out before and one swept back.
+pub fn flying(body: aarya.rig.Body) -> aarya.rig.Pose {
+    let p = aarya.rig.Pose.rest().but([
+        (aarya.rig.LEAN, 34.0), (aarya.rig.CHEST_BEND, -8.0), (aarya.rig.HEAD_NOD, -14.0), (aarya.rig.HOP, 40.0),
+        (aarya.rig.LEG_R + aarya.rig.SWING, -34.0), (aarya.rig.LEG_R + aarya.rig.BEND, 26.0), (aarya.rig.LEG_R + aarya.rig.TIP, -58.0),
+        (aarya.rig.LEG_L + aarya.rig.SWING, -22.0), (aarya.rig.LEG_L + aarya.rig.BEND, 44.0), (aarya.rig.LEG_L + aarya.rig.TIP, -62.0),
+    ])
+    body.reach(mut p, 0, aarya.rig.v3(0.34, -0.1, 0.92), aarya.rig.v3(0.1, 0.6, 0.8))
+    body.reach(mut p, 1, aarya.rig.v3(0.84, -0.3, -0.12), aarya.rig.v3(0.7, -0.2, -0.6))
+    p
+}
+
+/// Every motion they have: what everyone does, and flying.
+pub fn moves(devi: bool) -> aarya.rig.Moves {
+    let body = if devi { DEVI_BODY } else { DEVA_BODY }
+    let m = aarya.rig.everyday(body, aarya.rig.Pose.rest(), if devi { 0.55 } else { 0.75 })
+    let low = flying(body)
+    let high = low.but([(aarya.rig.HOP, 50.0), (aarya.rig.LEAN, 30.0), (aarya.rig.LEG_R + aarya.rig.SWING, -28.0), (aarya.rig.LEG_L + aarya.rig.SWING, -27.0)])
+    m.acts.push(aarya.rig.Act { name: "Fly", hold: aarya.rig.Clip.cycle_of([(0.0, low), (1.4, high), (2.8, low)]), blend: 0.7, idle: 0.0, facing: .Some(50.0), mood: .Smile })
+    m
+}
+
+/// How one of a crowd holds its hands.
+@derive(Copy, Eq, Show)
+pub enum Stance { Palms, Heart, Offering, Flying }
+
+/// One of them at a moment, without a state machine, for a crowd in a place. `time` lets it breathe and sway.
+pub fn at_ease(dress: Dress, stance: Stance, facing: f32, time: f32) -> aarya.rig.Shot {
+    let body = dress.body()
+    let sway = aarya.rig.sin_deg(time * 40.0)
+    let p = if stance == .Flying { flying(body) } else { aarya.rig.Pose.rest() }
+    match stance {
+        .Palms => body.reach_both(mut p, aarya.rig.v3(0.1, -0.12, 0.6), aarya.rig.v3(-0.12, 1.0, 0.25))
+        .Heart => {
+            body.reach(mut p, 0, aarya.rig.v3(0.02, -0.3, 0.48), aarya.rig.v3(-0.9, 0.5, 0.2))
+        }
+        .Offering => body.reach(mut p, 0, aarya.rig.v3(0.88, -0.32, 0.42), aarya.rig.v3(0.3, 1.0, 0.3))
+        .Flying => {
+            p.add(aarya.rig.LEG_R + aarya.rig.SWING, sway * 4.0)
+            p.add(aarya.rig.LEG_L + aarya.rig.SWING, -sway * 4.0)
+        }
+    }
+    p.set(aarya.rig.SMILE, 0.9)
+    p.set(aarya.rig.BREATH, 0.5 + 0.5 * aarya.rig.sin_deg(time * 95.0))
+    p.add(aarya.rig.HEAD_ROLL, sway * 1.6)
+    let none = aarya.rig.v3(0.0, 0.0, 0.0)
+    aarya.rig.Shot { bones: body.solve(p, facing), pose: p, mouth: aarya.rig.Mouth {}, hem: none, drop: none, hair: 0.0 }
+}
+
+/// Half width, half depth and how far forward, at heights from the waist.
+pub fn girths(devi: bool) -> Vec<aarya.figure.Girth> {
+    let deva: [(f32, f32, f32, f32); 11] = [
+        (-130.0, 48.0, 38.0, 0.0), (-70.0, 41.0, 33.0, 0.0), (-26.0, 34.0, 27.0, 0.0), (0.0, 28.0, 22.0, 0.0), (18.0, 31.0, 23.0, 1.0),
+        (34.0, 35.0, 24.0, 1.0), (44.0, 30.0, 20.0, 0.0), (49.0, 20.0, 15.0, 0.0), (53.0, 12.0, 12.0, 0.0), (58.0, 11.0, 11.0, 0.0), (64.0, 11.0, 11.0, 0.0),
+    ]
+    let lady: [(f32, f32, f32, f32); 11] = [
+        (-130.0, 50.0, 40.0, 0.0), (-90.0, 42.0, 34.0, 0.0), (-50.0, 37.0, 31.0, 0.0), (-24.0, 34.0, 28.0, 0.0), (0.0, 25.0, 21.0, 0.0), (8.0, 24.0, 20.0, 0.0),
+        (26.0, 28.0, 23.0, 3.0), (36.0, 30.0, 21.0, 1.0), (43.0, 25.0, 16.0, 0.0), (49.0, 11.0, 11.0, 0.0), (60.0, 10.0, 10.0, 0.0),
+    ]
+    [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in if devi { lady } else { deva }]
+}

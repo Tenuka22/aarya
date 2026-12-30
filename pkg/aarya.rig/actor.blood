@@ -72,9 +72,10 @@ pub fn Actor.jump(mut a: Actor, moves: Moves, act: u32) {
 }
 
 priv fn Actor.rest_loose_parts(mut a: Actor) {
-    let hips = a.shot.bones.hips
+    // The same points that `trail` follows, so nothing swings on the first frame.
+    let waist = a.shot.bones.waist
     let head = a.shot.bones.head
-    a.anchors = [Spring { x: hips.x }, Spring { x: hips.z }, Spring { x: head.x }, Spring { x: head.z }, Spring { x: head.y }]
+    a.anchors = [Spring { x: waist.x }, Spring { x: waist.z }, Spring { x: head.x }, Spring { x: head.z }, Spring { x: head.y }]
     a.shot.hem = v3(0.0, 0.0, 0.0)
     a.shot.drop = v3(0.0, 0.0, 0.0)
     a.shot.hair = 0.0

@@ -4,7 +4,7 @@ namespace aarya.characters.siddhartha
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 14.0, thigh: 40.0, shin: 36.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
-    waist: 26.0, shoulder: 40.0, shoulder_out: 27.0, neck: 48.0, head: 60.0,
+    waist: 26.0, shoulder: 34.5, shoulder_out: 33.0, neck: 48.0, head: 60.0,
     upper_arm: 39.0, forearm: 36.0, seat: 24.0, knee: 15.0,
 }
 

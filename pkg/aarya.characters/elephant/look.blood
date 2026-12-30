@@ -11,12 +11,11 @@ pub struct Build {
     pub barrel: f32
     pub deep: f32
     pub wide: f32
-    /// How high the middle of the barrel stands when he rests on straight legs.
-    pub back: f32
     pub thigh: f32
     pub shin: f32
-    /// The radius of a foot.
+    /// From the ankle to the ground, and the radius of a leg.
     pub hoof: f32
+    pub leg: f32
     /// Where the fore and hind legs leave the barrel, and how far out they stand.
     pub fore: f32
     pub hind: f32
@@ -33,11 +32,11 @@ pub struct Build {
 }
 
 pub const BUILD: Build = Build {
-    barrel: 72.0, deep: 40.0, wide: 34.0, back: 104.0,
-    thigh: 34.0, shin: 28.0, hoof: 13.0,
-    fore: 46.0, hind: 50.0, out: 24.0,
-    ahead: 84.0, lift: 34.0, head: 36.0, ear: 31.0, tusk: 20.0,
-    trunk: 15.0, tail: 17.0,
+    barrel: 72.0, deep: 44.0, wide: 42.0,
+    thigh: 34.0, shin: 28.0, hoof: 15.0, leg: 18.0,
+    fore: 44.0, hind: 48.0, out: 23.0,
+    ahead: 80.0, lift: 32.0, head: 39.0, ear: 27.0, tusk: 18.0,
+    trunk: 14.0, tail: 15.0,
 }
 
 /// His own channels. `aarya.rig.Pose` leaves 60 to 63 to a character that is not a person.
@@ -69,7 +68,7 @@ priv const LOTUS_HEART: u32 = aarya.figure.theme.GOLD
 pub fn stand() -> aarya.rig.Pose {
     let p = aarya.rig.Pose.zero()
     p.set(TRUNK_LIFT, 6.0)
-    p.set(TRUNK_CURL, -7.0)
+    p.set(TRUNK_CURL, -4.0)
     p.set(EARS, 0.45)
     p
 }

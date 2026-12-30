@@ -101,13 +101,11 @@ priv fn skirt<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
 
 /// A gently swaying gold border down the front of the skirt.
 priv fn vertical<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, round: f32, from: f32, to: f32, width: f32, ink: u32) {
-    let pts: Vec<aarya.figure.Pt> = []
-    for i in 0..10u32 {
-        let k = i.to_f32() / 9.0
-        let r = round + aarya.rig.sin_deg(k * 90.0) * 4.0
-        pts.push(aarya.figure.flat(t.point(r, std.f32.lerp(from, to, k), 2.8)))
-    }
-    aarya.figure.stroke(mut v, ink, width, aarya.figure.line_of(pts))
+    // It narrows to nothing as it turns out of sight.
+    let shown = std.f32.smoothstep(0.1, 0.6, t.square(round, true))
+    if shown < 0.05 { return }
+    let line = [(round + aarya.rig.sin_deg(i.to_f32() * 10.0) * 4.0, std.f32.lerp(from, to, i.to_f32() / 9.0)) for i in 0..10u32]
+    aarya.figure.trim(mut v, t, line, width * 0.5 * shown, 1.0, true, ink)
 }
 
 /// The silk shawl behind her.

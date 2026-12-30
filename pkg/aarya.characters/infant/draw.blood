@@ -95,9 +95,9 @@ priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
 }
 
 /// A few soft new curls, high on the brow.
-priv const HAIRLINE: [aarya.figure.Stop; 8] = [
-    .{ round: -180.0, up: -34.0 }, .{ round: -125.0, up: -26.0 }, .{ round: -92.0, up: 10.0 }, .{ round: -50.0, up: 42.0 },
-    .{ round: 0.0, up: 51.0 }, .{ round: 50.0, up: 42.0 }, .{ round: 92.0, up: 10.0 }, .{ round: 125.0, up: -26.0 },
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -40.0 }, .{ round: -124.0, up: -34.0 }, .{ round: -102.0, up: -6.0 }, .{ round: -80.0, up: 16.0 }, .{ round: -50.0, up: 40.0 },
+    .{ round: 0.0, up: 51.0 }, .{ round: 50.0, up: 40.0 }, .{ round: 80.0, up: 16.0 }, .{ round: 102.0, up: -6.0 }, .{ round: 124.0, up: -34.0 },
 ]
 
 /// Small curls over the crown, as (round, up, size).

@@ -52,7 +52,7 @@ priv fn colours(mut v: web.View<Msg>) {
 priv fn lettering(mut v: web.View<Msg>) {
     v.section { v =>
         v.class("part")
-        heading(mut v, "Type", "Yaldevi carries Sinhala and English in one voice.")
+        heading(mut v, "Type", "Nunito Sans carries English and Pāli; Yaldevi carries Sinhala.")
         v.div { v =>
             v.class("type")
             v.p { v => v.class("type-xl"); v.attr("lang", "si"); v.text("බුද්ධ චරිතය") }

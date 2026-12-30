@@ -141,7 +141,7 @@ test "the lips follow the voice, and stop with it" {
     assert !notify(mut s, .Timeout(1), mut cmds)
     assert notify(mut s, port("ended", ""), mut cmds)
     assert s.voice == .Silent && !s.actor.speech.on
-    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Stand"
+    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Point"
     let _ = on(mut s, .Go(1), web.Event.empty(), mut cmds)
     assert s.step == 1 && s.voice == .Waiting && s.heard == 0.0
     // No voice came, so the line is shown without it.

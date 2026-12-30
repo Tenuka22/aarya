@@ -16,8 +16,10 @@ priv fn over_trunk(b: aarya.rig.Skeleton, side: u64) -> (f32, f32) {
     let near = a.start.z - (b.arms[0].start.z + b.arms[1].start.z) * 0.5
     let reach = (a.joint.z + a.end.z) * 0.5 - a.start.z
     let out = (b.arms[0].start.minus(b.arms[1].start)).length() * 0.5
-    // The limit lies past the three-quarter view, so idling never crosses it.
-    let whole = std.f32.smoothstep(-0.82, -0.56, (near + std.f32.min(reach + 8.0, 0.0)) / out)
+    // By the three-quarter view the far arm hangs behind the body. Idling at the front never reaches the limit.
+    // From behind, an arm folded across the front is hidden by the back.
+    let folded = std.f32.smoothstep(8.0, 16.0, -reach) * std.f32.smoothstep(0.2, 0.6, -b.chest.f.z)
+    let whole = std.f32.smoothstep(-0.4, -0.16, (near + std.f32.min(reach + 8.0, 0.0)) / out) * (1.0 - folded)
     (whole, std.f32.max(whole, std.f32.smoothstep(1.0, 8.0, near + reach)))
 }
 

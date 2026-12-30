@@ -1,0 +1,31 @@
+namespace aarya.places
+
+priv fn frame(mut s: State, now: str) -> bool {
+    let cmds = web.Cmds.new<Msg>()
+    notify(mut s, .Frame(1, web.FrameEvent.parse("$now,16,1,1,1,0")), mut cmds)
+}
+
+test "each visit meets other people, who stay until others are asked for" {
+    let s = start("assembly")
+    assert s.location == .Assembly
+    assert frame(mut s, "321")
+    let met = s.crowd ?? -1.0
+    let _ = frame(mut s, "337")
+    assert (s.crowd ?? -2.0) == met
+    let other = start("assembly")
+    let _ = frame(mut other, "322")
+    assert (other.crowd ?? met) != met
+    let cmds = web.Cmds.new<Msg>()
+    let _ = on(mut s, .Another, web.Event.empty(), mut cmds)
+    assert (s.crowd ?? met) != met
+}
+
+test "less motion still meets new people but nothing moves" {
+    let s = start("mansion")
+    let cmds = web.Cmds.new<Msg>()
+    let _ = notify(mut s, .Media(1, true), mut cmds)
+    assert frame(mut s, "50")
+    assert s.crowd is .Some(_)
+    assert s.time == 0.0
+    assert !frame(mut s, "66")
+}

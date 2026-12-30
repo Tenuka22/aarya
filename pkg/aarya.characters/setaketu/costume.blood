@@ -30,8 +30,8 @@ priv fn wrap<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {
         aarya.figure.brooch(mut v, t, p.0, p.1, 4.6, 2.6, true, GOLD)
     }
     // A gold-edged sash hangs from the belt.
-    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -36.0), (0.0, -52.0), (0.0, -66.0)], 6.4, 3.0, true, GOLD.fill)
-    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -36.0), (0.0, -50.0), (0.0, -63.0)], 4.0, 3.2, true, IVORY.fill)
+    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -34.0), (0.0, -46.0), (0.0, -56.0)], 6.4, 2.2, true, GOLD.fill)
+    aarya.figure.trim(mut v, t, [(0.0, -4.0), (0.0, -20.0), (0.0, -34.0), (0.0, -44.0), (0.0, -53.0)], 4.0, 2.3, true, IVORY.fill)
 }
 
 priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk) {

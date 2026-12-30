@@ -93,7 +93,8 @@ priv fn ears<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, behi
         aarya.figure.group(mut v, if behind { "ear-behind-$side" } else { "ear-$side" }) { v =>
             let s = h.spot(if side == 0 { -92.0 } else { 92.0 }, -8.0, aarya.figure.SKULL + 1.0)
             let shown = std.f32.smoothstep(-0.55, -0.15, s.depth)
-            let k = if behind { shown } else { shown * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
+            // The far ear is hidden by the face well before it has shrunk away.
+            let k = if behind { shown } else { std.f32.smoothstep(-0.4, -0.1, s.depth) * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
             if k > 0.03 {
                 let d = ""
                 aarya.figure.oval(mut d, aarya.figure.pt(s.at.x, s.at.y + 9.0 * k), 9.5 * k, 23.0 * k)

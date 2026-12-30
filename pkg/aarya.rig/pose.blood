@@ -69,7 +69,7 @@ pub fn Pose.zero() -> Pose { Pose { v: [0.0; 64] } }
 /// Standing at ease.
 pub fn Pose.rest() -> Pose {
     let p = Pose.zero()
-    p.both(ARM_R, [0.0, 9.0, 2.0, 8.0, 13.0, 0.0, 0.0, 20.0, 0.1, 0.0])
+    p.both(ARM_R, [0.0, 7.0, 0.0, 12.0, 16.0, 0.0, 0.0, 20.0, 0.1, 0.0])
     p.both(LEG_R, [0.0, 1.0, 0.0, -30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     p
 }

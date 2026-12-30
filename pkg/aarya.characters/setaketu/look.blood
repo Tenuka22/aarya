@@ -4,11 +4,11 @@ namespace aarya.characters.setaketu
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 14.0, thigh: 50.0, shin: 45.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
-    waist: 28.0, shoulder: 44.0, shoulder_out: 29.0, neck: 52.0, head: 57.0,
+    waist: 28.0, shoulder: 38.5, shoulder_out: 33.0, neck: 52.0, head: 50.0,
     upper_arm: 42.0, forearm: 39.0, seat: 25.0, knee: 15.0,
 }
 
-priv const HEAD_SIZE: f32 = 0.68
+priv const HEAD_SIZE: f32 = 0.60
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd5ad, shade: 0xe6a97e }
 priv const IVORY: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }

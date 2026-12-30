@@ -1,0 +1,110 @@
+/// Their clothes: for a deva a pleated wrap over ivory trousers and a broad gold collar; for a devi a bodice
+/// and a long skirt with a woven front. Both wear a silk scarf that falls behind them.
+namespace aarya.characters.deva
+
+priv const SCARF: aarya.figure.Mantle = .{ high: 40.0, low: -88.0, out: 19.0 }
+priv const TOP: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 52.0 }]
+priv const LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -8.0 }]
+priv const WAIST: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -2.0 }]
+/// The deva's wrap falls to a point before him.
+priv const WRAP_HEM: [aarya.figure.Stop; 6] = [
+    .{ round: -180.0, up: -80.0 }, .{ round: -90.0, up: -70.0 }, .{ round: -40.0, up: -72.0 }, .{ round: 0.0, up: -88.0 }, .{ round: 40.0, up: -72.0 }, .{ round: 90.0, up: -70.0 },
+]
+priv const SKIRT_HEM: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: -112.0 }]
+priv const BODICE_LOW: [aarya.figure.Stop; 1] = [.{ round: 0.0, up: 13.0 }]
+priv const BODICE_TOP: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 38.0 }, .{ round: -90.0, up: 41.0 }, .{ round: 0.0, up: 33.0 }, .{ round: 90.0, up: 41.0 }]
+priv const COLLAR_LOW: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 40.0 }, .{ round: -90.0, up: 42.0 }, .{ round: 0.0, up: 31.0 }, .{ round: 90.0, up: 42.0 }]
+priv const COLLAR_HIGH: [aarya.figure.Stop; 4] = [.{ round: -180.0, up: 48.0 }, .{ round: -90.0, up: 48.0 }, .{ round: 0.0, up: 42.0 }, .{ round: 90.0, up: 48.0 }]
+
+priv const WRAP_FOLDS: [[(f32, f32); 4]; 5] = [
+    [(-24.0, -10.0), (-30.0, -28.0), (-36.0, -46.0), (-42.0, -62.0)], [(24.0, -10.0), (30.0, -28.0), (36.0, -46.0), (42.0, -62.0)],
+    [(-70.0, -10.0), (-74.0, -28.0), (-78.0, -44.0), (-82.0, -60.0)], [(70.0, -10.0), (74.0, -28.0), (78.0, -44.0), (82.0, -60.0)],
+    [(180.0, -10.0), (180.0, -30.0), (180.0, -50.0), (180.0, -70.0)],
+]
+priv const SKIRT_FOLDS: [[(f32, f32); 4]; 5] = [
+    [(-30.0, -14.0), (-33.0, -42.0), (-36.0, -70.0), (-38.0, -98.0)], [(30.0, -14.0), (33.0, -42.0), (36.0, -70.0), (38.0, -98.0)],
+    [(-74.0, -14.0), (-72.0, -42.0), (-70.0, -70.0), (-68.0, -98.0)], [(74.0, -14.0), (72.0, -42.0), (70.0, -70.0), (68.0, -98.0)],
+    [(180.0, -14.0), (180.0, -42.0), (180.0, -70.0), (180.0, -98.0)],
+]
+
+priv fn lower<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, dress: Dress) {
+    let s = t.all(true)
+    if dress.devi {
+        aarya.figure.paint(mut v, dress.robe.fill, t.cut(s, SKIRT_HEM, WAIST, 1.0))
+        aarya.figure.folds(mut v, t, dress.robe.shade, 1.6, SKIRT_FOLDS, 1.2, true)
+        weave(mut v, t, s, dress, SKIRT_HEM, 1.4)
+        aarya.figure.trim(mut v, t, t.along(s, SKIRT_HEM, 6.0), 6.0, 1.4, true, GOLD.fill)
+        aarya.figure.trim(mut v, t, t.along(s, SKIRT_HEM, 13.5), 1.0, 1.4, true, GOLD.shade)
+        front_panel(mut v, t, dress, -110.0)
+    } else {
+        aarya.figure.paint(mut v, dress.robe.fill, t.cut(s, WRAP_HEM, WAIST, 2.0))
+        aarya.figure.folds(mut v, t, dress.robe.shade, 1.7, WRAP_FOLDS, 2.2, true)
+        weave(mut v, t, s, dress, WRAP_HEM, 2.4)
+        aarya.figure.trim(mut v, t, t.along(s, WRAP_HEM, 3.6), 3.6, 2.4, true, GOLD.fill)
+        front_panel(mut v, t, dress, -84.0)
+    }
+}
+
+/// The pattern of the robe: small gold flowers, or bands in the colour of the sash above the hem.
+priv fn weave<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, s: aarya.figure.Span, dress: Dress, hem: [aarya.figure.Stop], out: f32) {
+    match dress.weave {
+        .Plain => {}
+        .Bands => for raise in [22.0f32, 32.0] { aarya.figure.trim(mut v, t, t.along(s, hem, raise), 2.4, out, true, dress.sash.fill) }
+        .Flowers => {
+            let d = ""
+            for i in 0..16u32 {
+                let round = i.to_f32() * 45.0 + (if i >= 8 { 22.5 } else { 0.0 })
+                let up: f32 = if i >= 8 { -52.0 } else { -28.0 }
+                let k = t.square(round, true)
+                if k < 0.25 { continue }
+                let p = aarya.figure.flat(t.point(round, up, out))
+                aarya.figure.theme.diamond(mut d, p.x, p.y, 3.0 * std.f32.min(k + 0.3, 1.0))
+            }
+            aarya.figure.paint(mut v, GOLD.fill, d)
+        }
+    }
+}
+
+/// The woven end of the cloth, gold-edged, hanging from the belt to `low`. It narrows as it turns away.
+priv fn front_panel<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, dress: Dress, low: f32) {
+    let shown = std.f32.smoothstep(0.1, 0.5, t.square(0.0, true))
+    if shown < 0.05 { return }
+    let edge = [(0.0f32, std.f32.lerp(-4.0, low, i.to_f32() / 7.0)) for i in 0..8u32]
+    aarya.figure.trim(mut v, t, edge, 9.0 * shown, 2.6, true, GOLD.fill)
+    let cloth = [(0.0f32, std.f32.lerp(-4.0, low + 4.0, i.to_f32() / 7.0)) for i in 0..8u32]
+    aarya.figure.trim(mut v, t, cloth, 6.2 * shown, 2.8, true, dress.sash.fill)
+    let marks = ""
+    for i in 0..4u32 {
+        let p = aarya.figure.flat(t.point(0.0, -20.0 + (low + 32.0) * i.to_f32() / 3.0, 3.0))
+        aarya.figure.theme.diamond(mut marks, p.x, p.y, 3.4 * shown)
+    }
+    aarya.figure.paint(mut v, GOLD.fill, marks)
+}
+
+priv fn trunk<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, dress: Dress) {
+    let s = t.all(false)
+    let neck = ""
+    aarya.figure.capsule(mut neck, aarya.figure.flat(t.bones.neck), 10.0, aarya.figure.flat(t.bones.neck.toward(t.bones.head, 0.5)), 10.0)
+    aarya.figure.paint(mut v, dress.skin.shade, neck)
+    aarya.figure.paint(mut v, dress.skin.fill, t.cut(s, LOW, TOP, 0.0))
+    if dress.devi {
+        aarya.figure.paint(mut v, dress.sash.fill, t.cut(s, BODICE_LOW, BODICE_TOP, 1.0))
+        aarya.figure.trim(mut v, t, t.along(s, BODICE_LOW, 1.0), 2.0, 1.8, false, GOLD.fill)
+    } else {
+        // A jewelled cord crosses his chest from the left shoulder.
+        aarya.figure.trim(mut v, t, [(48.0, 44.0), (30.0, 34.0), (8.0, 23.0), (-18.0, 13.0), (-46.0, 5.0)], 1.8, 1.2, false, GOLD.fill)
+    }
+    aarya.figure.paint(mut v, GOLD.fill, t.cut(s, COLLAR_LOW, COLLAR_HIGH, 1.6))
+    aarya.figure.trim(mut v, t, t.along(s, COLLAR_LOW, 0.0), 1.2, 1.8, false, GOLD.shade)
+    pinned(mut v, t, 34.0, 5.6, 3.0, false, dress)
+    let all = t.all(true)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.0), 5.4, 3.4, true, GOLD.shade)
+    aarya.figure.trim(mut v, t, t.along(all, WAIST, 0.6), 4.2, 3.6, true, GOLD.fill)
+    pinned(mut v, t, -2.0, 7.4, 4.4, true, dress)
+}
+
+/// A jewel on the front of the body at a height.
+priv fn pinned<Msg: std.Storable>(mut v: web.View<Msg>, t: aarya.figure.Trunk, up: f32, size: f32, out: f32, below: bool, dress: Dress) {
+    let k = t.square(0.0, below)
+    if k > 0.1 { jewel(mut v, aarya.figure.flat(t.point(0.0, up, out)), size * k, size, dress.gem) }
+}

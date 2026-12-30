@@ -195,26 +195,64 @@ priv fn hoop<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.paint(mut v, PEARL, pearl)
 }
 
-/// A gold band with scalloped points, pearl drops and a central emerald.
+/// A gold band under a crest of seven sharp points, with pearls, two rubies and a central emerald.
+/// The crest is painted first, so the band covers the foot of each point.
 priv fn tiara<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
-    let points = ""
+    let crest = ""
+    let tips = ""
     let pearls = ""
-    for i in 0..11u32 {
-        let round = i.to_f32() * 16.0 - 80.0
-        let s = h.spot(round, aarya.figure.height(BAND_HIGH, round) + 3.0, HAIR_OUT + 2.0)
-        let k = std.f32.smoothstep(0.0, 0.25, s.depth)
-        if k > 0.05 {
-            aarya.figure.oval(mut points, s.at, 5.6 * k * std.f32.max(s.narrow, 0.4), 5.6 * k)
-            let drop = h.spot(round, aarya.figure.height(BAND_LOW, round) - 3.0, HAIR_OUT + 2.0)
-            aarya.figure.oval(mut pearls, drop.at, 3.0 * k, 3.6 * k)
-        }
+    for i in 0..7u32 {
+        let round = i.to_f32() * 22.0 - 66.0
+        let base = aarya.figure.height(BAND_HIGH, round)
+        // The middle point is the tallest, and the points fall away towards the ears.
+        let rise = 9.0 + (1.0 - std.f32.min(round.abs() / 70.0, 1.0)) * 13.0
+        let foot_l = h.spot(round - 8.5, base + 0.5, HAIR_OUT + 1.6)
+        let foot_r = h.spot(round + 8.5, base + 0.5, HAIR_OUT + 1.6)
+        let waist_l = h.spot(round - 2.6, base + rise * 0.58, HAIR_OUT + 1.6)
+        let waist_r = h.spot(round + 2.6, base + rise * 0.58, HAIR_OUT + 1.6)
+        let apex = h.spot(round, base + rise, HAIR_OUT + 1.6)
+        let k = std.f32.smoothstep(0.0, 0.25, apex.depth)
+        if k <= 0.05 { continue }
+        aarya.figure.place(mut crest, "M", foot_l.at)
+        aarya.figure.place(mut crest, "L", waist_l.at)
+        aarya.figure.place(mut crest, "L", apex.at)
+        aarya.figure.place(mut crest, "L", waist_r.at)
+        aarya.figure.place(mut crest, "L", foot_r.at)
+        crest.push("Z")
+        aarya.figure.oval(mut tips, apex.at, 3.0 * k, 3.0 * k)
     }
+    for round in [-60.0f32, -46.0, 46.0, 60.0] {
+        let mid = (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5
+        let s = h.spot(round, mid, HAIR_OUT + 3.0)
+        let k = std.f32.smoothstep(0.0, 0.25, s.depth)
+        if k > 0.05 { aarya.figure.oval(mut pearls, s.at, 2.2 * k, 2.2 * k) }
+    }
+    aarya.figure.paint(mut v, GOLD.fill, crest)
+    aarya.figure.stroke(mut v, GOLD.shade, 1.3, crest)
     aarya.figure.paint(mut v, GOLD.shade, h.band(-88.0, 88.0, BAND_LOW, BAND_HIGH, HAIR_OUT + 1.0))
     aarya.figure.paint(mut v, GOLD.fill, h.band(-88.0, 88.0, BAND_LOW, BAND_HIGH, HAIR_OUT + 2.0))
     aarya.figure.paint(mut v, PEARL, pearls)
-    aarya.figure.paint(mut v, GOLD.fill, points)
-    let s = h.spot(0.0, 52.0, HAIR_OUT + 4.0)
-    if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, 12.0 * s.narrow, 15.0, GOLD) }
+    aarya.figure.paint(mut v, GOLD.fill, tips)
+    // Two small rubies on the band either side of the emerald, in gold settings.
+    let settings = ""
+    let rubies = ""
+    let glints = ""
+    for side in [-1.0f32, 1.0] {
+        let mid = (aarya.figure.height(BAND_LOW, side * 30.0) + aarya.figure.height(BAND_HIGH, side * 30.0)) * 0.5
+        let s = h.spot(side * 30.0, mid, HAIR_OUT + 4.0)
+        let k = std.f32.smoothstep(0.0, 0.25, s.depth) * std.f32.max(s.narrow, 0.35)
+        if k > 0.05 {
+            aarya.figure.oval(mut settings, s.at, 5.8 * k, 6.0 * k)
+            aarya.figure.oval(mut rubies, s.at, 4.0 * k, 4.2 * k)
+            aarya.figure.oval(mut glints, aarya.figure.pt(s.at.x + 0.7, s.at.y - 1.1), 1.1 * k, 1.1 * k)
+        }
+    }
+    aarya.figure.paint(mut v, GOLD.fill, settings)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, rubies)
+    aarya.figure.paint(mut v, 0xf7b8a8, glints)
+    // The emerald boss sits on the top edge of the band.
+    let s = h.spot(0.0, aarya.figure.height(BAND_HIGH, 0.0) - 3.0, HAIR_OUT + 4.0)
+    if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, 10.0 * s.narrow, 11.0, GOLD) }
 }
 
 /// A pink flower with five round petals and a golden heart.

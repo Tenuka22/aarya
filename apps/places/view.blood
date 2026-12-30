@@ -1,0 +1,60 @@
+namespace aarya.places
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    page(mut v, s.location, s.time, s.crowd ?? 0.0) { v =>
+        let _ = v.open("button")
+        v.type_attr("button")
+        v.class("btn")
+        v.on_click(.Another)
+        v.text("Meet other devas")
+        v.close()
+    }
+}
+
+/// The page of one location. The picture fills the top of it. Under the picture stand its name and what it is,
+/// with `controls` beside them, then the way to its neighbours and what it is drawn from.
+pub fn page<M: std.Storable>(mut v: web.View<M>, l: aarya.backgrounds.Location, time: f32, crowd: f32, controls: (mut web.View<M>) -> ()) {
+    v.main_el { v =>
+        v.class("place-page")
+        aarya.backgrounds.picture_at(mut v, l, time, crowd)
+        v.div { v =>
+            v.class("place-bar")
+            v.div { v =>
+                v.class("place-name")
+                v.h1 { v => v.text(l.name()) }
+                v.p { v =>
+                    v.class("place-si")
+                    v.attr("lang", "si")
+                    v.text(l.sinhala())
+                }
+                v.p { v => v.text(l.about()) }
+            }
+            controls(mut v)
+        }
+        v.div { v =>
+            v.class("place-more")
+            v.nav { v =>
+                v.aria_label("Other places in ${l.place().name()}")
+                v.p { v => v.text("Also in ${l.place().name()}") }
+                v.ul { v =>
+                    for other in aarya.backgrounds.LOCATIONS {
+                        if other == l || other.place() != l.place() { continue }
+                        v.li { v => v.a("${other.path()}/") { v => v.text(other.name()) } }
+                    }
+                }
+            }
+            let sources = l.sources()
+            if sources.len() > 0 {
+                v.p { v =>
+                    v.class("place-source")
+                    v.text("Drawn from, and not copied from: ")
+                    for i in 0..sources.len() {
+                        if i > 0 { v.text("; ") }
+                        v.a(sources[i].1) { v => v.text(sources[i].0) }
+                    }
+                    v.text(". The style follows Kandyan temple painting: flat colour, red and yellow grounds, and a firm dark outline.")
+                }
+            }
+        }
+    }
+}

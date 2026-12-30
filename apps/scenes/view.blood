@@ -102,6 +102,21 @@ priv fn chat(s: State, mut v: web.View<Msg>) {
     let total = s.script.lines.len()
     v.main_el { v =>
         v.class("chat-page")
+        if s.muted {
+            // The browser allows no sound before a click. Any click or key is what the voice waits for.
+            v.div { v =>
+                v.class("chat-start")
+                v.role("dialog")
+                v.aria_label("Start the lesson with sound")
+                let _ = v.open("button")
+                v.type_attr("button")
+                v.class("btn btn-primary chat-start-go")
+                sign(mut v, "M8 5.5v13l10-6.5Z")
+                v.text("Start the lesson")
+                v.close()
+                v.p { v => v.text("The voice will play.") }
+            }
+        }
         v.div { v =>
             v.class("chat-top")
             v.a("/") { v =>
@@ -155,7 +170,8 @@ priv fn chat(s: State, mut v: web.View<Msg>) {
             v.class("chat-show")
             v.attr("viewBox", frame_of(s))
             // On a tall screen the picture fills its place and loses its sides.
-            v.attr("preserveAspectRatio", "xMidYMid slice")
+            // The observations keep to the middle of the frame so all of it shows; the others fill the place.
+            v.attr("preserveAspectRatio", if s.scene == .FiveObservations { "xMidYMid meet" } else { "xMidYMid slice" })
             v.attr("stroke-linecap", "round")
             v.attr("stroke-linejoin", "round")
             v.role("img")
@@ -196,6 +212,17 @@ priv fn chat(s: State, mut v: web.View<Msg>) {
             v.on_click(.Hold)
             sign(mut v, mark)
             v.text(label)
+            v.close()
+            let off = s.quiet || s.muted
+            let (sound_mark, sound_label) = if off { ("M4 9v6h4l5 4.5v-15L8 9ZM17 9.5l5 5M22 9.5l-5 5", "Turn sound on") }
+                else { ("M4 9v6h4l5 4.5v-15L8 9ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12", "Mute") }
+            let _ = v.open("button")
+            v.type_attr("button")
+            v.class("btn btn-quiet chat-hop")
+            v.aria_label(sound_label)
+            v.aria("pressed", if s.quiet { "true" } else { "false" })
+            v.on_click(.Mute)
+            sign(mut v, sound_mark)
             v.close()
             if !s.on_last() {
                 let _ = v.open("button")
