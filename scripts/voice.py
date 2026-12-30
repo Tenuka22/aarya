@@ -54,25 +54,46 @@ LESSONS = {
     "mahamayas-dream": ("aarya.scenes.kapilavatthu", ROOT / "apps/scenes/kapilavatthu/dream.blood", "dream_voice"),
 }
 
-# Names as an English reader would have to see them written to say them right.
-SPOKEN = {
-    "Buddha": "Bood-dhah",
-    "Bodhisatta": "Boh-dee-sut-tah",
-    "Gautama": "Gaw-tah-mah",
-    "Setaketu": "Say-tah-kay-too",
-    "Tusita": "Too-see-tah",
-    "Jambudīpa": "Jum-boo-dee-pah",
-    "Kapilavatthu": "Kah-pee-lah-vut-too",
-    "Khattiyas": "Kut-tee-yahs",
-    "Suddhodana": "Sood-dhoh-dah-nah",
-    "Mahāmāyā": "Mah-hah-mah-yah",
-    "Nirvana": "Nir-vah-nah",
-    "devas": "day-vahs",
-    "brahmins": "brah-mins",
+# Proper pronunciations for names/terms Kokoro's default G2P misreads.
+# These are misaki (en_US) phonemes applied as lexicon overrides.
+LEXICON = {
+    "buddha": "bˈʊdə",
+    "bodhisatta": "bˌoʊdɪsˈʌtə",
+    "gautama": "ɡˈɔːtəmə",
+    "setaketu": "sˌeɪtəkˈeɪtuː",
+    "tusita": "tʊsˈiːtə",
+    "jambudīpa": "dʒˌʌmbuːdˈiːpə",
+    "jambudipa": "dʒˌʌmbuːdˈiːpə",
+    "kapilavatthu": "kˌʌpɪləvˈʌtuː",
+    "khattiyas": "kətˈiːəz",
+    "suddhodana": "sʊdˌoʊdənə",
+    "mahāmāyā": "məhˌɑːmˈɑːjɑː",
+    "mahamaya": "məhˌɑːmˈɑːjɑː",
+    "nirvana": "nɪɹvˈɑːnə",
+    "deva": "dˈeɪvə",
+    "devas": "dˈeɪvəz",
+    "brahmin": "bɹˈɑːmɪn",
+    "brahmins": "bɹˈɑːmɪnz",
+}
+# ASCII form used only for forced alignment (wav2vec2 labels are A-Z). The original word is kept in timings.
+ALIGN = {
+    "Jambudīpa": "Jambudipa",
+    "Mahāmāyā": "Mahamaya",
 }
 # A line is said again, up to this many times, while the recogniser is less sure than this of what it heard.
 TRIES = 3
 SURE = 0.6
+
+
+def apply_lexicon(pipeline):
+    """Teach the G2P the proper pronunciation of names it would otherwise misread."""
+    lex = getattr(pipeline.g2p, "lexicon", None)
+    golds = getattr(lex, "golds", None)
+    if not isinstance(golds, dict):
+        return
+    for word, phonemes in LEXICON.items():
+        golds[word] = phonemes
+        golds[word.capitalize()] = phonemes
 
 
 class Ear:
@@ -110,13 +131,14 @@ class Ear:
 def speak(pipeline, ear, line, voice):
     """The sound of a line, its rate, and (word, from, until) for each word."""
     words = line.split()
-    said = [next((w.replace(n, s) for n, s in SPOKEN.items() if n in w), w) for w in words]
+    # Align on ASCII-safe forms; keep original words for display and for lexicon-based pronunciation.
+    align_words = [next((w.replace(n, s) for n, s in ALIGN.items() if n in w), w) for w in words]
     best = None
     for attempt in range(TRIES):
         torch.manual_seed(attempt)
-        parts = [audio for _, _, audio in pipeline(" ".join(said), voice=voice, speed=SPEED) if audio is not None]
+        parts = [audio for _, _, audio in pipeline(line, voice=voice, speed=SPEED) if audio is not None]
         sound = torch.cat(parts).detach().cpu().float()
-        sure, times, text = ear.listen(sound, 24000, said)
+        sure, times, text = ear.listen(sound, 24000, align_words)
         if best is None or sure > best[0]:
             best = (sure, sound, times, text)
         if sure >= SURE:
@@ -163,11 +185,12 @@ def main():
         ]
         for n, (line, speaker) in enumerate(lines, 1):
             voice = VOICES.get(speaker, VOICES["narrator"])
-            key = hashlib.sha256(json.dumps([voice, SPEED, SPOKEN, line]).encode()).hexdigest()
+            key = hashlib.sha256(json.dumps([voice, SPEED, LEXICON, line]).encode()).hexdigest()
             file = out / f"{n}.mp3"
             if known.get(str(n), {}).get("key") != key or not file.exists():
                 if pipeline is None:
                     pipeline = KPipeline(lang_code="a")
+                    apply_lexicon(pipeline)
                     ear = Ear()
                 print(f"{lesson} {n} ({speaker}/{voice}): {line}", flush=True)
                 sound, words = speak(pipeline, ear, line, voice)
