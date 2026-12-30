@@ -34,14 +34,26 @@ pub fn Guest.follow(mut g: Guest, cue: Cue, at_once: bool) {
 pub fn Guest.step(mut g: Guest, dt: f32) { g.actor.step(g.moves, dt) }
 
 /// Whether the narrator tells the lesson. The others still play as scenes.
-pub fn Scene.told(s: Scene) -> bool { s == .FiveObservations || s == .Dream }
+pub fn Scene.told(s: Scene) -> bool { true }
 
 priv fn lesson_of(s: Scene) -> Script {
-    if s == .Dream { aarya.scenes.kapilavatthu.dream_lesson() } else { aarya.scenes.tusita.lesson() }
+    match s {
+        .FiveObservations => aarya.scenes.tusita.lesson(),
+        .Dream => aarya.scenes.kapilavatthu.dream_lesson(),
+        .Journey => aarya.scenes.kapilavatthu.journey_lesson(),
+        .Birth => aarya.scenes.lumbini.birth_lesson(),
+        .SevenSteps => aarya.scenes.lumbini.steps_lesson(),
+    }
 }
 
 pub fn cue_of(s: Scene, step: u64) -> Cue {
-    if s == .Dream { aarya.scenes.kapilavatthu.dream_cue(step) } else { aarya.scenes.tusita.cue(step) }
+    match s {
+        .FiveObservations => aarya.scenes.tusita.cue(step),
+        .Dream => aarya.scenes.kapilavatthu.dream_cue(step),
+        .Journey => aarya.scenes.kapilavatthu.journey_cue(step),
+        .Birth => aarya.scenes.lumbini.birth_cue(step),
+        .SevenSteps => aarya.scenes.lumbini.steps_cue(step),
+    }
 }
 
 /// Seconds of quiet after a line before the next.
@@ -75,7 +87,9 @@ priv fn show(s: State, mut v: web.View<Msg>) {
     match s.set {
         .Tusita(_) => aarya.scenes.tusita.show(mut v, s.step, shot, s.time)
         .Dream { walk, child, king } => aarya.scenes.kapilavatthu.dream_show(mut v, s.step, walk, shot, child, king, s.time)
-        _ => {}
+        .Road => aarya.scenes.kapilavatthu.journey_show(mut v, s.step, shot, s.time)
+        .Grove { child, size, at } => aarya.scenes.lumbini.birth_show(mut v, s.step, shot, child, size, at, s.time)
+        .Lumbini(path) => aarya.scenes.lumbini.steps_show(mut v, s.step, shot, path, s.time)
     }
 }
 

@@ -5,13 +5,18 @@
 namespace aarya.scenes.lumbini
 
 /// What he said, with Bhikkhu Sujato's translation.
+// How the narrator opens the seven steps.
+priv fn steps_opening() -> aarya.scenes.Line {
+    aarya.scenes.Line { sinhala: "", pali: "Satta padani", english: "The newborn Bodhisatta stood, took seven steps, and spoke these words.", meaning: "The newborn Bodhisatta stood, took seven steps, and spoke these words." }
+}
+
 priv fn words() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "අග්ගොහමස්මි ලොකස්ස", pali: "Aggohamasmi lokassa", english: "I am the foremost in the world!" },
-        aarya.scenes.Line { sinhala: "ජෙට්ඨොහමස්මි ලොකස්ස", pali: "Jeṭṭhohamasmi lokassa", english: "I am the eldest in the world!" },
-        aarya.scenes.Line { sinhala: "සෙට්ඨොහමස්මි ලොකස්ස", pali: "Seṭṭhohamasmi lokassa", english: "I am the first in the world!" },
-        aarya.scenes.Line { sinhala: "අයමන්තිමා ජාති", pali: "Ayamantimā jāti", english: "This is my last rebirth;" },
-        aarya.scenes.Line { sinhala: "නත්ථි දානි පුනබ්භවො", pali: "Natthi dāni punabbhavo", english: "now there’ll be no more future lives." },
+        aarya.scenes.Line { sinhala: "ÓÂàÓÂ£ÓÀèÓÂ£ÓÀ£ÓÀäÓÂ©ÓÀâÓÀèÓÂ©ÓÀÆ ÓÂ¢ÓÀ£ÓÂÜÓÀâÓÀèÓÀâ", pali: "Aggohamasmi lokassa", english: "I am the foremost in the world!", speaker: "infant-siddhartha", meaning: "I am the foremost in the world!" },
+        aarya.scenes.Line { sinhala: "ÓÂóÓÀÖÓÂºÓÀèÓÂ¿ÓÀ£ÓÀäÓÂ©ÓÀâÓÀèÓÂ©ÓÀÆ ÓÂ¢ÓÀ£ÓÂÜÓÀâÓÀèÓÀâ", pali: "Jeß╣¡ß╣¡hohamasmi lokassa", english: "I am the eldest in the world!", speaker: "infant-siddhartha", meaning: "I am the eldest in the world!" },
+        aarya.scenes.Line { sinhala: "ÓÀâÓÀÖÓÂºÓÀèÓÂ¿ÓÀ£ÓÀäÓÂ©ÓÀâÓÀèÓÂ©ÓÀÆ ÓÂ¢ÓÀ£ÓÂÜÓÀâÓÀèÓÀâ", pali: "Seß╣¡ß╣¡hohamasmi lokassa", english: "I am the first in the world!", speaker: "infant-siddhartha", meaning: "I am the first in the world!" },
+        aarya.scenes.Line { sinhala: "ÓÂàÓÂ║ÓÂ©ÓÂ▒ÓÀèÓÂ¡ÓÀÆÓÂ©ÓÀÅ ÓÂóÓÀÅÓÂ¡ÓÀÆ", pali: "Ayamantim─ü j─üti", english: "This is my last rebirth;", speaker: "infant-siddhartha", meaning: "This is my last rebirth;" },
+        aarya.scenes.Line { sinhala: "ÓÂ▒ÓÂ¡ÓÀèÓÂ«ÓÀÆ ÓÂ»ÓÀÅÓÂ▒ÓÀÆ ÓÂ┤ÓÀöÓÂ▒ÓÂÂÓÀèÓÂÀÓÀÇÓÀ£", pali: "Natthi d─üni punabbhavo", english: "now there will be no more future lives.", speaker: "infant-siddhartha", meaning: "now there will be no more future lives." },
     ]
 }
 
@@ -126,3 +131,39 @@ pub fn opened(i: u64, time: f32) -> f32 {
 
 /// How high the nelum hold him off the ground.
 pub fn raised(time: f32) -> f32 { std.f32.smoothstep(lands(1) - 0.3, lands(1), time) * 8.0 }
+
+priv fn steps_questions() -> Vec<aarya.scenes.Ask> {
+    [
+        aarya.scenes.Ask {
+            after: 1, right: 2
+            line: aarya.scenes.Line { sinhala: "", pali: "", english: "How many steps did he take?", meaning: "How many steps did he take?" }
+            choices: [aarya.scenes.Choice { text: "Three", meaning: "Three" }, aarya.scenes.Choice { text: "Five", meaning: "Five" }, aarya.scenes.Choice { text: "Seven", meaning: "Seven" }]
+        },
+        aarya.scenes.Ask {
+            after: 5, right: 1
+            line: aarya.scenes.Line { sinhala: "", pali: "", english: "What did he say this birth would be?", meaning: "What did he say this birth would be?" }
+            choices: [aarya.scenes.Choice { text: "His first", meaning: "His first" }, aarya.scenes.Choice { text: "His last", meaning: "His last" }, aarya.scenes.Choice { text: "His third", meaning: "His third" }]
+        },
+    ]
+}
+
+/// The seven steps as the narrator tells it. The quotes are spoken in the infant's own voice.
+pub fn steps_lesson() -> aarya.scenes.Script {
+    let lines: Vec<aarya.scenes.Line> = [steps_opening()]
+    for l in words() {
+        lines.push(aarya.scenes.Line { sinhala: l.sinhala.clone(), pali: l.pali.clone(), english: l.english.clone(), meaning: l.meaning.clone(), speaker: "infant-siddhartha" })
+    }
+    aarya.scenes.Script { lines: move lines, from: 0.0, each: 4.2, aloud: false, lang: "en", asks: steps_questions(), voice: steps_voice() }
+}
+
+/// The infant stands and speaks.
+pub fn steps_cue(_step: u64) -> aarya.scenes.Cue {
+    aarya.scenes.Cue { who: .Infant, act: "Stand", facing: FACING }
+}
+
+/// A simple picture for the told seven-steps lesson.
+pub fn steps_show<Msg: std.Storable>(mut v: web.View<Msg>, _step: u64, shot: aarya.rig.Shot, path: Path, time: f32) {
+    aarya.backgrounds.lumbini.meadow(mut v, time)
+    let _ = shot
+    let _ = path
+}
