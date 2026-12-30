@@ -1,0 +1,53 @@
+/// The devas and devis who live in Tusita, drawn with the rigged characters of `aarya.characters.deva`. A seed
+/// dresses each one, so a crowd is never twice the same.
+namespace aarya.backgrounds.tusita
+
+/// How many times a second one of them is drawn again. They only breathe and sway, so it need not be every
+/// frame, and each takes its own turn.
+priv const TURNS: f32 = 12.0
+
+/// The turn a person is at, and the revision that goes with it and with who it is.
+priv fn turn_of(seed: f32, time: f32) -> (f32, u64) {
+    let turn = (std.f32.max(time, 0.0) * TURNS + aarya.rig.chance(seed + 0.37)).floor()
+    (turn / TURNS, seed.abs().to_u64() * 1000000 + turn.to_u64() + 1)
+}
+
+/// A key for whoever stands at a place in the picture.
+priv fn spot_key(x: f32, y: f32) -> u64 { 1000000 + (x + 400.0).to_u64() * 1000 + (y + 400.0).to_u64() }
+
+/// One of them standing on `ground`, a little taller or shorter than the next. `stance` says how the hands are held; an offering hand holds a lotus.
+pub fn deva<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32, facing: f32, seed: f32, time: f32) {
+    let dress = aarya.characters.deva.dressed(aarya.rig.chance(seed + 0.62) > 0.5, seed)
+    let k = aarya.rig.chance(seed + 0.93)
+    let stance: aarya.characters.deva.Stance = if k < 0.45 { .Palms } else if k < 0.7 { .Heart } else { .Offering }
+    dress.lotus = stance == .Offering
+    let (now, rev) = turn_of(seed, time)
+    let tall = size * (0.93 + aarya.rig.chance(seed + 2.11) * 0.13)
+    aarya.figure.at(mut v, aarya.figure.pt(x, ground), 0.0, tall, tall)
+    kept(mut v, spot_key(x, ground), rev) { v =>
+        let shot = aarya.characters.deva.at_ease(dress, stance, facing, now + seed)
+        aarya.figure.shadow(mut v, shot.bones, 0.0)
+        aarya.characters.deva.draw(mut v, shot, dress)
+    }
+    v.close()
+}
+
+/// A devi crossing the sky about (x, y), carrying a lotus and rising and falling as she goes.
+pub fn devi_flying<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32, facing: f32, seed: f32, time: f32) {
+    let dress = aarya.characters.deva.dressed(true, seed)
+    dress.lotus = true
+    let (now, rev) = turn_of(seed, time)
+    let drift = time * 24.0 + seed * 70.0
+    // Her middle is about 170 units over the ground she is drawn from.
+    aarya.figure.at(mut v, aarya.figure.pt(x + aarya.rig.sin_deg(drift) * 9.0, y + 170.0 * size + aarya.rig.cos_deg(drift * 1.3) * 5.0), 0.0, size, size)
+    kept(mut v, spot_key(x, y), rev) { v => aarya.characters.deva.draw(mut v, aarya.characters.deva.at_ease(dress, .Flying, facing, now + seed), dress) }
+    v.close()
+}
+
+/// A row of `count` devas between `from` and `to`, all turned the same way.
+pub fn row<Msg: std.Storable>(mut v: web.View<Msg>, from: f32, to: f32, ground: f32, size: f32, facing: f32, count: u32, seed: f32, time: f32) {
+    for i in 0..count {
+        let k = (i.to_f32() + 0.5) / count.to_f32()
+        deva(mut v, std.f32.lerp(from, to, k), ground, size, facing, seed + i.to_f32(), time)
+    }
+}

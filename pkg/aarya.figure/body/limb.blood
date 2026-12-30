@@ -40,6 +40,6 @@ pub fn ring<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, k: f32, 
 
 /// A bare arm and its hand. `width` is the arm's thickness.
 pub fn arm<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, skin: Tint, far: f32, width: f32, part: Part) {
-    hand(mut v, l, side, pose, width * 0.56, skin.at(far))
+    hand(mut v, l, side, pose, width * 0.7, skin.at(far))
     tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, width, skin, far)
 }

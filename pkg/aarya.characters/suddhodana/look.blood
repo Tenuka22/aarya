@@ -6,11 +6,11 @@ namespace aarya.characters.suddhodana
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 15.0, thigh: 47.0, shin: 43.0, ankle: 12.0, foot: 15.0, sole: 9.0, toe: 8.0,
-    waist: 28.0, shoulder: 45.0, shoulder_out: 33.0, neck: 53.0, head: 56.0,
+    waist: 28.0, shoulder: 39.0, shoulder_out: 38.0, neck: 53.0, head: 49.0,
     upper_arm: 42.0, forearm: 39.0, seat: 26.0, knee: 16.0,
 }
 
-priv const HEAD_SIZE: f32 = 0.68
+priv const HEAD_SIZE: f32 = 0.60
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xeab98a, shade: 0xc98f5f }
 priv const COAT: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }

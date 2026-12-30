@@ -1,133 +1,31 @@
-/// The golden mansions of Tusita: a gilded vimana of stacked roofs on a terrace, smaller palaces
-/// receding into the lotus haze, and lotus petals drifting past.
+/// The golden mansion of Setaketu: one palace on a floor of cloud, with others far off in the haze. The sky
+/// behind it stays plain, so the palace is what one sees.
 namespace aarya.backgrounds.tusita
 
-/// The line of an eave: swept up at both ends, down to the middle at height `y`.
-priv fn eave(y: f32, hw: f32) -> str {
-    let d = ""
-    aarya.figure.place(mut d, "M", aarya.figure.pt(-hw, y - 14.0))
-    aarya.figure.place(mut d, "Q", aarya.figure.pt(-hw * 0.45, y + 2.0))
-    aarya.figure.place(mut d, " ", aarya.figure.pt(0.0, y))
-    aarya.figure.place(mut d, "Q", aarya.figure.pt(hw * 0.45, y + 2.0))
-    aarya.figure.place(mut d, " ", aarya.figure.pt(hw, y - 14.0))
-    d
+/// Where the palace stands. A scene keeps its own figure to the left of the steps.
+priv const PALACE_X: f32 = 24.0
+
+/// The people who live here change with `crowd`. A devi crosses the sky over them.
+pub fn mansion<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
+    mansion_below(mut v, time, crowd)
+    // She flies over the right wing, clear of the figure that stands at the left in a scene.
+    aarya.figure.group(mut v, "flying") { v => devi_flying(mut v, 208.0, -176.0, 0.36, -52.0, crowd + 21.0, time) }
 }
 
-/// A gilded roof: its eave, a ridge rising to a point above, and a line of tiles across it.
-priv fn roof<Msg: std.Storable>(mut v: web.View<Msg>, y: f32, hw: f32, depth: f32) {
-    let d = eave(y, hw)
-    aarya.figure.place(mut d, "L", aarya.figure.pt(hw * 0.72, y - depth))
-    aarya.figure.place(mut d, "Q", aarya.figure.pt(0.0, y - depth - 12.0))
-    aarya.figure.place(mut d, " ", aarya.figure.pt(-hw * 0.72, y - depth))
-    d.push("Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, d)
-    let tiles = ""
-    aarya.figure.place(mut tiles, "M", aarya.figure.pt(-hw * 0.8, y - depth * 0.5))
-    aarya.figure.place(mut tiles, "Q", aarya.figure.pt(0.0, y - depth * 0.5 - 6.0))
-    aarya.figure.place(mut tiles, " ", aarya.figure.pt(hw * 0.8, y - depth * 0.5))
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.4, tiles)
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 2.6, eave(y, hw))
-}
-
-/// The spire on the topmost roof: a shaft, a golden orb and a glint.
-priv fn finial<Msg: std.Storable>(mut v: web.View<Msg>, y: f32) {
-    let spire = ""
-    aarya.figure.capsule(mut spire, aarya.figure.pt(0.0, y), 3.2, aarya.figure.pt(0.0, y - 34.0), 1.2)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, spire)
-    let orb = ""
-    aarya.figure.oval(mut orb, aarya.figure.pt(0.0, y - 40.0), 5.0, 5.0)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, orb)
-    let glint = ""
-    sparkle(mut glint, 0.0, y - 52.0, 7.0)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, glint)
-}
-
-/// One tier of wall: ivory between gilded pillars, with arched windows lit from within.
-priv fn tier<Msg: std.Storable>(mut v: web.View<Msg>, hw: f32, bottom: f32, top: f32) {
-    let wall = ""
-    aarya.figure.place(mut wall, "M", aarya.figure.pt(-hw, bottom))
-    aarya.figure.place(mut wall, "L", aarya.figure.pt(-hw, top))
-    aarya.figure.place(mut wall, "L", aarya.figure.pt(hw, top))
-    aarya.figure.place(mut wall, "L", aarya.figure.pt(hw, bottom))
-    wall.push("Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, wall)
-    for x in [-hw + 4.0, -hw * 0.33, hw * 0.33, hw - 4.0] {
-        aarya.figure.at(mut v, aarya.figure.pt(x, bottom), 0.0, 1.0, bottom - top)
-        aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-3 0V-1H3V0Z")
-        v.close()
-    }
-    for x in [-hw * 0.66, hw * 0.66] {
-        aarya.figure.at(mut v, aarya.figure.pt(x, bottom - 4.0), 0.0, 1.0, 1.0)
-        aarya.figure.paint(mut v, aarya.figure.theme.SKY_DEEP, "M-6 0V-14A6 6 0 0 1 6-14V0Z")
-        aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-3.5 0V-11A3.5 3.5 0 0 1 3.5-11V0Z")
-        v.close()
-    }
-}
-
-/// The doorway of the ground floor, lit from within, with a warm glow spilling onto the wall.
-priv fn door<Msg: std.Storable>(mut v: web.View<Msg>) {
-    let glow = ""
-    aarya.figure.oval(mut glow, aarya.figure.pt(0.0, -24.0), 36.0, 42.0)
-    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".4", glow)
-    aarya.figure.at(mut v, aarya.figure.pt(0.0, -14.0), 0.0, 1.0, 1.0)
-    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-10 0V-26A10 10 0 0 1 10-26V0Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-7 0V-24A7 7 0 0 1 7-24V0Z")
-    v.close()
-}
-
-/// The terrace the vimana stands on: a gilded plinth with steps, flanked by leaf-green hedges.
-priv fn terrace<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M-124 0H124V5H-124Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-112-14H112V0H-112Z")
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.4, "M-112-14H112M-124 0H124")
-}
-
-/// Leaf-green hedges set at the foot of a palace, one each side of its terrace.
-priv fn hedges<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32) {
-    let d = ""
-    for dx in [-140.0f32, 140.0] {
-        aarya.figure.oval(mut d, aarya.figure.pt(x + dx * size, ground - 8.0 * size), 22.0 * size, 12.0 * size)
-    }
-    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, d)
-}
-
-/// A vimana: three gilded tiers, each roof swept up at the eaves, crowned with a spire.
-priv fn palace<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: f32) {
-    aarya.figure.at(mut v, aarya.figure.pt(x, ground), 0.0, size, size)
-    terrace(mut v)
-    hedges(mut v, 0.0, 0.0, 1.0)
-    tier(mut v, 76.0, -14.0, -58.0)
-    door(mut v)
-    for bx in [-34.0f32, 34.0] {
-        aarya.figure.at(mut v, aarya.figure.pt(bx, -52.0), 0.0, 1.0, 1.0)
-        aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-5 0H5V30L0 24L-5 30Z")
-        v.close()
-    }
-    roof(mut v, -58.0, 100.0, 22.0)
-    tier(mut v, 58.0, -86.0, -120.0)
-    roof(mut v, -120.0, 78.0, 20.0)
-    tier(mut v, 40.0, -146.0, -170.0)
-    roof(mut v, -170.0, 56.0, 18.0)
-    finial(mut v, -196.0)
-    v.close()
-}
-
-/// The haze over the far palaces: two lotus-tinted bands laid over them at low opacity.
-priv fn haze<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.tinted(mut v, aarya.figure.theme.LOTUS_TINT, ".5", "M-290-96C-120-120 120-120 290-96V40H-290Z")
-    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".45", "M-290-40C-120-60 120-60 290-40V40H-290Z")
-}
-
-/// The golden mansions, one hall behind another.
-pub fn mansion<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+/// The same with nobody in the sky, for a scene that puts something there.
+pub fn mansion_below<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
     aarya.figure.group(mut v, "mansion") { v =>
         sky(mut v, time)
         far_clouds(mut v, time)
-        palace(mut v, -40.0, 12.0, 0.42)
-        palace(mut v, -180.0, 24.0, 0.6)
-        palace(mut v, 250.0, 22.0, 0.62)
-        haze(mut v)
-        palace(mut v, 110.0, 30.0, 0.95)
+        kept(mut v, 11, 1) { v =>
+            far_palace(mut v, -232.0, 4.0, 0.62, 0xf7cdb4)
+            far_palace(mut v, 268.0, 4.0, 0.5, 0xf7cdb4)
+            far_palace(mut v, -166.0, 4.0, 0.36, 0xf9d9c2)
+        }
+        cloud_floor(mut v, time)
+        kept(mut v, 12, 1) { v => palace(mut v, PALACE_X, 22.0) }
+        deva(mut v, PALACE_X - 98.0, 37.0, 0.35, 30.0, crowd + 4.0, time)
+        deva(mut v, PALACE_X + 98.0, 37.0, 0.35, -30.0, crowd + 7.0, time)
         drifting(mut v, time)
     }
 }

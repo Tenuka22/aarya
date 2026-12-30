@@ -4,8 +4,8 @@ namespace aarya.characters.infant
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 11.0, thigh: 25.0, shin: 23.0, ankle: 9.0, foot: 11.0, sole: 7.5, toe: 6.5,
-    waist: 19.0, shoulder: 25.0, shoulder_out: 19.0, neck: 30.0, head: 47.0,
-    upper_arm: 26.0, forearm: 24.0, seat: 18.0, knee: 11.0,
+    waist: 19.0, shoulder: 20.5, shoulder_out: 23.0, neck: 30.0, head: 47.0,
+    upper_arm: 23.0, forearm: 21.0, seat: 18.0, knee: 11.0,
 }
 
 /// A newborn's head is nearly half his height.
@@ -28,8 +28,8 @@ pub fn unit() -> f32 { 166.0 * HEAD_SIZE }
 /// Half width, half depth and how far forward, at heights from the waist. A soft round belly.
 pub fn girths() -> Vec<aarya.figure.Girth> {
     let table: [(f32, f32, f32, f32); 9] = [
-        (-50.0, 33.0, 29.0, 0.0), (-19.0, 30.0, 26.0, 0.0), (-6.0, 29.0, 26.0, 2.0), (6.0, 27.0, 24.0, 2.0), (18.0, 23.0, 18.0, 0.0),
-        (25.0, 19.0, 15.0, 0.0), (29.0, 12.0, 11.0, 0.0), (32.0, 10.0, 10.0, 0.0), (40.0, 10.0, 10.0, 0.0),
+        (-50.0, 33.0, 29.0, 0.0), (-19.0, 30.0, 26.0, 0.0), (-6.0, 29.0, 26.0, 2.0), (6.0, 27.0, 24.0, 2.0), (18.0, 26.0, 19.0, 0.0),
+        (25.0, 22.0, 16.0, 0.0), (29.0, 14.0, 12.0, 0.0), (32.0, 10.0, 10.0, 0.0), (40.0, 10.0, 10.0, 0.0),
     ]
     [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
 }

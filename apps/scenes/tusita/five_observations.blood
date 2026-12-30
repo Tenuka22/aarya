@@ -73,9 +73,8 @@ pub fn lesson() -> aarya.scenes.Script {
 /// Who is on stage for each line. The time, the continent and the country are shown without anyone.
 pub fn cue(step: u64) -> aarya.scenes.Cue {
     if step == 0 { aarya.scenes.Cue { who: .Infant, act: "Stand", facing: 0.0 } }
-    else if step == 5 { aarya.scenes.Cue { who: .Suddhodana, act: "Stand", facing: 0.0 } }
-    else if step == 6 { aarya.scenes.Cue { who: .MahaMaya, act: "Palms together", facing: 28.0 } }
-    else if step == 7 { aarya.scenes.Cue { who: .Setaketu, act: "Palms together", facing: 28.0 } }
+    else if step == 5 { aarya.scenes.Cue { who: .Suddhodana, act: "Point", facing: FACING } }
+    else if step == 6 { aarya.scenes.Cue { who: .MahaMaya, act: "Point", facing: FACING } }
     else { aarya.scenes.Cue { who: .Setaketu, act: "Point", facing: FACING } }
 }
 

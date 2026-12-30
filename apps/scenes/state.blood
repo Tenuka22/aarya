@@ -14,6 +14,8 @@ pub enum Msg {
     Hold
     /// Answers the question.
     Pick(u64)
+    /// Turns the narrator's voice on or off.
+    Mute
 }
 
 /// The recorded voice of the bubble the narrator is on.
@@ -80,6 +82,8 @@ pub struct State {
     pub heard: f32
     /// The browser allows no sound before the first click, so the lesson runs without it until then.
     pub muted: bool
+    /// The learner turned the sound off.
+    pub quiet: bool
     /// The question she is asking, the wrong answers given to it so far, and whether it is solved.
     pub ask: Option<u64>
     pub tried: Vec<u64>
@@ -124,7 +128,7 @@ pub fn start(init: str) -> State {
     }
     let set = set_of(scene, body, moves)
     let actor = aarya.rig.Actor.new(body, moves, act, facing, "")
-    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival, lesson, chat: false, step: 0, guests: [], voice: .Waiting, heard: 0.0, muted: false, ask: .None, tried: [], solved: false, answered: [], firsts: 0 }
+    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival, lesson, chat: false, step: 0, guests: [], voice: .Waiting, heard: 0.0, muted: false, quiet: false, ask: .None, tried: [], solved: false, answered: [], firsts: 0 }
 }
 
 /// The narrator, turned a little toward her bubble.
@@ -135,10 +139,10 @@ priv fn told(scene: Scene) -> State {
     let who: aarya.characters.Who = .Narrator
     let moves = who.moves()
     let set = set_of(scene, who.body(), moves)
-    let actor = aarya.rig.Actor.new(who.body(), moves, moves.named("Stand") ?? 0, TELLING, "")
+    let actor = aarya.rig.Actor.new(who.body(), moves, moves.named("Point") ?? moves.named("Stand") ?? 0, TELLING, "")
     let script = lesson_of(scene)
     let answered = [false for _ in script.asks]
-    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival: .None, lesson: true, chat: true, step: 0, guests: [Guest.new(cue_of(scene, 0))], voice: .Waiting, heard: 0.0, muted: false, ask: .None, tried: [], solved: false, answered: move answered, firsts: 0 }
+    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival: .None, lesson: true, chat: true, step: 0, guests: [Guest.new(cue_of(scene, 0))], voice: .Waiting, heard: 0.0, muted: false, quiet: false, ask: .None, tried: [], solved: false, answered: move answered, firsts: 0 }
 }
 
 /// Goes to a bubble, and plays on from there.
@@ -201,7 +205,8 @@ priv fn say(mut s: State, mut cmds: web.Cmds<Msg>) {
 priv fn hush(mut s: State) {
     s.voice = .Silent
     s.actor.speech.speak(false)
-    s.actor.play(s.moves, s.moves.named("Stand") ?? 0)
+    let rest = if s.chat { s.moves.named("Point") ?? s.moves.named("Stand") ?? 0 } else { s.moves.named("Stand") ?? 0 }
+    s.actor.play(s.moves, rest)
 }
 
 /// Pauses the lesson, goes on with it, or tells it again from the beginning.
@@ -304,6 +309,17 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) 
         .Go(step) => { if step < s.script.lines.len() { turn_to(mut s, step, mut cmds) } }
         .Hold => hold(mut s, mut cmds)
         .Pick(choice) => pick(mut s, choice, mut cmds)
+        .Mute => {
+            if s.muted && !s.quiet {
+                // The click is the gesture the browser needs to turn sound on.
+                s.muted = false
+                cmds.port(VOICE, "unmute")
+            } else {
+                s.quiet = !s.quiet
+                if !s.quiet { s.muted = false }
+                cmds.port(VOICE, if s.quiet { "mute" } else { "unmute" })
+            }
+        }
     }
     true
 }
@@ -316,6 +332,10 @@ pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool 
             let dt = std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST)
             if !s.chat { play(mut s, dt) } else if dt > 0.0 {
                 s.time += dt
+                // Telling the five precepts, she turns along the row as each lotus opens.
+                if s.scene == .FiveObservations && s.step == 6 {
+                    s.guests[0].actor.facing = 34.0 - 6.0 * aarya.rig.clamp01((s.time - 1.2) / 4.0) * 4.0
+                }
                 // The springs need short steps, however long a frame took.
                 let steps = (dt * 60.0 - 0.01).to_u32() + 1
                 for _ in 0..steps {

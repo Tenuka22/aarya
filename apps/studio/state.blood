@@ -17,6 +17,8 @@ pub enum Msg {
     Speak
     Rig
     Reference
+    /// Shows another deva or devi in place of this one.
+    Another
 }
 
 /// The studio holds a person and the elephant, each with their own states, and shows the one the
@@ -36,6 +38,9 @@ pub struct State {
     /// Draws the bones over a faded character, and shows the painting beside it.
     pub rig: bool
     pub reference: bool
+    /// Who a deva's page shows, and the seed that made them. There is none until the first frame.
+    pub dress: aarya.characters.deva.Dress
+    pub seed: Option<f32>
 }
 
 pub fn start(init: str) -> State {
@@ -50,7 +55,7 @@ pub fn start(init: str) -> State {
     let beast = aarya.characters.elephant.Actor.new(beast_moves, 0, VIEWS[1].1)
     State {
         model, who, moves: move moves, actor: move actor, beast_moves: move beast_moves, beast: move beast,
-        view: facing, still: false, rig: false, reference: false,
+        view: facing, still: false, rig: false, reference: false, dress: who.dress(), seed: .None,
     }
 }
 
@@ -75,9 +80,16 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut _cmds: web.Cmds<Msg>)
         .Speak => s.actor.speech.speak(!s.actor.speech.on)
         .Rig => { s.rig = !s.rig }
         .Reference => { s.reference = !s.reference }
+        .Another => meet(mut s, (s.seed ?? 0.0) + 1.0)
     }
     if s.still { jump(mut s) }
     true
+}
+
+/// Puts the person a seed makes on the page.
+priv fn meet(mut s: State, seed: f32) {
+    s.seed = .Some(seed)
+    s.dress = aarya.characters.deva.dressed(s.who == aarya.characters.Who.Devi, seed)
 }
 
 priv fn act(mut s: State, i: u32) {
@@ -103,6 +115,8 @@ pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool 
         .Frame(_, f) => {
             if s.still { return false }
             cmds.raf(1)
+            // The moment the page came alive differs each time, so each visit meets someone new.
+            if s.who.many() && s.seed is .None { meet(mut s, (f.now_ms % 997.0).floor().to_f32()) }
             play(mut s, std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST))
             true
         }

@@ -2,7 +2,13 @@ namespace aarya.studio
 
 /// The part of the page a person fills, and the wider one an elephant fills.
 priv const PERSON_FRAME: str = "-145 -370 290 389"
-priv const BEAST_FRAME: str = "-190 -235 380 304"
+priv const BEAST_FRAME: str = "-170 -215 350 245"
+/// The infant is about two thirds the height of the others, so his frame is the same shape, closer in.
+priv const INFANT_FRAME: str = "-97 -247 194 260"
+
+priv fn frame(s: State) -> str {
+    if s.beastly() { BEAST_FRAME } else if s.who == aarya.characters.Who.Infant { INFANT_FRAME } else { PERSON_FRAME }
+}
 
 pub fn draw(s: State, mut v: web.View<Msg>) {
     v.main_el { v =>
@@ -12,7 +18,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
         v.div { v =>
             v.class("stage")
             let _ = v.open_svg("svg")
-            v.attr("viewBox", if s.beastly() { BEAST_FRAME } else { PERSON_FRAME })
+            v.attr("viewBox", frame(s))
             if s.beastly() { v.class("wide") }
             v.attr("stroke-linecap", "round")
             v.attr("stroke-linejoin", "round")
@@ -23,7 +29,7 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             } else {
                 let _ = v.open_svg("g")
                 v.attr("opacity", if s.rig { ".45" } else { "1" })
-                s.who.draw(mut v, s.actor.shot)
+                s.who.draw_as(mut v, s.actor.shot, s.dress)
                 v.close()
                 if s.rig {
                     let _ = v.open_svg("g")
@@ -56,6 +62,12 @@ priv fn controls(s: State, mut v: web.View<Msg>) {
             for i in 0..VIEWS.len() { pick(mut v, VIEWS[i].0, VIEWS[i].1 == facing, .View(i.to_u32())) }
         }
         if s.beastly() { return }
+        if s.who.many() {
+            v.fieldset { v =>
+                v.legend { v => v.text("Person") }
+                pick(mut v, if s.who == aarya.characters.Who.Devi { "Meet another devi" } else { "Meet another deva" }, false, .Another)
+            }
+        }
         v.fieldset { v =>
             v.legend { v => v.text("Expression") }
             for i in 0..FACES.len() { pick(mut v, FACES[i].0, FACES[i].1 == s.actor.expression, .Face(i.to_u32())) }

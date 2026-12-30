@@ -28,8 +28,9 @@ the five great observations to the seven steps. Nothing is saved or locked; ever
 | `pkg/aarya.characters` | The characters, one folder each. `registry.blood` lists them. People share the rig; an animal such as `elephant` has its own bones and its own drawing. |
 | `apps/design` | The `/design` gallery, one WebAssembly island. |
 | `apps/studio` | The character studio at `/design/characters/`, one WebAssembly island. |
+| `apps/places` | The Tusita pages of `/design/backgrounds/`, one WebAssembly island. The place moves, and each visit meets other devas. |
 | `apps/scenes` | Animated scenes, one WebAssembly island. `places.blood` groups them by place and gives each a lesson address; `/design/scenes/` lists them. |
-| `pkg/aarya.backgrounds` | Places and the locations in each, as drawings with no characters. Scenes stand on them; `/design/backgrounds/` lists them. |
+| `pkg/aarya.backgrounds` | Places and the locations in each. Only the devas who live in Tusita are part of their places. Scenes stand on them; `/design/backgrounds/` lists them. |
 | `apps/web` | The web app: builds the pages and serves them on port 4000. It builds the learning path at `/`, a lesson page at `/learn/<unit>/<scene>/` for each scene on it, and the `/design/` pages. |
 | `apps/server` | The API over the lessons, on port 8080. |
 
@@ -58,6 +59,21 @@ uv run scripts/voice.py
 
 It makes one MP3 for each line and each question, and notes when every word is said, so the words appear with the voice.
 Building and running Aarya needs neither `uv` nor Python.
+
+Sound is on by default. Browsers allow no sound on a page opened from its address until the first click or key press,
+so the lesson then waits with "Tap anywhere to hear the lesson" in the top bar, and the voice starts on that first
+click or key. The mute button turns it off afterwards.
+
+### Type
+English and Pāli are set in Nunito Sans (real italic, variable weight); Sinhala is set in Yaldevi. Both are bundled in
+`apps/web/public/fonts` under the SIL Open Font License, so text looks the same on every device.
+
+### How a told lesson is staged
+While the narrator talks, a picture shows what she describes, in a gold frame with nobody inside it. Whoever else
+the line is about (Setaketu, King Suddhodana, Queen Mahāmāyā) stands outside the frame, on the left, and points at it.
+`cue` in `apps/scenes/tusita/five_observations.blood` says who stands there for each line; `show` in
+`pictures.blood` draws it. The Five Precepts line is only a pool and five lotuses, with no background: the pool spreads, then each lotus rises as a bud and unfolds in turn. These five-observations
+steps use this staging; the dream, the journey and Lumbini do not yet.
 
 ## Run it
 The server and the web app are separate programs.

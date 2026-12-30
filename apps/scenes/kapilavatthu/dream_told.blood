@@ -20,8 +20,13 @@ pub const DREAM_FRAME: str = "-365 -304 730 432"
 /// Seconds he takes to come down, to go three times round, and to turn to light.
 priv const DOWN: f32 = 3.4
 priv const THRICE: f32 = 13.0
-priv const MELTS: f32 = 1.0
-priv const SINKS: f32 = 3.2
+/// After the third round he walks to her side (until `AT_SIDE`), stands there, turns to light at `MELTS`, and the light
+/// goes into her by `SINKS`.
+priv const AT_SIDE: f32 = 2.2
+priv const MELTS: f32 = 4.0
+priv const SINKS: f32 = 6.6
+/// Where he stands at her right side, before the bed.
+priv const BESIDE: aarya.figure.Pt = aarya.figure.Pt { x: 40.0, y: 76.0 }
 
 /// The path round the bed: its middle and half its width and depth on the page.
 priv const PATH_Y: f32 = 28.0
@@ -33,13 +38,14 @@ priv const ENDS: f32 = 1260.0
 /// Her womb, where the light goes in.
 priv const WOMB: aarya.figure.Pt = aarya.figure.Pt { x: 28.0, y: -46.0 }
 
-priv const NIGHT: u32 = 0x2c4a7c
-priv const NIGHT_LIGHT: u32 = 0x3d6199
+priv const NIGHT: u32 = 0x1f3260
+priv const NIGHT_LOW: u32 = 0x33497f
+priv const SILVER_SHADE: u32 = 0xb3c1de
 priv const SILVER: u32 = 0xdfe7f5
 priv const QUILT: aarya.figure.Tint = .{ fill: 0xf2a9b5, shade: 0xd9808f }
 
 /// Seconds the elephant needs in a bubble, and the light after him.
-pub fn dream_lasts(step: u64) -> f32 { if step == 1 { DOWN + 1.2 } else if step == 2 { THRICE + 0.6 } else if step == 3 { 6.4 } else { 0.0 } }
+pub fn dream_lasts(step: u64) -> f32 { if step == 1 { DOWN + 1.2 } else if step == 2 { THRICE + 0.6 } else if step == 3 { 10.6 } else { 0.0 } }
 
 /// How far round he has come, in degrees. He walks evenly, only slower as he sets out and as he stops.
 priv fn walked(time: f32) -> f32 {
@@ -75,11 +81,13 @@ pub fn visit(step: u64, time: f32) -> Round {
     if step == 2 { return on_path(walked(time)) }
     let r = on_path(ENDS)
     if step == 3 {
-        let k = std.f32.smoothstep(MELTS, SINKS, time)
-        r.x = std.f32.lerp(r.x, WOMB.x, k)
-        r.y = std.f32.lerp(r.y, WOMB.y + 20.0, k)
-        r.size *= 1.0 - k * 0.72
-        r.shown = 1.0 - std.f32.smoothstep(MELTS + 0.3, SINKS - 0.3, time)
+        // He walks to her side and turns to face her, his legs stopping as he does.
+        let k = std.f32.smoothstep(0.0, AT_SIDE, time)
+        r.x = std.f32.lerp(r.x, BESIDE.x, k)
+        r.y = std.f32.lerp(r.y, BESIDE.y, k)
+        r.yaw = std.f32.lerp(r.yaw, 100.0, k)
+        r.phase += k * 1.6
+        r.shown = 1.0 - std.f32.smoothstep(MELTS, MELTS + 1.0, time)
     } else { r.shown = 0.0 }
     r
 }
@@ -136,18 +144,19 @@ priv fn morning<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, c
 /// The night the dream is in, with its moon and stars, and a floor of silver cloud.
 priv fn night<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     aarya.figure.paint(mut v, NIGHT, "M-365-304H365V128H-365Z")
-    let soft = ""
-    aarya.figure.oval(mut soft, aarya.figure.pt(-92.0, -184.0), 84.0, 84.0)
-    aarya.figure.tinted(mut v, NIGHT_LIGHT, ".55", soft)
-    let near = ""
-    aarya.figure.oval(mut near, aarya.figure.pt(-92.0, -184.0), 60.0, 60.0)
-    aarya.figure.tinted(mut v, NIGHT_LIGHT, ".7", near)
+    aarya.figure.paint(mut v, 0x293e70, "M-365-150C-180-176 180-176 365-150V128H-365Z")
+    aarya.figure.paint(mut v, NIGHT_LOW, "M-365-50C-180-76 180-76 365-50V128H-365Z")
+    for (r, opacity) in [(88.0f32, ".10"), (68.0, ".16"), (52.0, ".28")] {
+        let glow = ""
+        aarya.figure.oval(mut glow, aarya.figure.pt(-92.0, -184.0), r, r)
+        aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, opacity, glow)
+    }
     let moon = ""
     aarya.figure.oval(mut moon, aarya.figure.pt(-92.0, -184.0), 42.0, 42.0)
     aarya.figure.paint(mut v, aarya.figure.theme.IVORY, moon)
     let seas = ""
-    for (x, y, r) in [(-106.0f32, -194.0f32, 7.0f32), (-80.0, -174.0, 9.0), (-98.0, -164.0, 4.5)] { aarya.figure.oval(mut seas, aarya.figure.pt(x, y), r, r) }
-    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".9", seas)
+    for (x, y, r) in [(-106.0f32, -194.0f32, 7.0f32), (-78.0, -174.0, 9.0), (-98.0, -162.0, 4.5)] { aarya.figure.oval(mut seas, aarya.figure.pt(x, y), r, r) }
+    aarya.figure.paint(mut v, 0xf0e2c0, seas)
     // Each star swells and dims in its own time.
     let stars = ""
     let i: f32 = 0.0
@@ -156,13 +165,13 @@ priv fn night<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
         spark(mut stars, x, y, 4.6 + 2.2 * aarya.rig.sin_deg(time * 70.0 + i * 97.0))
     }
     aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, stars)
-    let floor = "M-365 84H365V130H-365Z"
-    for i in 0..9u32 {
-        let x = -352.0 + i.to_f32() * 88.0
-        aarya.figure.oval(mut floor, aarya.figure.pt(x, 88.0), 62.0, if i % 2 == 0 { 22.0 } else { 15.0 })
+    aarya.backgrounds.tusita.kept(mut v, 96, 1) { v =>
+        for (x, y, size) in [(-330.0f32, 74.0f32, 1.3f32), (-222.0, 80.0, 1.1), (222.0, 80.0, 1.1), (330.0, 74.0, 1.3)] { aarya.backgrounds.tusita.cloud(mut v, x, y, size, SILVER, SILVER_SHADE) }
+        let floor = "M-365 86H365V130H-365Z"
+        aarya.figure.oval(mut floor, aarya.figure.pt(0.0, 78.0), 232.0, 34.0)
+        aarya.figure.paint(mut v, SILVER, floor)
+        for (x, y, size) in [(-292.0f32, 122.0f32, 1.0f32), (-160.0, 132.0, 0.9), (-20.0, 136.0, 0.9), (124.0, 132.0, 0.9), (270.0, 122.0, 1.0)] { aarya.backgrounds.tusita.cloud(mut v, x, y, size, 0xeef2fa, SILVER_SHADE) }
     }
-    aarya.figure.oval(mut floor, aarya.figure.pt(0.0, 78.0), 214.0, 34.0)
-    aarya.figure.paint(mut v, SILVER, floor)
 }
 
 /// A star with four points.
@@ -190,7 +199,12 @@ priv fn counts<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
     let done = rounds_done(time)
     for i in 0..3u64 {
         let x = 56.0 + i.to_f32() * 58.0
-        aarya.backgrounds.lotus(mut v, x, -190.0 + i.to_f32() * 14.0, if i < done { 1.9 } else { 1.4 }, if i < done { aarya.figure.theme.GOLD } else { NIGHT_LIGHT })
+        let y = -190.0 + i.to_f32() * 14.0
+        if i < done {
+            aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, 1.1, aarya.figure.theme.GOLD)
+        } else {
+            aarya.scenes.faded(mut v, "waiting-$i", 0.4) { v => aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, 0.8, aarya.figure.theme.LOTUS_TINT) }
+        }
     }
 }
 
@@ -206,12 +220,15 @@ priv fn bed<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-150 0C-157-36-155-82-140-98-125-82-123-36-128 0Z")
     aarya.figure.paint(mut v, deep, "M132 6C126-22 130-48 146-58 162-48 166-22 160 6Z")
     aarya.figure.paint(mut v, gold, "M137 4C132-20 135-42 146-50 157-42 160-20 155 4Z")
-    let legs = ""
-    for x in [-142.0f32, -58.0, 58.0, 142.0] {
-        aarya.figure.capsule(mut legs, aarya.figure.pt(x, 24.0), 8.0, aarya.figure.pt(x, 42.0), 5.0)
-        aarya.figure.oval(mut legs, aarya.figure.pt(x, 52.0), 8.0, 6.0)
+    let petals = ""
+    aarya.backgrounds.tusita.rosette(mut petals, aarya.figure.pt(-140.0, -62.0), 10.0, 10, 0.0, 360.0)
+    aarya.figure.paint(mut v, gold, petals)
+    for x in [-142.0f32, 0.0, 142.0] {
+        aarya.figure.at(mut v, aarya.figure.pt(x, 30.0), 0.0, 1.0, 1.0)
+        aarya.figure.paint(mut v, gold, "M-12-2H12L9 5C16 8 16 17 8 20L11 28H-11L-8 20C-16 17-16 8-9 5Z")
+        aarya.figure.stroke(mut v, deep, 1.6, "M-9 5H9M-8 20H8M-3.6 23V27M3.6 23V27")
+        v.close()
     }
-    aarya.figure.paint(mut v, deep, legs)
     aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-146-20C-146-30 146-30 146-20V8H-146Z")
     aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M-160 4H160V30H-160Z")
     aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-160 4H160V26H-160Z")
@@ -256,25 +273,49 @@ priv fn quilt<Msg: std.Storable>(mut v: web.View<Msg>, breath: f32) {
     aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 2.4, fold)
 }
 
-/// The light he becomes: it gathers as he melts, sinks into her womb, and goes on glowing there.
+/// Where the orb of light is, `k` of the way from his back to her womb: it rises in an arc and comes down into her.
+priv fn orb_at(k: f32) -> aarya.figure.Pt {
+    aarya.figure.pt(std.f32.lerp(BESIDE.x, WOMB.x, k), std.f32.lerp(BESIDE.y - 70.0, WOMB.y, k) - 54.0 * aarya.rig.sin_deg(k * 180.0))
+}
+
+/// What the elephant becomes. At her side he turns to a gold orb that rises from his back, a trail of sparks behind
+/// it, and goes down into her womb. A soft warm glow stays there and beats slowly.
 priv fn glow<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
-    let k = std.f32.smoothstep(MELTS, SINKS, time)
-    if k < 0.02 { return }
-    let from = on_path(ENDS)
-    let at = aarya.figure.pt(std.f32.lerp(from.x, WOMB.x, k), std.f32.lerp(from.y - 60.0, WOMB.y, k))
-    let beat = 1.0 + 0.07 * aarya.rig.sin_deg((time - SINKS) * 150.0)
-    let size = k * beat
-    for (r, ink, opacity) in [(92.0f32, aarya.figure.theme.GOLD_TINT, ".22"), (62.0, aarya.figure.theme.GOLD_TINT, ".42"), (36.0, aarya.figure.theme.IVORY, ".75"), (17.0, 0xffffffu32, "1")] {
+    // Her side lights up as he comes near, to show where he touches.
+    let touch = std.f32.smoothstep(AT_SIDE - 0.4, MELTS, time) * (1.0 - std.f32.smoothstep(MELTS, MELTS + 1.0, time))
+    if touch > 0.02 {
         let d = ""
-        aarya.figure.oval(mut d, at, r * size, r * size)
-        aarya.figure.tinted(mut v, ink, opacity, d)
+        aarya.figure.oval(mut d, aarya.figure.pt(WOMB.x + 6.0, WOMB.y - 6.0), 40.0 * touch, 16.0 * touch)
+        aarya.figure.tinted(mut v, aarya.figure.theme.IVORY, ".45", d)
     }
-    let rays = ""
-    for i in 0..12u32 {
-        let a = i.to_f32() * 30.0 + time * 10.0
-        let long = if i % 2 == 0 { 122.0f32 } else { 104.0 }
-        aarya.figure.place(mut rays, "M", aarya.figure.pt(at.x + aarya.rig.sin_deg(a) * 74.0 * size, at.y - aarya.rig.cos_deg(a) * 74.0 * size))
-        aarya.figure.place(mut rays, "L", aarya.figure.pt(at.x + aarya.rig.sin_deg(a) * long * size, at.y - aarya.rig.cos_deg(a) * long * size))
+    let k = std.f32.smoothstep(MELTS + 0.2, SINKS, time)
+    if k > 0.0 && k < 1.0 {
+        // The orb swells as it leaves him and shrinks as it goes in.
+        let swell = std.f32.smoothstep(0.0, 0.25, k) * (1.0 - 0.7 * std.f32.smoothstep(0.8, 1.0, k))
+        for j in 0..7u32 {
+            let back = k - j.to_f32() * 0.05
+            if back > 0.0 {
+                let p = orb_at(back)
+                let spark = ""
+                aarya.backgrounds.tusita.sparkle(mut spark, p.x, p.y, (7.0 - j.to_f32() * 0.9) * swell)
+                aarya.figure.paint(mut v, aarya.figure.theme.GOLD, spark)
+            }
+        }
+        let at = orb_at(k)
+        for (r, ink, opacity) in [(46.0f32, aarya.figure.theme.GOLD_TINT, ".16"), (32.0, aarya.figure.theme.GOLD_TINT, ".3"), (20.0, aarya.figure.theme.IVORY, ".7"), (11.0, 0xffffffu32, "1")] {
+            let d = ""
+            aarya.figure.oval(mut d, at, r * swell, r * swell)
+            aarya.figure.tinted(mut v, ink, opacity, d)
+        }
     }
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_TINT, 3.4 * k, rays)
+    // The glow in her, soft at the edges, beating like a heart.
+    let held = std.f32.smoothstep(SINKS - 0.4, SINKS + 1.4, time)
+    if held > 0.02 {
+        let beat = 1.0 + 0.06 * aarya.rig.sin_deg((time - SINKS) * 150.0)
+        for (rx, ry, opacity) in [(92.0f32, 36.0f32, ".18"), (68.0, 28.0, ".26"), (46.0, 20.0, ".4"), (26.0, 12.0, ".65")] {
+            let d = ""
+            aarya.figure.oval(mut d, aarya.figure.pt(WOMB.x + 4.0, WOMB.y - 2.0), rx * held * beat, ry * held * beat)
+            aarya.figure.tinted(mut v, 0xfff3c4, opacity, d)
+        }
+    }
 }

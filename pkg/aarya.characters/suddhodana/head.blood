@@ -50,28 +50,47 @@ priv fn moustache<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head,
     }
 }
 
-/// A red cap in a jewelled gold band, and three gold tiers rising to a spire. The tiers are round, so they
-/// look the same from every side.
+/// A red cap with even gold ribs under a tiered gold stupa, in a jewelled gold band with leaf points.
+/// Every part is centred on the middle line, so the crown stands straight from every view.
 priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
-    aarya.figure.paint(mut v, COAT.fill, "M-62-58C-58-86-42-96-30-98H30C42-96 58-86 62-58Z")
-    aarya.figure.stroke(mut v, GOLD.fill, 4.0, "M-36-60C-34-80-24-92-18-98M36-60C34-80 24-92 18-98M0-60V-98")
-    aarya.figure.paint(mut v, GOLD.shade, "M-36-94C-36-103 36-103 36-94 36-86-36-86-36-94Z")
-    aarya.figure.paint(mut v, GOLD.fill, "M-34-97C-34-105 34-105 34-97 34-90-34-90-34-97ZM-25-102C-25-118-14-122-11-128H11C14-122 25-118 25-102Z")
-    aarya.figure.paint(mut v, GOLD.shade, "M-16-127C-16-133 16-133 16-127 16-121-16-121-16-127Z")
-    aarya.figure.paint(mut v, GOLD.fill, "M-14-129C-14-134 14-134 14-129 14-124-14-124-14-129ZM-7-131C-6-140-2-144 0-156 2-144 6-140 7-131Z")
-    aarya.figure.stone(mut v, aarya.figure.pt(0.0, -112.0), 5.4, 6.4, GOLD)
+    // The cap. Its foot runs low and is covered by the band, so no gap shows at the temples.
+    // Its base follows the dip of the band, so no red shows under the gold at the temples.
+    aarya.figure.paint(mut v, COAT.fill, "M-30-50C-34-78-22-92-12-94H12C22-92 34-78 30-50Q0-62-30-50Z")
+    // Five gold ribs, evenly spread from the foot to the top.
+    let ribs = ""
+    for k in [-0.72f32, -0.36, 0.0, 0.36, 0.72] {
+        aarya.figure.place(mut ribs, "M", aarya.figure.pt(30.0 * k, -54.0))
+        aarya.figure.place(mut ribs, "Q", aarya.figure.pt(17.0 * k, -82.0))
+        aarya.figure.place(mut ribs, " ", aarya.figure.pt(12.0 * k, -94.0))
+    }
+    aarya.figure.stroke(mut v, GOLD.fill, 2.4, ribs)
+    // The stupa: a base ring, a dome, a box, a cone of three rings, and a boss.
+    let rings = ""
+    aarya.figure.oval(mut rings, aarya.figure.pt(0.0, -96.0), 21.0, 4.5)
+    aarya.figure.oval(mut rings, aarya.figure.pt(0.0, -131.0), 4.4, 1.3)
+    aarya.figure.oval(mut rings, aarya.figure.pt(0.0, -137.0), 3.4, 1.2)
+    aarya.figure.oval(mut rings, aarya.figure.pt(0.0, -143.0), 2.4, 1.0)
+    aarya.figure.paint(mut v, GOLD.shade, rings)
+    aarya.figure.paint(mut v, GOLD.fill, "M-17-96C-17-112-9-119 0-119C9-119 17-112 17-96Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-6.5-118H6.5V-126H-6.5Z")
+    aarya.figure.paint(mut v, GOLD.fill, "M-5-126C-4-133-2-140 0-152C2-140 4-133 5-126Z")
+    let boss = ""
+    aarya.figure.oval(mut boss, aarya.figure.pt(0.0, -154.0), 3.2, 3.2)
+    aarya.figure.paint(mut v, GOLD.fill, boss)
+    aarya.figure.stone(mut v, aarya.figure.pt(0.0, -106.0), 5.0, 5.6, GOLD)
+    // The band, with a dark edge along its top.
     aarya.figure.paint(mut v, GOLD.shade, h.band(-180.0, 180.0, BAND_LOW, BAND_HIGH, 83.0))
     aarya.figure.paint(mut v, GOLD.fill, h.band(-180.0, 180.0, BAND_LOW, BAND_HIGH, 84.5))
-    // Leaves stand along the band, the tallest at the brow.
+    // Leaves stand along the band, the tallest at the brow, with a pearl under each.
     let leaves = ""
     let pearls = ""
-    for i in 0..15u32 {
-        let round = i.to_f32() * 24.0 - 168.0
+    for i in 0..9u32 {
+        let round = i.to_f32() * 20.0 - 80.0
         let s = h.spot(round, aarya.figure.height(BAND_HIGH, round) + 1.0, 85.0)
         let k = std.f32.smoothstep(0.0, 0.25, s.depth)
         if k < 0.05 { continue }
-        let w = 10.0 * k * std.f32.max(s.narrow, 0.35)
-        let tall = (if round.abs() < 13.0 { 28.0 } else { 17.0 }) * k
+        let w = 9.0 * k * std.f32.max(s.narrow, 0.35)
+        let tall = (if round.abs() < 13.0 { 20.0 } else { 13.0 }) * k
         aarya.figure.place(mut leaves, "M", aarya.figure.pt(s.at.x - w, s.at.y + 3.0))
         aarya.figure.place(mut leaves, "Q", aarya.figure.pt(s.at.x - w, s.at.y - tall * 0.5))
         aarya.figure.place(mut leaves, " ", aarya.figure.pt(s.at.x, s.at.y - tall))
@@ -83,9 +102,9 @@ priv fn crown<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
     }
     aarya.figure.paint(mut v, GOLD.fill, leaves)
     aarya.figure.paint(mut v, aarya.figure.theme.IVORY, pearls)
-    for round in [-56.0f32, 0.0, 56.0] {
+    for round in [-48.0f32, 0.0, 48.0] {
         let s = h.spot(round, (aarya.figure.height(BAND_LOW, round) + aarya.figure.height(BAND_HIGH, round)) * 0.5 + 2.0, 86.0)
-        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, (if round == 0.0 { 12.0 } else { 7.5 }) * s.narrow, if round == 0.0 { 13.0 } else { 8.0 }, GOLD) }
+        if s.narrow > 0.1 { aarya.figure.stone(mut v, s.at, (if round == 0.0 { 9.5 } else { 6.5 }) * s.narrow, if round == 0.0 { 10.5 } else { 7.0 }, GOLD) }
     }
 }
 

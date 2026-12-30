@@ -1,126 +1,163 @@
-/// The hall where the devas gather: a pillared golden pavilion open to the dawn, a lotus dais under a
-/// radiant halo, garlands and pennants, and a floor of cloud.
+/// The hall where the devas gather, after the audience hall of the kings of Kandy: carved pillars under a
+/// painted ceiling, open to the sky behind, with brass lamps hanging between them. In the middle a lotus throne
+/// stands before an arch of makaras. A scene places its own figure on the throne.
 namespace aarya.backgrounds.tusita
 
-priv const HALO_Y: f32 = -124.0
+/// Where the floor meets the sky.
+priv const EDGE: f32 = -26.0
 
-/// The radiant halo behind the dais: slow rays and soft discs of light around a bright core.
-priv fn halo<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
-    let rays = ""
-    for i in 0..12u32 {
-        let a = i.to_f32() * 30.0 + aarya.rig.sin_deg(time * 4.0 + i.to_f32()) * 2.0
-        aarya.figure.place(mut rays, "M", aarya.figure.pt(0.0, HALO_Y))
-        aarya.figure.place(mut rays, "L", aarya.figure.pt(aarya.rig.cos_deg(a - 4.0) * 360.0, HALO_Y + aarya.rig.sin_deg(a - 4.0) * 360.0))
-        aarya.figure.place(mut rays, "L", aarya.figure.pt(aarya.rig.cos_deg(a + 4.0) * 360.0, HALO_Y + aarya.rig.sin_deg(a + 4.0) * 360.0))
-        rays.push("Z")
-    }
-    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".1", rays)
-    for (r, op) in [(200.0f32, ".08"), (150.0, ".12"), (104.0, ".18"), (64.0, ".3")] {
-        let disc = ""
-        aarya.figure.oval(mut disc, aarya.figure.pt(0.0, HALO_Y), r, r)
-        aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, op, disc)
-    }
-    let core = ""
-    aarya.figure.oval(mut core, aarya.figure.pt(0.0, HALO_Y), 40.0, 40.0)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, core)
-}
-
-/// A row of devas, each with his halo, crown and robe: sky blue, red and gold in turn.
-priv fn devas<Msg: std.Storable>(mut v: web.View<Msg>, y: f32, size: f32, skin: u32, first: f32) {
-    let halos = ""
-    let heads = ""
-    let crowns = ""
-    let blue = ""
-    let red = ""
-    let gold = ""
-    for i in 0..10u32 {
-        let x = first + i.to_f32() * 54.0
-        aarya.figure.oval(mut halos, aarya.figure.pt(x, y - 24.0 * size), 19.0 * size, 19.0 * size)
-        if i % 3 == 0 {
-            aarya.figure.capsule(mut blue, aarya.figure.pt(x, y - 6.0 * size), 12.0 * size, aarya.figure.pt(x, y + 26.0), 20.0 * size)
-        } else if i % 3 == 1 {
-            aarya.figure.capsule(mut red, aarya.figure.pt(x, y - 6.0 * size), 12.0 * size, aarya.figure.pt(x, y + 26.0), 20.0 * size)
-        } else {
-            aarya.figure.capsule(mut gold, aarya.figure.pt(x, y - 6.0 * size), 12.0 * size, aarya.figure.pt(x, y + 26.0), 20.0 * size)
-        }
-        aarya.figure.oval(mut heads, aarya.figure.pt(x, y - 22.0 * size), 11.0 * size, 11.0 * size)
-        aarya.figure.capsule(mut crowns, aarya.figure.pt(x, y - 44.0 * size), 1.5 * size, aarya.figure.pt(x, y - 32.0 * size), 8.0 * size)
-    }
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, halos)
-    aarya.figure.paint(mut v, aarya.figure.theme.SKY, blue)
-    aarya.figure.paint(mut v, aarya.figure.theme.RED, red)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, gold)
-    aarya.figure.paint(mut v, skin, heads)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, crowns)
-}
-
-/// A pillar of the pavilion: a gold shaft, fluted, on a base and under a capital.
-priv fn column<Msg: std.Storable>(mut v: web.View<Msg>, x: f32) {
-    aarya.figure.at(mut v, aarya.figure.pt(x, 4.0), 0.0, 1.0, 1.0)
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-15 0H15V-10H-15Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-9-10H9V-214H-9Z")
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.2, "M-4-10V-214M3-10V-214")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-14-214H14V-226H-14Z")
+/// A great pillar of the hall, `tall` high.
+pub fn great_pillar<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, foot: f32, tall: f32, size: f32) {
+    let shade = ""
+    aarya.figure.oval(mut shade, aarya.figure.pt(x, foot + 1.0), 9.0 * size, 2.0 * size)
+    aarya.figure.tinted(mut v, aarya.figure.theme.INK, ".14", shade)
+    aarya.figure.at(mut v, aarya.figure.pt(x, foot), 0.0, size, size)
+    let top = -tall / size
+    pillar(mut v, 0.0, 0.0, top)
+    // Carving: flutes on the shaft, a lotus on the square block in its middle, and beads under the capital.
+    let middle = top * 0.5
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 0.5, "M-1.2-10V${middle + 6.0}M1.2-10V${middle + 6.0}M-1.2,${middle - 6.0}V${top + 14.0}M1.2,${middle - 6.0}V${top + 14.0}")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-5,${middle - 5.0}H5V${middle + 5.0}H-5Z")
+    let petals = ""
+    rosette(mut petals, aarya.figure.pt(0.0, middle), 3.8, 8, 0.0, 360.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, petals)
+    aarya.figure.stroke(mut v, aarya.figure.theme.RED, 0.9, "M-3.6,${top + 13.4}H3.6M-3.6-10.4H3.6")
     v.close()
 }
 
-/// A garland swagged from (x1, y) to (x2, y), with blossoms along it and a scalloped red valance hung beneath.
-priv fn garland<Msg: std.Storable>(mut v: web.View<Msg>, x1: f32, x2: f32, y: f32, sag: f32) {
-    let line = ""
-    aarya.figure.place(mut line, "M", aarya.figure.pt(x1, y))
-    aarya.figure.place(mut line, "Q", aarya.figure.pt((x1 + x2) * 0.5, y + 2.0 * sag))
-    aarya.figure.place(mut line, " ", aarya.figure.pt(x2, y))
-    aarya.figure.stroke(mut v, aarya.figure.theme.LOTUS, 2.0, line)
+/// The painted ceiling: lotuses on deep red between gold beams, with a cloth valance under it.
+pub fn ceiling<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let edge = ""
+    aarya.figure.theme.scallops(mut edge, -290.0, -224.0, 29.0, 32.0, 20)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 4.0, edge)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, edge)
+    let drops = ""
+    for i in 0..20u32 { aarya.figure.theme.diamond(mut drops, -275.5 + i.to_f32() * 29.0, -215.0, 3.0) }
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, drops)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M-290-284H290V-230H-290Z")
+    let outer = ""
+    let inner = ""
+    let hearts = ""
+    let small = ""
+    for i in 0..11u32 {
+        let c = aarya.figure.pt(-290.0 + i.to_f32() * 58.0, -251.0)
+        rosette(mut outer, c, 14.0, 10, 0.0, 360.0)
+        rosette(mut inner, c, 8.0, 8, 0.0, 360.0)
+        aarya.figure.oval(mut hearts, c, 2.8, 2.8)
+        aarya.figure.theme.diamond(mut small, c.x + 29.0, c.y, 5.0)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, outer)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, inner)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, hearts)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, small)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-290-234H290V-223H-290ZM-290-272H290V-268H-290Z")
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.6, "M-290-223H290M-290-234H290")
+}
+
+/// A brass lamp on a chain that comes down from height `from`, with a flame at each end of the dish and a drop below.
+pub fn lamp_hanging<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, from: f32, y: f32, time: f32) {
+    let glow = ""
+    aarya.figure.oval(mut glow, aarya.figure.pt(x, y - 6.0), 22.0, 20.0)
+    aarya.figure.tinted(mut v, 0xff9d2e, ".3", glow)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.6, "M${x},${from}V${y - 16.0}M${x - 10.0},${y}L${x},${y - 16.0}L${x + 10.0},${y}")
+    let flames = ""
+    for s in [-1.0f32, 0.0, 1.0] {
+        let at = aarya.figure.pt(x + s * 11.0, y)
+        leaf(mut flames, at, aarya.figure.pt(at.x + aarya.rig.sin_deg(time * 190.0 + x + s * 70.0) * 1.0, y - 10.0), 1.9)
+    }
+    aarya.figure.paint(mut v, 0xff9d2e, flames)
+    aarya.figure.at(mut v, aarya.figure.pt(x, y), 0.0, 1.0, 1.0)
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-15-1H15C13 6 6 8 3 9L0 16-3 9C-6 8-13 6-15-1Z")
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.2, "M-15-1H15M-9 5H9")
+    v.close()
+}
+
+/// A garland of flowers hung between two pillars.
+priv fn garland<Msg: std.Storable>(mut v: web.View<Msg>, from: f32, to: f32, y: f32, sag: f32) {
     let pink = ""
     let gold = ""
-    for i in 1..9u32 {
-        let t = i.to_f32() / 9.0
-        let p = aarya.figure.pt(x1 + (x2 - x1) * t, y + 4.0 * sag * t * (1.0 - t))
-        if i % 2 == 0 {
-            aarya.figure.oval(mut pink, p, 3.6, 3.6)
-        } else {
-            aarya.figure.oval(mut gold, p, 3.6, 3.6)
-        }
+    let ivory = ""
+    for i in 0..15u32 {
+        let t = i.to_f32() / 14.0
+        let p = aarya.figure.pt(std.f32.lerp(from, to, t), y + 4.0 * sag * t * (1.0 - t))
+        if i % 3 == 0 { aarya.figure.oval(mut gold, p, 4.4, 4.4) } else if i % 3 == 1 { aarya.figure.oval(mut pink, p, 4.8, 4.8) } else { aarya.figure.oval(mut ivory, p, 4.4, 4.4) }
     }
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, ivory)
     aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, pink)
     aarya.figure.paint(mut v, aarya.figure.theme.GOLD, gold)
-    let valance = ""
-    aarya.figure.theme.scallops(mut valance, x1, y, (x2 - x1) / 6.0, 14.0, 6)
-    aarya.figure.stroke(mut v, aarya.figure.theme.RED, 3.0, valance)
 }
 
-/// The pavilion's entablature: a gold beam, striped in red, with a curved underside.
-priv fn beam<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-290-250H290V-232C150-222-150-222-290-232Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-290-244H290V-240H-290Z")
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 2.0, "M-290-232C-150-222 150-222 290-232")
+/// The polished floor, its joints running to the throne, and a low rail at its far edge.
+priv fn hall_floor<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let posts = ""
+    for i in 0..30u32 { aarya.figure.capsule(mut posts, aarya.figure.pt(-287.0 + i.to_f32() * 19.8, EDGE), 1.7, aarya.figure.pt(-287.0 + i.to_f32() * 19.8, EDGE - 15.0), 1.7) }
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, posts)
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 3.6, "M-290,${EDGE - 17.0}H290")
+    aarya.figure.paint(mut v, 0xf9dfa2, "M-290,${EDGE}H290V68H-290Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M-290,${EDGE}H290V${EDGE + 3.0}H-290Z")
+    let joints = ""
+    for i in 0..15u32 {
+        let k = i.to_f32() - 7.0
+        aarya.figure.place(mut joints, "M", aarya.figure.pt(k * 34.0, EDGE + 3.0))
+        aarya.figure.place(mut joints, "L", aarya.figure.pt(k * 72.0, 62.0))
+    }
+    for y in [-12.0f32, 8.0, 36.0] {
+        aarya.figure.place(mut joints, "M", aarya.figure.pt(-290.0, y))
+        aarya.figure.place(mut joints, "L", aarya.figure.pt(290.0, y))
+    }
+    aarya.figure.stroke(mut v, 0xeec983, 1.4, joints)
 }
 
-/// The floor of pale gold, and the stone dais under the throne in front of it.
-priv fn dais<Msg: std.Storable>(mut v: web.View<Msg>) {
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-290 4C-150-4 150-4 290 4V68H-290Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-290 22C-150 14 150 14 290 22V68H-290Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-150 0H150V12H-150Z")
-    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-120-10H120V0H-120Z")
-    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 1.4, "M-150 0H150M-120-10H120")
+/// The throne: a brocade panel under the great arch, and a lotus in full bloom on a stepped base.
+priv fn throne<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let light = ""
+    aarya.figure.oval(mut light, aarya.figure.pt(0.0, -104.0), 122.0, 112.0)
+    aarya.figure.tinted(mut v, aarya.figure.theme.GOLD_TINT, ".6", light)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-46 0V-84H46V0Z")
+    let cloth = ""
+    for r in 0..5u32 { for c in 0..5u32 { aarya.figure.theme.diamond(mut cloth, -32.0 + c.to_f32() * 16.0, -74.0 + r.to_f32() * 15.0, 3.4) } }
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, cloth)
+    for x in [-50.0f32, 50.0] { great_pillar(mut v, x, 2.0, 84.0, 1.5) }
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, -88.0), 0.0, 1.8, 1.8)
+    torana(mut v)
+    v.close()
+    // Three steps, each edged with gold, and the moonstone before them.
+    moonstone(mut v, 24.0)
+    for (half, y) in [(66.0f32, 0.0f32), (80.0, 8.0), (94.0, 16.0)] {
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M${-half},${y}H${half}V${y + 9.0}H${-half}Z")
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M${-half - 2.0},${y - 1.0}H${half + 2.0}V${y + 3.0}H${-half - 2.0}Z")
+    }
+    // The lotus opens in three rounds of petals, the nearest the palest.
+    for (count, long, wide, low, ink) in [(9u32, 58.0f32, 8.0f32, 8.0f32, 0xd9708au32), (8, 48.0, 7.6, 12.0, aarya.figure.theme.LOTUS), (7, 35.0, 6.6, 18.0, aarya.figure.theme.LOTUS_TINT)] {
+        let petals = ""
+        for i in 0..count {
+            let a = low + (180.0 - low * 2.0) * i.to_f32() / (count - 1).to_f32()
+            leaf(mut petals, aarya.figure.pt(aarya.rig.cos_deg(a) * 10.0, -3.0), aarya.figure.pt(aarya.rig.cos_deg(a) * long * 1.12, -4.0 - aarya.rig.sin_deg(a) * long * 0.74), wide)
+        }
+        aarya.figure.stroke(mut v, 0xb9526c, 1.8, petals)
+        aarya.figure.paint(mut v, ink, petals)
+    }
+    aarya.figure.paint(mut v, aarya.figure.theme.LEAF, "M-46-3C-30 4 30 4 46-3 30-7-30-7-46-3Z")
 }
 
-/// The devas gather in the golden hall, with the dais and throne at its heart.
-pub fn assembly<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
+/// The hall, with the people that `crowd` makes standing on each side and turned to the throne.
+pub fn assembly<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
     aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
     far_clouds(mut v, time)
     aarya.figure.group(mut v, "hall") { v =>
-        halo(mut v, time)
-        devas(mut v, -62.0, 0.8, 0xf3d9c4, -262.0)
-        devas(mut v, -30.0, 1.0, 0xf1ceb0, -238.0)
-        beam(mut v)
-        for x in [-236.0f32, -150.0, 150.0, 236.0] { column(mut v, x) }
-        garland(mut v, -236.0, -150.0, -226.0, 22.0)
-        garland(mut v, 150.0, 236.0, -226.0, 22.0)
-        dais(mut v)
-        lotus_bloom(mut v, 0.0, -4.0, 2.2, aarya.figure.theme.LOTUS)
-        for (x, y, size, pace) in [(-232.0f32, 40.0f32, 1.2f32, 8.0f32), (-70.0, 46.0, 1.3, 11.0), (96.0, 44.0, 1.3, 9.0), (240.0, 40.0, 1.2, 12.0)] {
-            cloud(mut v, x + aarya.rig.sin_deg(time * pace) * 5.0, y, size, aarya.figure.theme.IVORY, aarya.figure.theme.LOTUS_TINT)
+        kept(mut v, 21, 1) { v =>
+            hall_floor(mut v)
+            // The far row of pillars is smaller, and the near one frames the hall.
+            for x in [-206.0f32, -116.0, 116.0, 206.0] { great_pillar(mut v, x, EDGE + 6.0, 204.0, 1.7) }
+            for (from, to) in [(-206.0f32, -116.0f32), (116.0, 206.0)] { garland(mut v, from, to, -190.0, 17.0) }
         }
+        for x in [-161.0f32, 161.0] { lamp_hanging(mut v, x, -206.0, -142.0, time) }
+        kept(mut v, 22, 1) { v => throne(mut v) }
+        row(mut v, -236.0, -112.0, -8.0, 0.3, 36.0, 2, crowd + 3.0, time)
+        row(mut v, 112.0, 236.0, -8.0, 0.3, -36.0, 2, crowd + 11.0, time)
+        kept(mut v, 23, 1) { v => for x in [-278.0f32, 278.0] { great_pillar(mut v, x, 26.0, 252.0, 2.7) } }
+        row(mut v, -272.0, -98.0, 24.0, 0.37, 36.0, 3, crowd + 23.0, time)
+        row(mut v, 98.0, 272.0, 24.0, 0.37, -36.0, 3, crowd + 37.0, time)
+        kept(mut v, 24, 1) { v => ceiling(mut v) }
     }
 }

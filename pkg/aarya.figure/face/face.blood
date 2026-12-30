@@ -14,9 +14,16 @@ pub struct FaceLook {
     pub lash: f32 = 0.0
     pub brow_width: f32 = 5.0
     pub mouth: f32 = 14.0
+    /// What makes a face its own: the size of the eyes and how far apart they are, in degrees from the nose;
+    /// how high the brows sit and how much their outer ends rise; and the size of the nose and the cheeks.
+    pub eye: f32 = 1.0
+    pub apart: f32 = 25.0
+    pub brow_up: f32 = 0.0
+    pub brow_tilt: f32 = 0.0
+    pub nose: f32 = 1.0
+    pub cheek: f32 = 1.0
 }
 
-priv const EYE_ROUND: f32 = 25.0
 priv const EYE_UP: f32 = -7.0
 
 pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Pose, mouth: aarya.rig.Mouth, look: FaceLook) {
@@ -25,14 +32,14 @@ pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Po
         let s = h.spot(side * 43.0, -25.0, SKULL)
         let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
         let cheek = ""
-        oval(mut cheek, s.at, 11.0 * std.f32.max(s.narrow, 0.0) * k, 8.0 * k)
+        oval(mut cheek, s.at, 11.0 * look.cheek * std.f32.max(s.narrow, 0.0) * k, 8.0 * look.cheek * k)
         paint(mut v, look.blush, cheek)
     }
     group(mut v, "nose") { v =>
         let s = h.spot(0.0, -17.0, SKULL + 1.0)
         let k = std.f32.smoothstep(-0.1, 0.2, s.narrow)
         let d = ""
-        oval(mut d, s.at, 6.5 * k, 5.0 * k)
+        oval(mut d, s.at, 6.5 * look.nose * k, 5.0 * look.nose * k)
         // In profile the nose stands out from the face, so it takes the colour of the skin.
         paint(mut v, blend_colour(look.skin.fill, look.skin.shade, std.f32.smoothstep(0.3, 0.7, s.narrow)), d)
     }
@@ -41,16 +48,16 @@ pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Po
 }
 
 priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, side: f32, pose: aarya.rig.Pose, look: FaceLook) {
-    let s = h.spot(side * EYE_ROUND + pose.v[aarya.rig.LOOK_X] * 3.5, EYE_UP - pose.v[aarya.rig.LOOK_Y] * 3.0, SKULL)
+    let s = h.spot(side * look.apart + pose.v[aarya.rig.LOOK_X] * 3.5, EYE_UP - pose.v[aarya.rig.LOOK_Y] * 3.0, SKULL)
     // The far eye thins out as it goes round the edge, so it never blinks in and out.
     let near = std.f32.smoothstep(0.02, 0.3, s.narrow)
     if near < 0.02 { return }
     let lids = pose.v[aarya.rig.LIDS]
     let smile = pose.v[aarya.rig.SMILE]
     let shut = std.f32.max(lids, look.lowered * (1.0 - lids) + lids)
-    let w = 10.0 * std.f32.min(s.narrow + 0.12, 1.0) * near
+    let w = 10.0 * look.eye * std.f32.min(s.narrow + 0.12, 1.0) * near
     if shut < 0.84 {
-        let tall = 13.5 * (1.0 - shut)
+        let tall = 13.5 * look.eye * (1.0 - shut)
         let ball = ""
         oval(mut ball, pt(s.at.x, s.at.y + 13.5 * std.f32.max(shut, 0.0) * 0.5), w * (1.0 + std.f32.max(-shut, 0.0) * 0.4), tall)
         paint(mut v, look.ink, ball)
@@ -77,11 +84,11 @@ priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, side: f32, pose: a
         place(mut d, " ", pt(s.at.x + out * (1.2 + look.lash * 0.08), y - look.lash * near))
         stroke(mut v, look.ink, 3.6 * near, d)
     }
-    let up = 15.0 + pose.v[aarya.rig.BROWS] * 5.0
+    let up = 15.0 + look.brow_up + pose.v[aarya.rig.BROWS] * 5.0
     let sad = pose.v[aarya.rig.SAD]
-    let inner = h.spot(side * 13.0, up + sad * 6.0, SKULL).at
-    let middle = h.spot(side * 25.0, up + 6.0, SKULL).at
-    let outer = h.spot(side * 38.0, up - 1.0 - sad * 5.0, SKULL).at
+    let inner = h.spot(side * (look.apart - 12.0), up - look.brow_tilt * 0.5 + sad * 6.0, SKULL).at
+    let middle = h.spot(side * look.apart, up + 6.0, SKULL).at
+    let outer = h.spot(side * (look.apart + 13.0), up - 1.0 + look.brow_tilt - sad * 5.0, SKULL).at
     let brow = ""
     place(mut brow, "M", inner)
     place(mut brow, "Q", middle)
@@ -122,7 +129,8 @@ pub fn ears<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, skin: Tint, behind
         group(mut v, if behind { "ear-behind-$side" } else { "ear-$side" }) { v =>
             let s = h.spot(if side == 0 { -92.0 } else { 92.0 }, -10.0, SKULL + 1.0)
             let shown = std.f32.smoothstep(-0.55, -0.15, s.depth)
-            let k = if behind { shown } else { shown * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
+            // The far ear is hidden by the face well before it has shrunk away.
+            let k = if behind { shown } else { std.f32.smoothstep(-0.4, -0.1, s.depth) * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
             if k > 0.03 {
                 let d = ""
                 oval(mut d, s.at, 11.5 * k, 14.0 * k)

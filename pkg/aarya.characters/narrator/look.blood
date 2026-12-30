@@ -4,11 +4,11 @@ namespace aarya.characters.narrator
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 13.0, thigh: 48.0, shin: 43.0, ankle: 11.0, foot: 13.0, sole: 8.0, toe: 7.0,
-    waist: 28.0, shoulder: 42.0, shoulder_out: 25.0, neck: 50.0, head: 57.0,
+    waist: 28.0, shoulder: 36.5, shoulder_out: 28.5, neck: 50.0, head: 50.0,
     upper_arm: 40.0, forearm: 37.0, seat: 24.0, knee: 15.0,
 }
 
-priv const HEAD_SIZE: f32 = 0.70
+priv const HEAD_SIZE: f32 = 0.62
 
 priv const SKIN: aarya.figure.Tint = .{ fill: 0xe0a878, shade: 0xbf8353 }
 priv const COTTON: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
@@ -30,7 +30,7 @@ pub fn unit() -> f32 { 164.0 * HEAD_SIZE }
 pub fn girths() -> Vec<aarya.figure.Girth> {
     let table: [(f32, f32, f32, f32); 11] = [
         (-130.0, 45.0, 37.0, 0.0), (-90.0, 40.0, 33.0, 0.0), (-50.0, 37.0, 31.0, 0.0), (-24.0, 34.0, 28.0, 0.0), (0.0, 26.0, 22.0, 0.0), (8.0, 25.0, 20.0, 0.0),
-        (26.0, 29.0, 23.0, 3.0), (36.0, 29.0, 21.0, 1.0), (43.0, 23.0, 16.0, 0.0), (49.0, 11.0, 11.0, 0.0), (60.0, 10.0, 10.0, 0.0),
+        (26.0, 29.0, 23.0, 3.0), (36.0, 30.0, 21.0, 1.0), (43.0, 25.0, 16.0, 0.0), (49.0, 11.0, 11.0, 0.0), (60.0, 10.0, 10.0, 0.0),
     ]
     [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
 }
