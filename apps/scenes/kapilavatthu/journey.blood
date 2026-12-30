@@ -2,7 +2,7 @@
 /// had made plain and decked with plantain arches, full waterpots and banners, and turns aside into
 /// the sal grove between the two cities.
 ///
-/// Source: Jātaka Nidāna, Avidūrenidāna (J i.52), a commentary.
+/// Source: J─ütaka Nid─üna, Avid┼½renid─üna (J i.52), a commentary.
 namespace aarya.scenes.kapilavatthu
 
 /// She walks to screen right.
@@ -12,12 +12,17 @@ pub const WALK_FACING: f32 = 74.0
 pub const WALKER: f32 = 0.72
 pub const WALKER_X: f32 = -46.0
 
+// How the narrator opens the journey.
+priv fn journey_opening() -> aarya.scenes.Line {
+    aarya.scenes.Line { sinhala: "ගමන", pali: "Lumbini", english: "When ten months had passed, it was time for Queen Maha Maya to visit her family in Devadaha.", meaning: "When ten months had passed, it was time for Queen Maha Maya to visit her family in Devadaha." }
+}
+
 priv fn journey_lines() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "දෙව්දහ බලා", pali: "Devadahaṁ", english: "Ten months gone, the queen asks to go to Devadaha, the city of her own people." },
-        aarya.scenes.Line { sinhala: "සැරසූ මග", pali: "Alaṅkato maggo", english: "The king has the road made plain and decked with plantain arches, full waterpots and banners." },
-        aarya.scenes.Line { sinhala: "ලුම්බිණි සල් උයන", pali: "Lumbinivanaṁ", english: "Between the two cities stands the Lumbini grove, in flower from its roots to its topmost branches." },
-        aarya.scenes.Line { sinhala: "උයනට ඇතුළු විය", pali: "Vanaṁ pāvisi", english: "She wishes to rest among the sal trees, and the company turns in." },
+        aarya.scenes.Line { sinhala: "ÓÂ»ÓÀÖÓÀÇÓÀèÓÂ»ÓÀä ÓÂÂÓÂ¢ÓÀÅ", pali: "Devadahaß╣ü", english: "Ten months gone, the queen asks to go to Devadaha, the city of her own people.", meaning: "Ten months gone, the queen asks to go to Devadaha, the city of her own people." },
+        aarya.scenes.Line { sinhala: "ÓÀâÓÀÉÓÂ╗ÓÀâÓÀû ÓÂ©ÓÂ£", pali: "Alaß╣àkato maggo", english: "The king has the road made plain and decked with plantain arches, full waterpots and banners.", meaning: "The king has the road made plain and decked with plantain arches, full waterpots and banners." },
+        aarya.scenes.Line { sinhala: "ÓÂ¢ÓÀöÓÂ©ÓÀèÓÂÂÓÀÆÓÂ½ÓÀÆ ÓÀâÓÂ¢ÓÀè ÓÂïÓÂ║ÓÂ▒", pali: "Lumbinivanaß╣ü", english: "Between the two cities stands the Lumbini grove, in flower from its roots to its topmost branches.", meaning: "Between the two cities stands the Lumbini grove, in flower from its roots to its topmost branches." },
+        aarya.scenes.Line { sinhala: "ÓÂïÓÂ║ÓÂ▒ÓÂº ÓÂçÓÂ¡ÓÀöÓÀàÓÀö ÓÀÇÓÀÆÓÂ║", pali: "Vanaß╣ü p─üvisi", english: "She wishes to rest among the sal trees, and the company turns in.", meaning: "She wishes to rest among the sal trees, and the company turns in." },
     ]
 }
 
@@ -36,3 +41,38 @@ pub fn travel_at(time: f32) -> f32 {
 
 /// How far the grove has come up round her, from 0 to 1.
 pub fn grove_at(time: f32) -> f32 { std.f32.smoothstep(ARRIVES - 3.4, ARRIVES + 1.4, time) }
+
+priv fn journey_questions() -> Vec<aarya.scenes.Ask> {
+    [
+        aarya.scenes.Ask {
+            after: 1, right: 1
+            line: aarya.scenes.Line { sinhala: "කොහෙද?", pali: "", english: "Where did the queen ask to go?", meaning: "මහමායා දේවිය කොහෙට යන්න කැමති වූවාද?" }
+            choices: [aarya.scenes.Choice { text: "To Tusita", meaning: "තුසිතයට" }, aarya.scenes.Choice { text: "To Devadaha", meaning: "දේවදහයට" }, aarya.scenes.Choice { text: "To the sea", meaning: "මුහුදට" }]
+        },
+        aarya.scenes.Ask {
+            after: 3, right: 0
+            line: aarya.scenes.Line { sinhala: "මොකක්ද?", pali: "", english: "What stood between the two cities?", meaning: "නගර දෙක අතර තිබුණේ කුමක්ද?" }
+            choices: [aarya.scenes.Choice { text: "The Lumbini grove", meaning: "ලුම්බිණි වනය" }, aarya.scenes.Choice { text: "A desert", meaning: "කාන්තාරයක්" }, aarya.scenes.Choice { text: "A river", meaning: "ගඟක්" }]
+        },
+    ]
+}
+
+/// The journey as the narrator tells it.
+pub fn journey_lesson() -> aarya.scenes.Script {
+    let s = journey_script()
+    s.lines.insert(0, journey_opening()) ?? ()
+    s.asks = journey_questions()
+    s.voice = journey_voice()
+    s
+}
+
+/// The queen walks the road, then stands in the grove.
+pub fn journey_cue(step: u64) -> aarya.scenes.Cue {
+    if step <= 2 { aarya.scenes.Cue { who: .MahaMaya, act: "Walk", facing: WALK_FACING } }
+    else { aarya.scenes.Cue { who: .MahaMaya, act: "Stand", facing: 18.0 } }
+}
+
+/// A simple picture for the told journey lesson.
+pub fn journey_show<Msg: std.Storable>(mut v: web.View<Msg>, _step: u64, _shot: aarya.rig.Shot, time: f32) {
+    aarya.backgrounds.kapilavatthu.road(mut v, travel_at(time))
+}

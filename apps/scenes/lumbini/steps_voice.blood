@@ -1,0 +1,82 @@
+/// When each English word is said. Written by scripts/voice.py; do not edit.
+namespace aarya.scenes.lumbini
+
+pub fn steps_voice() -> Vec<Vec<aarya.rig.Spoken>> {
+    [
+        [
+            aarya.rig.Spoken { text: "The", from: 0.150, until: 0.230 },
+            aarya.rig.Spoken { text: "newborn", from: 0.290, until: 0.651 },
+            aarya.rig.Spoken { text: "Bodhisatta", from: 0.751, until: 1.232 },
+            aarya.rig.Spoken { text: "stood,", from: 1.292, until: 1.553 },
+            aarya.rig.Spoken { text: "took", from: 1.934, until: 2.074 },
+            aarya.rig.Spoken { text: "seven", from: 2.154, until: 2.415 },
+            aarya.rig.Spoken { text: "steps,", from: 2.515, until: 2.856 },
+            aarya.rig.Spoken { text: "and", from: 3.016, until: 3.096 },
+            aarya.rig.Spoken { text: "spoke", from: 3.176, until: 3.417 },
+            aarya.rig.Spoken { text: "these", from: 3.477, until: 3.637 },
+            aarya.rig.Spoken { text: "words.", from: 3.697, until: 3.998 },
+        ],
+        [
+            aarya.rig.Spoken { text: "I", from: 0.150, until: 0.170 },
+            aarya.rig.Spoken { text: "am", from: 0.311, until: 0.371 },
+            aarya.rig.Spoken { text: "the", from: 0.472, until: 0.552 },
+            aarya.rig.Spoken { text: "foremost", from: 0.652, until: 1.235 },
+            aarya.rig.Spoken { text: "in", from: 1.516, until: 1.557 },
+            aarya.rig.Spoken { text: "the", from: 1.617, until: 1.677 },
+            aarya.rig.Spoken { text: "world!", from: 1.738, until: 2.059 },
+        ],
+        [
+            aarya.rig.Spoken { text: "I", from: 0.150, until: 0.170 },
+            aarya.rig.Spoken { text: "am", from: 0.331, until: 0.412 },
+            aarya.rig.Spoken { text: "the", from: 0.512, until: 0.613 },
+            aarya.rig.Spoken { text: "eldest", from: 0.794, until: 1.237 },
+            aarya.rig.Spoken { text: "in", from: 1.599, until: 1.639 },
+            aarya.rig.Spoken { text: "the", from: 1.699, until: 1.780 },
+            aarya.rig.Spoken { text: "world!", from: 1.820, until: 2.142 },
+        ],
+        [
+            aarya.rig.Spoken { text: "I", from: 0.150, until: 0.170 },
+            aarya.rig.Spoken { text: "am", from: 0.311, until: 0.371 },
+            aarya.rig.Spoken { text: "the", from: 0.471, until: 0.571 },
+            aarya.rig.Spoken { text: "first", from: 0.652, until: 1.033 },
+            aarya.rig.Spoken { text: "in", from: 1.374, until: 1.414 },
+            aarya.rig.Spoken { text: "the", from: 1.474, until: 1.555 },
+            aarya.rig.Spoken { text: "world!", from: 1.595, until: 1.916 },
+        ],
+        [
+            aarya.rig.Spoken { text: "This", from: 0.150, until: 0.351 },
+            aarya.rig.Spoken { text: "is", from: 0.632, until: 0.693 },
+            aarya.rig.Spoken { text: "my", from: 0.773, until: 0.874 },
+            aarya.rig.Spoken { text: "last", from: 0.974, until: 1.356 },
+            aarya.rig.Spoken { text: "rebirth;", from: 1.517, until: 1.999 },
+        ],
+        [
+            aarya.rig.Spoken { text: "now", from: 0.150, until: 0.351 },
+            aarya.rig.Spoken { text: "there", from: 0.752, until: 0.893 },
+            aarya.rig.Spoken { text: "will", from: 0.933, until: 1.054 },
+            aarya.rig.Spoken { text: "be", from: 1.094, until: 1.154 },
+            aarya.rig.Spoken { text: "no", from: 1.254, until: 1.395 },
+            aarya.rig.Spoken { text: "more", from: 1.576, until: 1.736 },
+            aarya.rig.Spoken { text: "future", from: 1.817, until: 2.178 },
+            aarya.rig.Spoken { text: "lives.", from: 2.258, until: 2.720 },
+        ],
+        [
+            aarya.rig.Spoken { text: "How", from: 0.150, until: 0.251 },
+            aarya.rig.Spoken { text: "many", from: 0.311, until: 0.473 },
+            aarya.rig.Spoken { text: "steps", from: 0.533, until: 0.816 },
+            aarya.rig.Spoken { text: "did", from: 0.856, until: 0.978 },
+            aarya.rig.Spoken { text: "he", from: 1.018, until: 1.078 },
+            aarya.rig.Spoken { text: "take?", from: 1.139, until: 1.401 },
+        ],
+        [
+            aarya.rig.Spoken { text: "What", from: 0.150, until: 0.271 },
+            aarya.rig.Spoken { text: "did", from: 0.311, until: 0.412 },
+            aarya.rig.Spoken { text: "he", from: 0.453, until: 0.513 },
+            aarya.rig.Spoken { text: "say", from: 0.574, until: 0.735 },
+            aarya.rig.Spoken { text: "this", from: 0.795, until: 0.937 },
+            aarya.rig.Spoken { text: "birth", from: 0.997, until: 1.239 },
+            aarya.rig.Spoken { text: "would", from: 1.279, until: 1.421 },
+            aarya.rig.Spoken { text: "be?", from: 1.461, until: 1.703 },
+        ],
+    ]
+}

@@ -52,6 +52,9 @@ UNIT = "birth-of-the-buddha"
 LESSONS = {
     "five-observations": ("aarya.scenes.tusita", ROOT / "apps/scenes/tusita/five_observations.blood", "voice"),
     "mahamayas-dream": ("aarya.scenes.kapilavatthu", ROOT / "apps/scenes/kapilavatthu/dream.blood", "dream_voice"),
+    "journey-to-lumbini": ("aarya.scenes.kapilavatthu", ROOT / "apps/scenes/kapilavatthu/journey.blood", "journey_voice"),
+    "birth-in-the-sal-grove": ("aarya.scenes.lumbini", ROOT / "apps/scenes/lumbini/birth.blood", "birth_voice"),
+    "seven-steps": ("aarya.scenes.lumbini", ROOT / "apps/scenes/lumbini/seven_steps.blood", "steps_voice"),
 }
 
 # Proper pronunciations for names/terms Kokoro's default G2P misreads.
