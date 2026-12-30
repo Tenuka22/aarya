@@ -74,6 +74,11 @@ priv fn controls(s: State, mut v: web.View<Msg>) {
         }
         v.fieldset { v =>
             v.legend { v => v.text("Voice") }
+            if s.model.voice() is .Some(voice) {
+                let sample = s.model.sample() ?? ""
+                v.p { v => v.class("note"); v.text(voice) }
+                v.p { v => v.class("note"); v.text("\"${sample}\"") }
+            }
             pick(mut v, "Move the lips", s.actor.speech.on, .Speak)
         }
         v.fieldset { v =>
