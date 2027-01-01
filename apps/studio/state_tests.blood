@@ -27,6 +27,14 @@ test "talking moves the lips only while it lasts" {
     assert !s.actor.speech.on
 }
 
+test "the Speak button plays the voice and stops it again" {
+    let s = start("")
+    send(mut s, .Speak)
+    assert s.actor.speech.on
+    send(mut s, .Speak)
+    assert !s.actor.speech.on
+}
+
 test "lips keep moving through a change of state" {
     let s = start("")
     send(mut s, .Speak)

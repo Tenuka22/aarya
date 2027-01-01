@@ -8,7 +8,7 @@ Package {
         Dep { name: "aarya.backgrounds", source: .Path { path: "../../pkg/aarya.backgrounds" }, caps: [] }
         Dep { name: "aarya.characters", source: .Path { path: "../../pkg/aarya.characters" }, caps: [] }
         Dep { name: "aarya.design", source: .Path { path: "../design" }, caps: [] }
-        Dep { name: "aarya.places", source: .Path { path: "../places" }, caps: [] }
+        Dep { name: "aarya.figure", source: .Path { path: "../../pkg/aarya.figure" }, caps: [] }
         Dep { name: "aarya.rig", source: .Path { path: "../../pkg/aarya.rig" }, caps: [] }
         Dep { name: "aarya.scenes", source: .Path { path: "../scenes" }, caps: [] }
         Dep { name: "aarya.studio", source: .Path { path: "../studio" }, caps: [] }

@@ -24,10 +24,23 @@ pub struct FaceLook {
     pub cheek: f32 = 1.0
 }
 
+/// Fuller cheeks: a soft light patch on each, so the face reads as round rather than flat. Every character's
+/// face calls it at its own cheek position `round` degrees from the nose.
+pub fn cheek_light<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, skin: Tint, round: f32) {
+    for side in [-1.0f32, 1.0] {
+        let s = h.spot(side * round, -26.0, SKULL)
+        let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
+        let d = ""
+        oval(mut d, s.at, 9.0 * std.f32.max(s.narrow, 0.0) * k, 6.5 * k)
+        paint(mut v, blend_colour(skin.fill, 0xffffff, 0.45), d)
+    }
+}
+
 priv const EYE_UP: f32 = -7.0
 
 pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Pose, mouth: aarya.rig.Mouth, look: FaceLook) {
-    paint(mut v, look.skin.fill, skull(SKULL))
+    paint(mut v, look.skin.face_at(), skull(SKULL))
+    cheek_light(mut v, h, look.skin, 43.0)
     for side in [-1.0f32, 1.0] {
         let s = h.spot(side * 43.0, -25.0, SKULL)
         let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
@@ -43,7 +56,7 @@ pub fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, pose: aarya.rig.Po
         // In profile the nose stands out from the face, so it takes the colour of the skin.
         paint(mut v, blend_colour(look.skin.fill, look.skin.shade, std.f32.smoothstep(0.3, 0.7, s.narrow)), d)
     }
-    group(mut v, "lips") { v => lips(mut v, h, pose.v[aarya.rig.SMILE], mouth, look) }
+    group(mut v, "lips") { v => lips(mut v, h, -36.0, pose.v[aarya.rig.SMILE], mouth, look) }
     for side in [-1.0f32, 1.0] { group(mut v, if side < 0.0 { "eye-r" } else { "eye-l" }) { v => eye(mut v, h, side, pose, look) } }
 }
 
@@ -96,20 +109,25 @@ priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, side: f32, pose: a
     stroke(mut v, look.brow, look.brow_width * near, brow)
 }
 
-/// One shape for every mouth: shut, its two edges meet in a line.
-priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, smile: f32, mouth: aarya.rig.Mouth, look: FaceLook) {
-    let s = h.spot(0.0, -36.0, SKULL)
+/// The mouth of every character, `up` degrees from the middle of the head. Shut, its two edges meet in a line; open,
+/// it shows the teeth under the upper lip and the tongue, and a narrow mouth is a round one.
+pub fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, up: f32, smile: f32, mouth: aarya.rig.Mouth, look: FaceLook) {
+    let s = h.spot(0.0, up, SKULL)
     let near = std.f32.smoothstep(-0.05, 0.3, s.narrow)
     if near < 0.02 { return }
-    let half = look.mouth * std.f32.max(s.narrow, 0.25) * (1.0 + mouth.wide * 0.5 + smile * 0.16) * near
+    let half = look.mouth * std.f32.max(s.narrow, 0.25) * (1.0 + mouth.wide * 0.6 + smile * 0.16) * near
+    let round = aarya.rig.clamp01(-mouth.wide * 1.6)
     // From the side only the near half shows, so it moves in from the edge.
     let c = pt(s.at.x - half * 0.9 * (1.0 - std.f32.max(s.narrow, 0.0)), s.at.y)
-    let corner = c.y - smile * 3.4
-    let top = c.y + smile * 5.0 * (1.0 - mouth.open * 0.8) - mouth.open * 4.0
-    let low = c.y + smile * 5.0 + mouth.open * 25.0
+    // The jaw drops no further than the chin. A round mouth is an oval: its corners stand midway between its edges.
+    let top = c.y + smile * 5.0 * (1.0 - mouth.open * 0.8) * (1.0 - round) - mouth.open * (5.0 + round * 4.0)
+    let low = c.y + smile * 5.0 * (1.0 - mouth.open * 0.6) + mouth.open * 18.0
+    let corner = std.f32.lerp(c.y - smile * 3.4, (top + low) * 0.5, round * aarya.rig.clamp01(mouth.open * 4.0))
+    let arch = std.f32.lerp(0.34, 0.9, round)
     let d = ""
     place(mut d, "M", pt(c.x - half, corner))
-    place(mut d, "Q", pt(c.x, top))
+    place(mut d, "C", pt(c.x - half * arch, top))
+    place(mut d, " ", pt(c.x + half * arch, top))
     place(mut d, " ", pt(c.x + half, corner))
     place(mut d, "C", pt(c.x + half * 0.8, low))
     place(mut d, " ", pt(c.x - half * 0.8, low))
@@ -117,8 +135,25 @@ priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: Head, smile: f32, mouth
     d.push("Z")
     paint(mut v, 0x7a2430, d)
     let tongue = ""
-    if mouth.open > 0.3 { oval(mut tongue, pt(c.x, std.f32.lerp(corner, low, 0.6)), half * 0.46, (low - corner) * 0.13) }
+    if mouth.open > 0.2 {
+        let size = 0.6 + mouth.tongue * 0.4
+        oval(mut tongue, pt(c.x, std.f32.lerp(corner, low, 0.62 - mouth.tongue * 0.1)), half * 0.5 * size, (low - corner) * 0.15 * size)
+    }
     paint(mut v, 0xf0857d, tongue)
+    // The upper teeth hang from the upper lip, so they follow its curve.
+    let teeth = ""
+    let shown = mouth.teeth * std.f32.smoothstep(0.08, 0.2, mouth.open) * std.f32.min(7.0, 2.0 + mouth.open * 8.0)
+    if shown > 0.4 {
+        place(mut teeth, "M", pt(c.x - half * 0.86, corner))
+        place(mut teeth, "C", pt(c.x - half * arch, top + 1.0))
+        place(mut teeth, " ", pt(c.x + half * arch, top + 1.0))
+        place(mut teeth, " ", pt(c.x + half * 0.86, corner))
+        place(mut teeth, "C", pt(c.x + half * 0.5, top + shown * 1.4))
+        place(mut teeth, " ", pt(c.x - half * 0.5, top + shown * 1.4))
+        place(mut teeth, " ", pt(c.x - half * 0.86, corner))
+        teeth.push("Z")
+    }
+    paint(mut v, 0xfffaf2, teeth)
     stroke(mut v, look.lip, 4.2 * near, d)
 }
 

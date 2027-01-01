@@ -1,0 +1,35 @@
+/// The five great observations: Setaketu's hand and eyes move on to each view as it opens, and he gives the devas his promise.
+namespace aarya.characters.setaketu
+
+/// When the first view is due to open, how long each takes, and how many there are.
+pub const OBSERVE_FROM: f32 = 2.4
+pub const OBSERVE_EACH: f32 = 4.6
+pub const OBSERVE_LINES: u64 = 5
+
+/// The whole observing as poses on one timeline.
+pub fn observing(b: aarya.rig.Body) -> aarya.rig.Clip {
+    let calm = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 5.0)])
+    b.reach_both(mut calm, aarya.rig.v3(0.1, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
+    let poses: Vec<(f32, aarya.rig.Pose)> = [(0.0, calm), (OBSERVE_FROM - 1.0, calm)]
+    for i in 0..OBSERVE_LINES {
+        // His hand and his eyes move on to each view as it opens.
+        let k = i.to_f32() / 4.0
+        let look = calm.but([
+            (aarya.rig.HEAD_TURN, 14.0 + k * 22.0), (aarya.rig.HEAD_NOD, -3.0), (aarya.rig.HEAD_ROLL, if i % 2 == 0 { 3.0 } else { -2.0 }),
+            (aarya.rig.LOOK_X, 0.6), (aarya.rig.CHEST_TURN, 3.0 + k * 6.0), (aarya.rig.SHIFT, k * 5.0), (aarya.rig.SMILE, if i == 4 { 0.6 } else { 0.0 }),
+        ])
+        b.reach(mut look, 0, aarya.rig.v3(0.12, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
+        b.reach(mut look, 1, aarya.rig.v3(1.05 + k * 0.12, 0.12 - k * 0.06, 0.5), aarya.rig.v3(0.8, 0.7, 0.2))
+        let at = OBSERVE_FROM + OBSERVE_EACH * i.to_f32()
+        poses.push((at + 0.5, look))
+        // A small nod as he decides.
+        poses.push((at + OBSERVE_EACH * 0.62, look))
+        poses.push((at + OBSERVE_EACH * 0.74, look.but([(aarya.rig.HEAD_NOD, 8.0)])))
+        poses.push((at + OBSERVE_EACH * 0.88, look))
+    }
+    // The five are found, and he gives the devas his word.
+    let promise = calm.but([(aarya.rig.HEAD_NOD, 8.0), (aarya.rig.SMILE, 0.5)])
+    b.reach_both(mut promise, aarya.rig.v3(0.1, -0.12, 0.6), aarya.rig.v3(-0.12, 1.0, 0.25))
+    poses.push((OBSERVE_FROM + OBSERVE_EACH * OBSERVE_LINES.to_f32() + 0.9, promise))
+    aarya.rig.Clip.once_of(poses)
+}

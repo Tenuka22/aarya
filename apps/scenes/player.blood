@@ -1,0 +1,53 @@
+/// One on the stage of a lesson: a person in their own rig, or the elephant, who has his own bones.
+namespace aarya.scenes
+
+pub struct Player {
+    /// Theirs alone for the whole lesson, so the page can move them rather than draw someone new.
+    pub id: u64
+    pub model: aarya.characters.Model
+    /// The elephant's own player keeps a narrator here, undrawn.
+    pub actor: aarya.rig.Actor
+    moves: aarya.rig.Moves
+    pub beast: aarya.characters.elephant.Actor
+    beast_moves: aarya.rig.Moves
+}
+
+pub fn Player.new(model: aarya.characters.Model, id: u64) -> Player {
+    let who: aarya.characters.Who = match model { .Person(w) => w, .WhiteElephant => .Narrator }
+    let moves = who.moves()
+    let beast_moves = aarya.characters.elephant.moves()
+    Player {
+        id, model, actor: aarya.rig.Actor.new(who.body(), moves, 0, FACING), moves: move moves,
+        beast: aarya.characters.elephant.Actor.new(beast_moves, 0, FACING), beast_moves: move beast_moves,
+    }
+}
+
+/// Does `act` with the face of `mood`, or with the act's own face when no mood is set. With `still` the pose changes at once.
+pub fn Player.perform(mut p: Player, act: str, mood: str, still: bool) {
+    if p.model is .WhiteElephant {
+        let i = p.beast_moves.named(act) ?? 0
+        p.beast.play(p.beast_moves, i)
+        p.beast.facing = p.beast_moves.acts[i.to_u64()].facing ?? FACING
+        if still { p.beast.jump(p.beast_moves, i) }
+        return
+    }
+    let i = p.moves.named(act) ?? 0
+    p.actor.play(p.moves, i)
+    p.actor.facing = p.moves.acts[i.to_u64()].facing ?? FACING
+    if mood == "joyful" { p.actor.expression = .Joy }
+    else if mood == "awed" { p.actor.expression = .Smile }
+    else if mood == "sorrowful" { p.actor.expression = .Sad }
+    else if mood == "calm" { p.actor.expression = .Calm }
+    if still { p.actor.jump(p.moves, i) }
+}
+
+pub fn Player.hush(mut p: Player) { p.actor.speech.stop() }
+
+pub fn Player.step(mut p: Player, dt: f32) {
+    if p.model is .WhiteElephant { p.beast.step(p.beast_moves, dt) } else { p.actor.step(p.moves, dt) }
+}
+
+/// The name of the act they are in.
+pub fn Player.doing(p: Player) -> str {
+    if p.model is .WhiteElephant { p.beast_moves.acts[p.beast.machine.act.to_u64()].name.clone() } else { p.moves.acts[p.actor.machine.act.to_u64()].name.clone() }
+}

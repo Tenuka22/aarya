@@ -1,0 +1,45 @@
+/// Gotama Buddha, seated and serene: a round head with tight dark curls, warm skin, and a saffron robe. He wears no
+/// jewellery, which he gave up with the palace.
+namespace aarya.characters.buddha
+
+pub const BODY: aarya.rig.Body = aarya.rig.Body {
+    hip: 14.0, thigh: 40.0, shin: 36.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
+    waist: 26.0, shoulder: 34.5, shoulder_out: 33.0, neck: 48.0, head: 60.0,
+    upper_arm: 39.0, forearm: 36.0, seat: 24.0, knee: 15.0,
+}
+
+/// A generous head for the calm, childlike proportions of the portrait.
+priv const HEAD_SIZE: f32 = 0.88
+
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd2ae, shade: 0xe5a67e }
+priv const CREAM: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
+// The saffron of his robe: GOLD_DEEP and RED_DEEP blended, then shaded toward INK.
+priv const ROBE: aarya.figure.Tint = .{ fill: 0xa4520b, shade: 0x793a0d }
+priv const ROBE_DARK: u32 = 0x581a11
+priv const RED: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }
+priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x3e2419, shade: 0x63402c }
+priv const HAIR_LIGHT: u32 = 0x7a5138
+
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x42271c, blush: aarya.figure.theme.LOTUS, lip: 0xc46e58, brow_width: 4.2, mouth: 11.0 }
+priv const ARM: f32 = 19.0
+
+pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.8) }
+
+/// How tall the head is, hair and all.
+pub fn unit() -> f32 { 168.0 * HEAD_SIZE }
+
+/// Half width, half depth and how far forward, at heights from the waist. A soft, round build.
+pub fn girths() -> Vec<aarya.figure.Girth> {
+    let table: [(f32, f32, f32, f32); 10] = [
+        (-110.0, 47.0, 38.0, 0.0), (-60.0, 43.0, 35.0, 0.0), (-24.0, 39.0, 32.0, 0.0), (0.0, 36.0, 29.0, 1.0), (18.0, 36.0, 28.0, 2.0),
+        (32.0, 37.0, 26.0, 0.0), (40.0, 32.0, 23.0, 0.0), (45.0, 22.0, 17.0, 0.0), (49.0, 13.0, 12.0, 0.0), (60.0, 12.0, 12.0, 0.0),
+    ]
+    [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
+}
+
+/// How completely the legs are folded in a seated pose, from 0 standing to 1 cross-legged.
+pub fn seatedness(b: aarya.rig.Skeleton) -> f32 {
+    let down = (b.legs[0].upper.d.y + b.legs[1].upper.d.y) * 0.5
+    aarya.rig.clamp01((0.48 - down) / 0.4)
+}

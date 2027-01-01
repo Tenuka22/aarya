@@ -1,4 +1,4 @@
-namespace aarya.studio
+﻿namespace aarya.studio
 
 /// The part of the page a person fills, and the wider one an elephant fills.
 priv const PERSON_FRAME: str = "-145 -370 290 389"
@@ -13,6 +13,11 @@ priv fn frame(s: State) -> str {
 pub fn draw(s: State, mut v: web.View<Msg>) {
     v.main_el { v =>
         v.class("studio")
+        v.audio { v =>
+            v.id(VOICE)
+            v.attr("preload", "none")
+            v.hook_src("voice", "/voice/voice.js")
+        }
         v.h1 { v => v.text(s.model.name()) }
         controls(s, mut v)
         v.div { v =>
@@ -27,14 +32,6 @@ pub fn draw(s: State, mut v: web.View<Msg>) {
             if s.beastly() {
                 aarya.characters.elephant.draw(mut v, s.beast.bones)
             } else {
-                if s.back {
-                    let _ = v.open_svg("g")
-                    v.attr("opacity", ".55")
-                    aarya.figure.at(mut v, aarya.figure.pt(0.0, -10.0), 0.0, 1.0, 1.0)
-                    aarya.backgrounds.tusita.nandana(mut v, 0.0, 0.0)
-                    v.close()
-                    v.close()
-                }
                 let _ = v.open_svg("g")
                 v.attr("opacity", if s.rig { ".45" } else { "1" })
                 s.who.draw_as(mut v, s.actor.shot, s.dress)
@@ -87,11 +84,7 @@ priv fn controls(s: State, mut v: web.View<Msg>) {
                 v.p { v => v.class("note"); v.text(voice) }
                 v.p { v => v.class("note"); v.text("\"${sample}\"") }
             }
-            pick(mut v, "Move the lips", s.actor.speech.on, .Speak)
-        }
-        v.fieldset { v =>
-            v.legend { v => v.text("Background") }
-            pick(mut v, "Garden", s.back, .Back)
+            pick(mut v, if s.actor.speech.on { "Stop the voice" } else { "Play the voice" }, s.actor.speech.on, .Speak)
         }
         v.fieldset { v =>
             v.legend { v => v.text("Structure") }
@@ -109,3 +102,4 @@ priv fn pick(mut v: web.View<Msg>, label: str, on: bool, move msg: Msg) {
     v.text(label)
     v.close()
 }
+

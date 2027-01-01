@@ -1,0 +1,62 @@
+/// The five short lessons of the birth of the Buddha, in the order of the story, which is also the order of the path
+/// on the front page. Each lesson has one address, `/learn/<unit>/<slug>/`. To add a lesson, name it here and give it
+/// a line in each match below and a file in its folder.
+namespace aarya.scenes
+
+@derive(Copy, Eq, Show)
+pub enum Scene { FiveObservations, Dream, Journey, Birth, SevenSteps }
+
+/// In the order of the story, which is also the order of the path on the front page.
+pub const SCENES: [Scene; 5] = [.FiveObservations, .Dream, .Journey, .Birth, .SevenSteps]
+
+pub fn Scene.slug(s: Scene) -> str {
+    match s { .FiveObservations => "five-observations", .Dream => "mahamayas-dream", .Journey => "journey-to-lumbini", .Birth => "birth-in-the-sal-grove", .SevenSteps => "seven-steps" }
+}
+
+pub fn Scene.name(s: Scene) -> str {
+    match s {
+        .FiveObservations => "The five great observations"
+        .Dream => "The queen's dream"
+        .Journey => "The journey to Lumbini"
+        .Birth => "The birth"
+        .SevenSteps => "The seven steps"
+    }
+}
+
+pub fn Scene.sinhala(s: Scene) -> str {
+    match s {
+        .FiveObservations => "පඤ්ච මහා විලෝකනය"
+        .Dream => "මහාමායා දේවියගේ සිහිනය"
+        .Journey => "ලුම්බිණිය බලා ගමන"
+        .Birth => "බෝසත් උපත"
+        .SevenSteps => "සත් පියවර"
+    }
+}
+
+/// One short line on what the lesson shows, for the path on the front page.
+pub fn Scene.about(s: Scene) -> str {
+    match s {
+        .FiveObservations => "In the Tusita heaven, the Bodhisatta looks at five things before he is born for the last time."
+        .Dream => "Queen Maha Maya dreams of a white elephant, and the dream is told to the wise."
+        .Journey => "The queen sets out for her parents' city, Devadaha, and comes to the Lumbini grove."
+        .Birth => "In a sal grove, under a branch, the Bodhisatta is born."
+        .SevenSteps => "The newborn takes seven steps, and says what he is."
+    }
+}
+
+/// The unit these lessons belong to. Another unit may have a dream or a journey of its own.
+pub const UNIT: str = "birth-of-the-buddha"
+
+/// The lesson's own address, which the path on the front page opens.
+pub fn Scene.lesson(s: Scene) -> str { "/learn/$UNIT/${s.slug()}" }
+
+/// The scene after this one on the path, if there is one.
+pub fn Scene.next(s: Scene) -> Option<Scene> {
+    for i in 0..SCENES.len() { if SCENES[i] == s && i + 1 < SCENES.len() { return .Some(SCENES[i + 1]) } }
+    .None
+}
+
+pub fn Scene.from_slug(slug: str) -> Option<Scene> {
+    for s in SCENES { if s.slug() == slug { return .Some(s) } }
+    .None
+}

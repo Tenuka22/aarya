@@ -44,9 +44,9 @@ priv fn characters_page(css: str) -> web.Document {
                             match m {
                                 .Person(who) => {
                                     let moves = who.moves()
-                                    let act = if who == aarya.characters.Who.Siddhartha { moves.named("Meditate") ?? 0 } else { 0 }
+                                    let act = moves.named("Stand") ?? 0
                                     let facing = if who == aarya.characters.Who.Siddhartha { 0.0 } else { 28.0 }
-                                    who.draw(mut v, aarya.rig.Actor.new(who.body(), moves, act, facing, "").shot)
+                                    who.draw(mut v, aarya.rig.Actor.new(who.body(), moves, act, facing).shot)
                                 }
                                 .WhiteElephant => {
                                     let moves = aarya.characters.elephant.moves()
@@ -61,6 +61,167 @@ priv fn characters_page(css: str) -> web.Document {
             }
         }
     }
+}
+
+/// The pictures of the places and ideas, as the lessons show them.
+priv fn pictures_page(css: str) -> web.Document {
+    page_frame("/design/pictures", head("Pictures", "The places and ideas of the lessons, drawn as pictures.", css)) { v =>
+        v.main_el { v =>
+            v.class("places is-wide")
+            v.h1 { v => v.text("Pictures") }
+            for p in aarya.backgrounds.PLACES {
+                v.section { v =>
+                    v.class("place-group")
+                    v.h2 { v =>
+                        v.text("${p.name()} ")
+                        let _ = v.open("span")
+                        v.attr("lang", "si")
+                        v.text(p.sinhala())
+                        v.close()
+                    }
+                    v.p { v => v.text(p.about()) }
+                    v.div { v =>
+                        v.class("place-grid")
+                        for l in aarya.backgrounds.LOCATIONS { if l.place() == p { place_card(mut v, l) } }
+                    }
+                }
+            }
+            v.section { v =>
+                v.class("place-group")
+                v.h2 { v => v.text("Small pictures for answers") }
+                v.div { v =>
+                    v.class("thing-grid")
+                    for slug in aarya.backgrounds.ideas.THINGS {
+                        v.figure { v =>
+                            v.img("/pictures/$slug.svg", "") { _ => }
+                            v.el("figcaption") { v => v.text(slug) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn place_card(mut v: web.View<web.NoMsg>, l: aarya.backgrounds.Location) {
+    v.figure { v =>
+        v.class("place-card")
+        v.id(l.slug())
+        v.img(l.file(), l.about()) { _ => }
+        v.el("figcaption") { v =>
+            v.el("b") { v => v.text(l.name()) }
+            let _ = v.open("span")
+            v.attr("lang", "si")
+            v.text(l.sinhala())
+            v.close()
+            v.p { v => v.text(l.about()) }
+            for (name, address) in l.sources() { v.a(address) { v => v.text("Drawn from: $name") } }
+        }
+    }
+}
+
+/// One recording with who says it and what is heard.
+priv fn clip(mut v: web.View<web.NoMsg>, who: str, said: str, address: str) {
+    v.li { v =>
+        v.class("sound-row")
+        v.p { v =>
+            v.el("b") { v => v.text(who) }
+            v.text(" $said")
+        }
+        let _ = v.open("audio")
+        v.bool_attr("controls", true)
+        v.attr("preload", "none")
+        v.attr("src", address)
+        v.aria_label("$who: $said")
+        v.close()
+    }
+}
+
+priv fn speaker(slug: str) -> str {
+    match aarya.characters.Who.from_slug(slug) {
+        .Some(who) => who.name()
+        .None => slug
+    }
+}
+
+priv fn sound_group(mut v: web.View<web.NoMsg>, title: str, body: (mut web.View<web.NoMsg>) -> ()) {
+    v.section { v =>
+        v.class("place-group")
+        v.h2 { v => v.text(title) }
+        v.ul { v =>
+            v.class("sounds")
+            body(mut v)
+        }
+    }
+}
+
+/// Every recording the lessons and the studio play, in the order they are heard.
+priv fn sounds_page(css: str) -> web.Document {
+    page_frame("/design/sounds", head("Sounds", "Every voice and sound effect of Aarya.", css)) { v =>
+        v.main_el { v =>
+            v.class("places")
+            v.h1 { v => v.text("Sounds") }
+            sound_group(mut v, "Answer effects") { v =>
+                clip(mut v, "Right", "Rising chime, no words", "/voice/correct.mp3")
+                clip(mut v, "Wrong", "Falling chime, no words", "/voice/wrong.mp3")
+            }
+            sound_group(mut v, "What the narrator says to an answer") { v =>
+                let said = aarya.scenes.remarks()
+                for i in 0..said.len() { clip(mut v, speaker(said[i].speaker), said[i].english, "/voice/${aarya.scenes.UNIT}/remarks/${i + 1}.mp3") }
+            }
+            for s in aarya.scenes.SCENES {
+                let l = aarya.scenes.lesson_of(s)
+                let at = "/voice/${aarya.scenes.UNIT}/${s.slug()}"
+                sound_group(mut v, s.name()) { v =>
+                    for i in 0..l.lines.len() { clip(mut v, speaker(l.lines[i].speaker), l.lines[i].english, "$at/${i + 1}.mp3") }
+                    for j in 0..l.asks.len() { clip(mut v, speaker(l.asks[j].line.speaker), l.asks[j].line.english, "$at/${l.lines.len() + j + 1}.mp3") }
+                }
+            }
+            sound_group(mut v, "Character voices") { v =>
+                for m in aarya.characters.MODELS {
+                    if m is .Person(who) && m.voice() is .Some(_) { clip(mut v, who.name(), who.sample(), "/voice/characters/${who.slug()}.mp3") }
+                }
+            }
+        }
+    }
+}
+
+/// The head of a character, for an answer that names them.
+priv fn head_of(mut v: web.View<web.NoMsg>, who: aarya.characters.Who) {
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-50-50H50V50H-50Z")
+    let moves = who.moves()
+    // The infant is smaller, so he stands higher. The queen stands with a hand by her face, which would hide it.
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, if who == aarya.characters.Who.Infant { 92.0 } else { 152.0 }), 0.0, 0.66, 0.66)
+    who.draw(mut v, aarya.rig.Actor.new(who.body(), moves, moves.named(if who == aarya.characters.Who.MahaMaya { "Palms together" } else { "Stand" }) ?? 0, 0.0).shot)
+    v.close()
+}
+
+/// A small square picture, by its slug.
+priv fn small(slug: str) -> str {
+    svg_file { v =>
+        let _ = v.open_svg("svg")
+        v.attr("xmlns", "http://www.w3.org/2000/svg")
+        v.attr("viewBox", "-50 -50 100 100")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        if slug == "white-elephant" {
+            aarya.figure.paint(mut v, aarya.figure.theme.LEAF_TINT, "M-50-50H50V50H-50Z")
+            aarya.figure.at(mut v, aarya.figure.pt(-4.0, 38.0), 0.0, 0.42, 0.42)
+            aarya.characters.elephant.draw(mut v, aarya.characters.elephant.Actor.new(aarya.characters.elephant.moves(), 0, 28.0).bones)
+            v.close()
+        } else if aarya.characters.Who.from_slug(slug) is .Some(who) { head_of(mut v, who) } else { aarya.backgrounds.ideas.thing(mut v, slug) }
+        v.close()
+    }
+}
+
+/// What `draw` draws, as the text of an SVG file.
+priv fn svg_file(draw: (mut web.View<web.NoMsg>) -> ()) -> str {
+    let v = web.View.new<web.NoMsg>()
+    draw(mut v)
+    let page = web.Document.from_view(web.Head.new(""), v).render()
+    let from = page.find("<svg") ?? 0
+    let until = page.find("</body>") ?? page.len()
+    page[from..until].clone()
 }
 
 /// The front page: the unit, and the path of lessons through it.
@@ -117,14 +278,14 @@ priv fn path_page(css: str) -> web.Document {
             v.text(".")
         }
     }
-    web.Document.from_view(head("The Birth of the Buddha", "A path of five animated scenes: the five observations, the queen's dream, the journey to Lumbini, the birth and the seven steps.", css), v)
+    web.Document.from_view(head("The Birth of the Buddha", "A path of five lessons: the five observations, the queen's dream, the journey to Lumbini, the birth and the seven steps.", css), v)
 }
 
 /// A lesson: one scene, with its way back to the path and on to the next.
 priv fn lesson_page(css: str, wasm: str, scene: aarya.scenes.Scene) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     v.island_of<web.NoMsg, aarya.scenes.State, aarya.scenes.Msg>(
-        web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: "learn:${scene.slug()}" },
+        web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: scene.slug(), resume: true },
         aarya.scenes.start,
         aarya.scenes.draw,
     )
@@ -151,69 +312,6 @@ priv fn character_page(css: str, wasm: str, m: aarya.characters.Model) -> web.Do
     }
 }
 
-priv fn scene_page(css: str, wasm: str, scene: aarya.scenes.Scene) -> web.Document {
-    page_frame(scene.path(), head(scene.name(), scene.about(), css)) { v =>
-        v.island_of<web.NoMsg, aarya.scenes.State, aarya.scenes.Msg>(
-            web.IslandSpec { name: "scenes", src: wasm.clone(), trigger: .Load, state: scene.slug() },
-            aarya.scenes.start,
-            aarya.scenes.draw,
-        )
-    }
-}
-
-/// The scenes of some places, grouped by place.
-priv fn places_page(css: str, here: str, title: str, about: str, places: [aarya.backgrounds.Place]) -> web.Document {
-    page_frame(here, head(title, about, css)) { v =>
-        v.main_el { v =>
-            v.class("places")
-            v.h1 { v => v.text(title) }
-            for p in places { aarya.scenes.place_card(mut v, p) }
-        }
-    }
-}
-
-/// Every location, grouped by place.
-priv fn backgrounds_page(css: str) -> web.Document {
-    page_frame("/design/backgrounds", head("Backgrounds", "The places of the story.", css)) { v =>
-        v.main_el { v =>
-            v.class("places")
-            v.h1 { v => v.text("Backgrounds") }
-            for p in aarya.backgrounds.PLACES {
-                v.section { v =>
-                    v.h2 { v => v.text(p.name()) }
-                    v.ul { v =>
-                        v.class("gallery")
-                        for l in aarya.backgrounds.LOCATIONS {
-                            if l.place() != p { continue }
-                            v.li { v =>
-                                v.a("${l.path()}/") { v =>
-                                    aarya.backgrounds.picture(mut v, l)
-                                    v.text(l.name())
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// One location. Where people live it is an island, which brings new ones at each visit.
-priv fn background_page(css: str, wasm: str, l: aarya.backgrounds.Location) -> web.Document {
-    page_frame(l.path(), head(l.name(), l.about(), css)) { v =>
-        if l.peopled() {
-            v.island_of<web.NoMsg, aarya.places.State, aarya.places.Msg>(
-                web.IslandSpec { name: "places", src: wasm.clone(), trigger: .Load, state: l.slug() },
-                aarya.places.start,
-                aarya.places.draw,
-            )
-        } else {
-            aarya.places.page(mut v, l, 0.0, 0.0) { _ => {} }
-        }
-    }
-}
-
 priv fn not_found_page(css: str) -> web.Document {
     let d = page_frame("", head("Page not found", "This page does not exist.", css)) { v =>
         v.main_el { v =>
@@ -235,21 +333,20 @@ pub fn main() fails { std.sys.IoError } {
         let css = site.add_css_bundle("aarya.css", ["pkg/aarya.ui/assets/dhamma_wheel/wheel.css", "pkg/aarya.ui/aarya.css", "apps/web/design.css", "apps/web/path.css"])?
         let wasm = site.add_asset("design.wasm", "target/design.wasm")?
         let studio = site.add_asset("studio.wasm", "target/studio.wasm")?
-        let places = site.add_asset("places.wasm", "target/places.wasm")?
         site.add_page("/design", design_page(css, wasm))
         for m in aarya.characters.MODELS { site.add_page(m.path(), character_page(css, studio, m)) }
         site.add_page("/design/characters", characters_page(css))
+        site.add_page("/design/pictures", pictures_page(css))
+        site.add_page("/design/sounds", sounds_page(css))
         let scenes = site.add_asset("scenes.wasm", "target/scenes.wasm")?
         site.add_page("/", path_page(css))
         for s in aarya.scenes.SCENES { site.add_page(s.lesson(), lesson_page(css, scenes, s)) }
-        site.add_page("/design/scenes", places_page(css, "/design/scenes", "Scenes", "Scenes from the Buddha's life, by place.", aarya.backgrounds.PLACES))
-        for p in aarya.backgrounds.PLACES { let here = aarya.scenes.scenes_of(p)
-            site.add_page(here, places_page(css, here, p.name(), p.about(), [p])) }
-        for s in aarya.scenes.SCENES { site.add_page(s.path(), scene_page(css, scenes, s)) }
-        site.add_page("/design/backgrounds", backgrounds_page(css))
-        for l in aarya.backgrounds.LOCATIONS { site.add_page(l.path(), background_page(css, places, l)) }
         site.add_page("/404.html", not_found_page(css))
         let report = site.build()?
+        std.sys.Fs.make_dir_all("target/web/pictures")?
+        for l in aarya.backgrounds.LOCATIONS { std.sys.write_text("target/web${l.file()}", svg_file { v => aarya.backgrounds.picture(mut v, l) })? }
+        for slug in aarya.backgrounds.ideas.THINGS { std.sys.write_text("target/web/pictures/$slug.svg", small(slug))? }
+        for m in aarya.characters.MODELS { std.sys.write_text("target/web/pictures/${m.slug()}.svg", small(m.slug()))? }
         std.sys.Stdio.write_out(report.format_table())?
     }
 }

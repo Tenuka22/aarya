@@ -35,12 +35,12 @@ pub struct Actor {
     pub shot: Shot
 }
 
-pub fn Actor.new(body: Body, moves: Moves, act: u32, facing: f32, line: str) -> Actor {
+pub fn Actor.new(body: Body, moves: Moves, act: u32, facing: f32) -> Actor {
     let machine = Machine.new(moves, act)
     let pose = moves.acts[act.to_u64()].hold.sample(0.0)
     let bones = body.solve(pose, facing)
     let a = Actor {
-        machine, speech: Speech.of(line), expression: moves.acts[act.to_u64()].mood, facing, body, clock: 0.0, heading: facing,
+        machine, speech: Speech.silent(), expression: moves.acts[act.to_u64()].mood, facing, body, clock: 0.0, heading: facing,
         head_yaw: Spring { x: facing }, body_yaw: Spring { x: facing },
         face: [Spring {}; 5], lips: [Spring {}; 4], idle: Spring { x: 1.0 }, anchors: [Spring {}; 5],
         shot: Shot { bones, pose, mouth: Mouth {}, hem: v3(0.0, 0.0, 0.0), drop: v3(0.0, 0.0, 0.0), hair: 0.0 },
@@ -103,7 +103,8 @@ pub fn Actor.step(mut a: Actor, moves: Moves, dt: f32) {
     breathe(mut p, a.clock, a.idle.x)
     let mouth = a.talk(mut p, dt)
     a.feel(mut p, dt)
-    mouth.open = std.f32.max(mouth.open, clamp01(a.face[4].x))
+    // A voice has the mouth to itself: an expression that holds it open would keep m, b and p from closing.
+    if !a.speech.on { mouth.open = std.f32.max(mouth.open, clamp01(a.face[4].x)) }
     let bones = a.body.solve(p, a.body_yaw.x)
     a.shot = Shot { bones, pose: p, mouth, hem: a.shot.hem, drop: a.shot.drop, hair: a.shot.hair }
     a.trail(dt)
@@ -166,9 +167,9 @@ priv fn lid(t: f32) -> f32 {
 priv fn Actor.talk(mut a: Actor, mut p: Pose, dt: f32) -> Mouth {
     let want = a.speech.step(dt)
     let aim = [want.open, want.wide, want.teeth, want.tongue]
-    for i in 0..4u64 { a.lips[i].follow(aim[i], 42.0, 0.85, dt) }
+    for i in 0..4u64 { a.lips[i].follow(aim[i], 60.0, 0.9, dt) }
     if a.speech.on {
-        p.add(HEAD_NOD, sin_deg(a.clock * 190.0) * 1.6 + a.lips[0].x * 1.4)
+        p.add(HEAD_NOD, sin_deg(a.clock * 190.0) * 1.0 + a.lips[0].x * 2.4)
         p.add(HEAD_ROLL, sin_deg(a.clock * 74.0) * 1.8)
         p.add(BROWS, 0.3 + sin_deg(a.clock * 113.0) * 0.3)
     }
@@ -178,6 +179,8 @@ priv fn Actor.talk(mut a: Actor, mut p: Pose, dt: f32) -> Mouth {
 /// The chosen expression, then blinks over it. A quick turn also draws a blink.
 priv fn Actor.feel(mut a: Actor, mut p: Pose, dt: f32) {
     let face = a.expression.face()
+    // Joy shuts the eyes, but a speaker looks at the one they speak to.
+    if a.speech.on && a.expression == .Joy { face[0] = 0.0 }
     let pull: [f32; 5] = [16.0, 14.0, 13.0, 12.0, 14.0]
     for i in 0..5u64 { a.face[i].follow(face[i], pull[i], 0.8, dt) }
     let turning = clamp01((a.head_yaw.v.abs() - 150.0) / 60.0)

@@ -12,13 +12,29 @@ test "a blink shuts the eyes fully and opens them again" {
     assert frames > 5 && frames < 40
 }
 
-test "speech closes the lips for m and opens them for a" {
-    let s = Speech.of("ma")
-    s.speak(true)
+test "speech closes the lips for m and opens them for a, at the moment the voice has reached" {
+    let s = Speech.of(Said { words: [], lips: "ppppaaaa" })
     assert s.step(0.05).open == 0.0
-    assert s.step(0.1).open > 0.9
-    s.speak(false)
-    assert s.step(0.1).open == 0.0
+    s.seek(0.1)
+    assert s.step(0.0).open > 0.9
+    // The mouth rests once the recording is over.
+    s.seek(0.5)
+    assert s.step(0.0).open == 0.0
+    s.seek(0.1)
+    s.stop()
+    assert s.step(0.0).open == 0.0
+}
+
+test "a joyful speaker still closes the lips for m" {
+    let body = Body { hip: 14.0, thigh: 40.0, shin: 36.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0, waist: 26.0, shoulder: 40.0, shoulder_out: 27.0, neck: 48.0, head: 60.0, upper_arm: 39.0, forearm: 36.0, seat: 24.0, knee: 15.0 }
+    let moves = everyday(body, Pose.rest(), 0.8)
+    let a = Actor.new(body, moves, 0, 0.0)
+    a.expression = .Joy
+    for _ in 0..60u32 { a.step(moves, 0.0166) }
+    assert a.shot.mouth.open > 0.4
+    a.speech = Speech.of(Said { words: [], lips: "pppppppppppppppppppppppppppppppp" })
+    for _ in 0..20u32 { a.step(moves, 0.0166) }
+    assert a.shot.mouth.open < 0.05
 }
 
 test "a loop joins its end to its start without a jump" {

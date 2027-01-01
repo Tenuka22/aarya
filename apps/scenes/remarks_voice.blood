@@ -1,0 +1,39 @@
+/// When each English word is said, and the lips that say it. Written by scripts/voice.py; do not edit.
+namespace aarya.scenes
+
+pub fn remarks_voice() -> Vec<aarya.rig.Said> {
+    [
+        aarya.rig.Said { lips: "xxwwwwweetttttttttttttaaaattttttttttt", words: [
+            aarya.rig.Spoken { text: "Well", from: 0.039, until: 0.264 },
+            aarya.rig.Spoken { text: "done!", from: 0.264, until: 0.889 },
+        ] },
+        aarya.rig.Said { lips: "xxxttttttatttiisssssrrrrrrrrraaiiittttttttttt", words: [
+            aarya.rig.Spoken { text: "That", from: 0.052, until: 0.240 },
+            aarya.rig.Spoken { text: "is", from: 0.240, until: 0.377 },
+            aarya.rig.Spoken { text: "right!", from: 0.377, until: 1.002 },
+        ] },
+        aarya.rig.Said { lips: "ppppiiiiiwwxxxeefffeetttiiiiirreeepppppeepppppeeeerrrrtttttttttt", words: [
+            aarya.rig.Spoken { text: "Beautifully", from: 0.000, until: 0.548 },
+            aarya.rig.Spoken { text: "remembered!", from: 0.548, until: 1.373 },
+        ] },
+        aarya.rig.Said { lips: "xxiiiiwwxxxxffffffffawttttttiiiittttttttttt", words: [
+            aarya.rig.Spoken { text: "You", from: 0.043, until: 0.206 },
+            aarya.rig.Spoken { text: "found", from: 0.206, until: 0.543 },
+            aarya.rig.Spoken { text: "it!", from: 0.543, until: 0.968 },
+        ] },
+        aarya.rig.Said { lips: "xxxxttttttaaattttkkwwwwwwwwaaiiitttxxxxxxxttrrrrrraaiiieeekkkkkkkeeeetttttttttttt", words: [
+            aarya.rig.Spoken { text: "Not", from: 0.081, until: 0.306 },
+            aarya.rig.Spoken { text: "quite.", from: 0.306, until: 0.706 },
+            aarya.rig.Spoken { text: "Try", from: 0.793, until: 1.081 },
+            aarya.rig.Spoken { text: "again!", from: 1.081, until: 1.756 },
+        ] },
+        aarya.rig.Said { lips: "xxxxtttttttaatttttttttaatttwwwwaattttttttxxxxxxkkkkaafffeetttttaaatterrrrrttttttttwwwwwkkkkkkkkkkkk", words: [
+            aarya.rig.Spoken { text: "Not", from: 0.089, until: 0.314 },
+            aarya.rig.Spoken { text: "that", from: 0.314, until: 0.527 },
+            aarya.rig.Spoken { text: "one.", from: 0.527, until: 0.814 },
+            aarya.rig.Spoken { text: "Have", from: 0.914, until: 1.102 },
+            aarya.rig.Spoken { text: "another", from: 1.102, until: 1.464 },
+            aarya.rig.Spoken { text: "look!", from: 1.464, until: 2.089 },
+        ] },
+    ]
+}

@@ -112,8 +112,28 @@ priv fn watch(s: State, mut v: web.View<Msg>) {
     v.div { v =>
         v.key("watch")
         v.class("lesson-stage")
-        aarya.ui.scene(mut v, POINTS[s.scene.to_u64()], s.scene) { v => v.text("Animation or diagram goes here") }
+        aarya.ui.scene(mut v, POINTS[s.scene.to_u64()], s.scene) { v => motion_gallery(mut v) }
         move_buttons(mut v, "Next", s.scene > 0, true)
+    }
+}
+
+/// Every motion the learn pages play, each looping on its own so it can be seen.
+priv fn motion_gallery(mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("motion-grid")
+        for m in motions() {
+            let paint = m.paint
+            let animation = m.animation
+            v.div { v =>
+                v.class("motion-tile")
+                v.div { v =>
+                    v.class("motion-sample")
+                    v.attr("style", "$paint animation: $animation; animation-iteration-count: infinite")
+                }
+                v.h3 { v => v.text(m.name) }
+                v.p { v => v.text(m.shows) }
+            }
+        }
     }
 }
 

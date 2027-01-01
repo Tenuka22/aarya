@@ -8,14 +8,16 @@
 #   "hf_xet",
 # ]
 # ///
-"""Speaks the English lines of the lessons with Kokoro TTS, on this machine, and times every word.
+"""Speaks the English lines of the lessons and the character samples with Kokoro TTS, on this machine.
 
-    uv run scripts/voice.py [lesson ...]
+    uv run scripts/voice.py [lesson ... | characters]
 
-Run it again whenever a lesson's English changes; it speaks only the lines that did. It writes
-apps/web/public/voice/<unit>/<lesson>/<n>.mp3 and the times of the words as Blood code. The voice does not
-say when each word begins, so a small speech recogniser listens to the recording and finds out. The first
-run downloads both.
+Run it again whenever a lesson's English changes; it speaks only the lines that did. For each line it writes
+apps/web/public/voice/<unit>/<lesson>/<n>.mp3 and a Blood table of the words' times and the lips: one letter per
+1/50 second, taken from Kokoro's own phoneme durations. Each line is spoken whole, in one call, so the voice makes
+its own pauses. The character voices, names and samples come from pkg/aarya.characters/registry.blood; the samples
+are written to apps/web/public/voice/characters/<slug>.mp3 and pkg/aarya.characters/samples_voice.blood.
+The first run downloads the voice and, if it is needed, the recogniser.
 """
 
 import hashlib
@@ -28,28 +30,25 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import soundfile as sf
+import speech
 import torch
 import torchaudio
 from kokoro import KPipeline
 
 ROOT = Path(__file__).resolve().parent.parent
-# 1.0 is normal pace; a little slower gives clearer phrasing for a lesson.
+RATE = 24000
+# 1.0 is normal pace; a little slower gives clearer phrasing for a lesson. A line's mood multiplies it.
 SPEED = 0.92
-# Each character has their own Kokoro voice. The narrator tells the story; others speak their own quotes.
-VOICES = {
-    "narrator": "af_heart",
-    "mahamaya": "af_bella",
-    "suddhodana": "am_michael",
-    "setaketu": "am_adam",
-    "siddhartha": "am_echo",
-    "infant-siddhartha": "af_nicole",
-    "deva": "am_puck",
-    "devi": "af_nova",
-}
+# Bump when what is stored for a line changes, so every line is spoken again.
+VERSION = "lips-1"
+REGISTRY = ROOT / "pkg/aarya.characters/registry.blood"
+SAMPLES = ROOT / "pkg/aarya.characters/samples_voice.blood"
+CHARACTERS = ROOT / "apps/web/public/voice/characters"
 
 UNIT = "birth-of-the-buddha"
 # Lesson: the namespace its lines are in, the file that holds them in order, and the function to write.
 LESSONS = {
+    "remarks": ("aarya.scenes", ROOT / "apps/scenes/remarks.blood", "remarks_voice"),
     "five-observations": ("aarya.scenes.tusita", ROOT / "apps/scenes/tusita/five_observations.blood", "voice"),
     "mahamayas-dream": ("aarya.scenes.kapilavatthu", ROOT / "apps/scenes/kapilavatthu/dream.blood", "dream_voice"),
     "journey-to-lumbini": ("aarya.scenes.kapilavatthu", ROOT / "apps/scenes/kapilavatthu/journey.blood", "journey_voice"),
@@ -57,50 +56,14 @@ LESSONS = {
     "seven-steps": ("aarya.scenes.lumbini", ROOT / "apps/scenes/lumbini/seven_steps.blood", "steps_voice"),
 }
 
-# Proper pronunciations for names/terms Kokoro's default G2P misreads.
-# These are misaki (en_US) phonemes applied as lexicon overrides.
-LEXICON = {
-    "buddha": "bˈʊdə",
-    "bodhisatta": "bˌoʊdɪsˈʌtə",
-    "gautama": "ɡˈɔːtəmə",
-    "setaketu": "sˌeɪtəkˈeɪtuː",
-    "tusita": "tʊsˈiːtə",
-    "jambudīpa": "dʒˌʌmbuːdˈiːpə",
-    "jambudipa": "dʒˌʌmbuːdˈiːpə",
-    "kapilavatthu": "kˌʌpɪləvˈʌtuː",
-    "khattiyas": "kətˈiːəz",
-    "suddhodana": "sʊdˌoʊdənə",
-    "mahāmāyā": "məhˌɑːmˈɑːjɑː",
-    "mahamaya": "məhˌɑːmˈɑːjɑː",
-    "nirvana": "nɪɹvˈɑːnə",
-    "deva": "dˈeɪvə",
-    "devas": "dˈeɪvəz",
-    "brahmin": "bɹˈɑːmɪn",
-    "brahmins": "bɹˈɑːmɪnz",
-}
-# ASCII form used only for forced alignment (wav2vec2 labels are A-Z). The original word is kept in timings.
-ALIGN = {
-    "Jambudīpa": "Jambudipa",
-    "Mahāmāyā": "Mahamaya",
-}
-# A line is said again, up to this many times, while the recogniser is less sure than this of what it heard.
-TRIES = 3
-SURE = 0.6
-
-
-def apply_lexicon(pipeline):
-    """Teach the G2P the proper pronunciation of names it would otherwise misread."""
-    lex = getattr(pipeline.g2p, "lexicon", None)
-    golds = getattr(lex, "golds", None)
-    if not isinstance(golds, dict):
-        return
-    for word, phonemes in LEXICON.items():
-        golds[word] = phonemes
-        golds[word.capitalize()] = phonemes
+# The recording starts and ends this many seconds from its first and last sound.
+EDGE = 0.05
+# A sample quieter than this, as a share of the loudest, is silence.
+QUIET = 0.005
 
 
 class Ear:
-    """Finds each word of a line in a recording."""
+    """Finds each word of a line in a recording, for a line whose token times Kokoro does not give."""
 
     def __init__(self):
         bundle = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H
@@ -131,40 +94,94 @@ class Ear:
         return sum(sure) / len(sure), times, text
 
 
-def speak(pipeline, ear, line, voice):
-    """The sound of a line, its rate, and (word, from, until) for each word."""
+_ear = None
+
+
+def recogniser() -> Ear:
+    global _ear
+    if _ear is None:
+        _ear = Ear()
+    return _ear
+
+
+def characters() -> dict[str, tuple[str, str, str]]:
+    """Each character in the registry, by slug: (variant, Kokoro voice, sample line)."""
+    text = REGISTRY.read_text(encoding="utf-8")
+
+    def arms(fn: str) -> dict[str, str]:
+        body = re.search(rf"pub fn Who\.{fn}\(w: Who\)[^\n]*\{{(.*?)\n\}}", text, re.DOTALL)
+        if not body:
+            raise SystemExit(f"{REGISTRY}: no Who.{fn}")
+        return dict(re.findall(r'\.(\w+) => "([^"]*)"', body.group(1)))
+
+    slugs, voices, samples = arms("slug"), arms("voice"), arms("sample")
+    return {slugs[v]: (v, voices[v], samples[v]) for v in slugs}
+
+
+def speak_whole(pipeline, line, voice, speed):
+    """Kokoro's sound of the whole line in one pass, the token times it reports, and the pieces the lips come from."""
+    parts, tokens, pieces, at = [], [], [], 0.0
+    for result in pipeline(speech.spoken(line), voice=voice, speed=speed):
+        if result.audio is None:
+            continue
+        sound = result.audio.detach().cpu().float()
+        for t in result.tokens or []:
+            tokens.append((t.text, None if t.start_ts is None else at + t.start_ts, None if t.end_ts is None else at + t.end_ts))
+        pieces.append((result.phonemes, result.pred_dur.tolist(), at))
+        parts.append(sound)
+        at += len(sound) / RATE
+    return torch.cat(parts), tokens, pieces
+
+
+def trim(sound):
+    """The sound from EDGE before its first loud sample to EDGE after its last, and the second it starts at."""
+    loud = torch.nonzero(sound.abs() > QUIET * sound.abs().max()).flatten()
+    start = max(0.0, loud[0].item() / RATE - EDGE)
+    end = min(len(sound) / RATE, loud[-1].item() / RATE + EDGE)
+    return sound[int(start * RATE) : int(end * RATE)].clone(), start
+
+
+def speak(pipeline, line, voice, mood):
+    """The sound of a line, (word, from, until) for each word in seconds from its start, and its lips."""
     words = line.split()
-    # Align on ASCII-safe forms; keep original words for display and for lexicon-based pronunciation.
-    align_words = [next((w.replace(n, s) for n, s in ALIGN.items() if n in w), w) for w in words]
-    best = None
-    for attempt in range(TRIES):
-        torch.manual_seed(attempt)
-        parts = [audio for _, _, audio in pipeline(line, voice=voice, speed=SPEED) if audio is not None]
-        sound = torch.cat(parts).detach().cpu().float()
-        sure, times, text = ear.listen(sound, 24000, align_words)
-        if best is None or sure > best[0]:
-            best = (sure, sound, times, text)
-        if sure >= SURE:
-            break
-    sure, sound, times, text = best
-    print(f"    {sure:.2f} heard: {text}", flush=True)
-    # A breath before and after, a soft end, and the same loudness for every line.
-    start = max(0.0, times[0][0] - 0.15)
-    end = min(len(sound) / 24000, times[-1][1] + 0.45)
-    sound = sound[int(start * 24000) : int(end * 24000)].clone()
-    fade = int(0.1 * 24000)
+    sound, tokens, pieces = speak_whole(pipeline, line, voice, SPEED * speech.MOODS[mood])
+    times = speech.align(words, tokens)
+    if times is None:
+        align_words = [speech.ascii(w) for w in words]
+        sure, times, text = recogniser().listen(sound, RATE, align_words)
+        print(f"    no token times; listened ({sure:.2f}) heard: {text}", flush=True)
+    sound, start = trim(sound)
+    times = [(max(0.0, a - start), max(0.0, b - start)) for a, b in times]
+    for warning in speech.gaps(words, times):
+        print(f"    warning: {warning}", flush=True)
+    lips = speech.lips(pieces, start, len(sound) / RATE)
+    fade = int(0.015 * RATE)
     sound[-fade:] *= torch.linspace(1, 0, fade)
     sound *= min(0.09 / sound.pow(2).mean().sqrt().item(), 0.95 / sound.abs().max().item())
-    return sound.numpy(), [(w, a - start, b - start) for w, (a, b) in zip(words, times)]
+    return sound.numpy(), [(w, a, b) for w, (a, b) in zip(words, times)], lips
 
 
-def main():
-    pipeline = ear = None
+def key_of(voice, mood, line) -> str:
+    return hashlib.sha256(json.dumps([VERSION, voice, SPEED, mood, speech.spoken(line)]).encode()).hexdigest()
+
+
+def said_code(entry, indent) -> list[str]:
+    """One aarya.rig.Said literal, with its words, as Blood lines."""
+    out = [f"{indent}aarya.rig.Said {{ lips: {json.dumps(entry['lips'])}, words: ["]
+    out += [
+        f"{indent}    aarya.rig.Spoken {{ text: {json.dumps(w, ensure_ascii=False)}, from: {a:.3f}, until: {b:.3f} }},"
+        for w, a, b in entry["words"]
+    ]
+    out.append(f"{indent}] }},")
+    return out
+
+
+def lessons(pipeline_of, names):
     for lesson, (namespace, source, name) in LESSONS.items():
-        if len(sys.argv) > 1 and lesson not in sys.argv[1:]:
+        if names and lesson not in names:
             continue
         text = source.read_text(encoding="utf-8")
-        # Each line may name a speaker; the narrator speaks lines that name no one.
+        # Each line may name a speaker and a mood; the narrator speaks lines that name no one, and a line with no mood is plain.
         lines = []
         for block in re.finditer(r'Line \{([^}]*)\}', text, re.DOTALL):
             body = block.group(1)
@@ -172,7 +189,11 @@ def main():
             if not english:
                 continue
             speaker = re.search(r'speaker: "([^"]*)"', body)
-            lines.append((english.group(1), speaker.group(1) if speaker else "narrator"))
+            mood = re.search(r'mood: "([^"]*)"', body)
+            mood_name = mood.group(1) if mood else "plain"
+            if mood_name not in speech.MOODS:
+                raise SystemExit(f"{lesson}: unknown mood {mood_name!r}; use one of {', '.join(speech.MOODS)}")
+            lines.append((english.group(1), speaker.group(1) if speaker else "narrator", mood_name))
         out = ROOT / "apps/web/public/voice" / UNIT / lesson
         out.mkdir(parents=True, exist_ok=True)
         # What each recording was made from, so that only changed lines are said again.
@@ -180,31 +201,83 @@ def main():
         notes.parent.mkdir(parents=True, exist_ok=True)
         known = json.loads(notes.read_text()) if notes.exists() else {}
         code = [
-            "/// When each English word is said. Written by scripts/voice.py; do not edit.",
+            "/// When each English word is said, and the lips that say it. Written by scripts/voice.py; do not edit.",
             f"namespace {namespace}",
             "",
-            f"pub fn {name}() -> Vec<Vec<aarya.rig.Spoken>> {{",
+            f"pub fn {name}() -> Vec<aarya.rig.Said> {{",
             "    [",
         ]
-        for n, (line, speaker) in enumerate(lines, 1):
-            voice = VOICES.get(speaker, VOICES["narrator"])
-            key = hashlib.sha256(json.dumps([voice, SPEED, LEXICON, line]).encode()).hexdigest()
+        for n, (line, speaker, mood) in enumerate(lines, 1):
+            if speaker not in cast:
+                raise SystemExit(f"{lesson}: no character {speaker!r} in {REGISTRY.name}")
+            voice = cast[speaker][1]
+            key = key_of(voice, mood, line)
             file = out / f"{n}.mp3"
             if known.get(str(n), {}).get("key") != key or not file.exists():
-                if pipeline is None:
-                    pipeline = KPipeline(lang_code="a")
-                    apply_lexicon(pipeline)
-                    ear = Ear()
-                print(f"{lesson} {n} ({speaker}/{voice}): {line}", flush=True)
-                sound, words = speak(pipeline, ear, line, voice)
-                sf.write(file, sound, 24000)
-                known[str(n)] = {"key": key, "words": words}
+                print(f"{lesson} {n} ({speaker}/{voice}/{mood}): {line}", flush=True)
+                sound, words, lips = speak(pipeline_of(), line, voice, mood)
+                sf.write(file, sound, RATE)
+                known[str(n)] = {"key": key, "words": words, "lips": lips}
                 notes.write_text(json.dumps(known))
-            code.append("        [")
-            code += [f'            aarya.rig.Spoken {{ text: "{w}", from: {a:.3f}, until: {b:.3f} }},' for w, a, b in known[str(n)]["words"]]
-            code.append("        ],")
+            code += said_code(known[str(n)], "        ")
         code += ["    ]", "}", ""]
         source.with_name(f"{name}.blood").write_text("\n".join(code), encoding="utf-8", newline="\n")
+        for stale in out.glob("*.mp3"):
+            if not stale.stem.isdigit() or int(stale.stem) > len(lines):
+                stale.unlink()
+
+
+def samples(pipeline_of):
+    """The voice of each character saying its sample line, as mp3 and as Blood code."""
+    CHARACTERS.mkdir(parents=True, exist_ok=True)
+    notes = ROOT / "target/voice/characters.json"
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    known = json.loads(notes.read_text()) if notes.exists() else {}
+    entries = {}
+    for slug, (variant, voice, sample) in cast.items():
+        key = key_of(voice, "plain", sample)
+        file = CHARACTERS / f"{slug}.mp3"
+        if known.get(slug, {}).get("key") != key or not file.exists():
+            print(f"character {slug} ({voice}): {sample}", flush=True)
+            sound, words, lips = speak(pipeline_of(), sample, voice, "plain")
+            sf.write(file, sound, RATE)
+            known[slug] = {"key": key, "words": words, "lips": lips}
+            notes.write_text(json.dumps(known))
+        entries[variant] = known[slug]
+    for stale in CHARACTERS.glob("*.mp3"):
+        if stale.stem not in cast:
+            stale.unlink()
+    code = [
+        "/// What each character says for its sample, and the lips that say it. Written by scripts/voice.py; do not edit.",
+        "namespace aarya.characters",
+        "",
+        "pub fn Who.said(w: Who) -> aarya.rig.Said {",
+        "    match w {",
+    ]
+    for variant, entry in entries.items():
+        arm = said_code(entry, "        ")
+        arm[0] = f"        .{variant} => " + arm[0].lstrip()
+        code += arm
+    code += ["    }", "}", ""]
+    SAMPLES.write_text("\n".join(code), encoding="utf-8", newline="\n")
+
+
+cast = characters()
+
+
+def main():
+    holder = {}
+
+    def pipeline_of():
+        if "kokoro" not in holder:
+            holder["kokoro"] = KPipeline(lang_code="a")
+        return holder["kokoro"]
+
+    names = sys.argv[1:]
+    if not names or any(n in LESSONS for n in names):
+        lessons(pipeline_of, names)
+    if not names or "characters" in names:
+        samples(pipeline_of)
 
 
 if __name__ == "__main__":

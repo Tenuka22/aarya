@@ -26,6 +26,12 @@ pub struct Tint { pub fill: u32, pub shade: u32 }
 /// The fill of a limb that has turned `far` to the other side of the body.
 pub fn Tint.at(t: Tint, far: f32) -> u32 { blend_colour(t.fill, t.shade, far * 0.6) }
 
+/// The face's tone: the skin a little lighter and warmer than the body, so the face reads as its own.
+pub fn Tint.face_at(t: Tint) -> u32 { blend_colour(t.fill, 0xfff4e0, 0.12) }
+
+/// A hand's tone: a shade deeper than the arm it hangs from, so it stands apart from the body.
+pub fn Tint.hand_at(t: Tint, far: f32) -> u32 { blend_colour(t.fill, t.shade, 0.25 + far * 0.6) }
+
 pub fn paint<Msg: std.Storable>(mut v: web.View<Msg>, fill: u32, d: str) {
     let _ = v.open_svg("path")
     v.attr("fill", colour(fill))

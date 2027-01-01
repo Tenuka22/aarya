@@ -24,8 +24,8 @@ pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
 priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
     let l = shot.bones.arms[side]
     let far = aarya.figure.far_side(l, shot.bones.waist)
-    aarya.figure.tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, ARM, SKIN, far)
-    hand(mut v, l, side, shot.pose, SKIN.at(far))
+    aarya.figure.contoured(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, ARM, SKIN, far)
+    hand(mut v, l, side, shot.pose, SKIN.hand_at(far))
     for k in [1.62f32, 1.78] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.8, GOLD) }
     if part == .Whole { for k in [0.42f32, 0.58] { aarya.figure.ring(mut v, l, k, ARM * 0.5, 3.8, GOLD) } }
 }

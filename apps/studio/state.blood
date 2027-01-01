@@ -1,7 +1,7 @@
 namespace aarya.studio
 
-/// What a character is asked to say. Greeting only, not lesson content.
-priv const LINE: str = "Welcome, my friend. Please come and walk with me."
+/// The `<audio>` element that says a character's sample.
+pub const VOICE: str = "voice"
 /// Body angles the view buttons choose between.
 pub const VIEWS: [(str, f32); 4] = [("Front", 0.0), ("Three-quarter", 28.0), ("Side", 75.0), ("Back", 180.0)]
 pub const FACES: [(str, aarya.rig.Expression); 6] = [("Calm", .Calm), ("Smile", .Smile), ("Joy", .Joy), ("Sad", .Sad), ("Surprised", .Surprised), ("Eyes closed", .Closed)]
@@ -17,7 +17,6 @@ pub enum Msg {
     Speak
     Rig
     Reference
-    Back
     /// Shows another deva or devi in place of this one.
     Another
 }
@@ -39,8 +38,6 @@ pub struct State {
     /// Draws the bones over a faded character, and shows the painting beside it.
     pub rig: bool
     pub reference: bool
-    /// Shows a garden behind the character.
-    pub back: bool
     /// Who a deva's page shows, and the seed that made them. There is none until the first frame.
     pub dress: aarya.characters.deva.Dress
     pub seed: Option<f32>
@@ -50,15 +47,14 @@ pub fn start(init: str) -> State {
     let model = aarya.characters.Model.from_slug(init) ?? aarya.characters.Model.Person(.Siddhartha)
     let who: aarya.characters.Who = match model { .Person(w) => w, .WhiteElephant => .Siddhartha }
     let moves = who.moves()
-    // The prince opens in his seated, smiling portrait pose.
-    let act = if who == aarya.characters.Who.Siddhartha { moves.named("Meditate") ?? 0 } else { 0 }
+    let act = moves.named("Stand") ?? 0
     let facing = if who == aarya.characters.Who.Siddhartha || who == aarya.characters.Who.Setaketu { VIEWS[0].1 } else { VIEWS[1].1 }
-    let actor = aarya.rig.Actor.new(who.body(), moves, act, facing, LINE)
+    let actor = aarya.rig.Actor.new(who.body(), moves, act, facing)
     let beast_moves = aarya.characters.elephant.moves()
     let beast = aarya.characters.elephant.Actor.new(beast_moves, 0, VIEWS[1].1)
     State {
         model, who, moves: move moves, actor: move actor, beast_moves: move beast_moves, beast: move beast,
-        view: facing, still: false, rig: false, reference: false, back: false, dress: who.dress(), seed: .None,
+        view: facing, still: false, rig: false, reference: false, dress: who.dress(), seed: .None,
     }
 }
 
@@ -71,19 +67,18 @@ pub fn wake(mut cmds: web.Cmds<Msg>) {
     cmds.raf(1)
 }
 
-pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut _cmds: web.Cmds<Msg>) -> bool {
+pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
     match msg {
-        .Act(i) => act(mut s, i)
+        .Act(i) => act(mut s, i, mut cmds)
         .View(i) => {
             s.view = VIEWS[i.to_u64()].1
             s.actor.facing = s.view
             s.beast.facing = s.view
         }
         .Face(i) => { s.actor.expression = FACES[i.to_u64()].1 }
-        .Speak => s.actor.speech.speak(!s.actor.speech.on)
+        .Speak => if s.actor.speech.on { stop_voice(mut s, mut cmds) } else { start_voice(mut s, mut cmds) }
         .Rig => { s.rig = !s.rig }
         .Reference => { s.reference = !s.reference }
-        .Back => { s.back = !s.back }
         .Another => meet(mut s, (s.seed ?? 0.0) + 1.0)
     }
     if s.still { jump(mut s) }
@@ -96,7 +91,7 @@ priv fn meet(mut s: State, seed: f32) {
     s.dress = aarya.characters.deva.dressed(s.who == aarya.characters.Who.Devi, seed)
 }
 
-priv fn act(mut s: State, i: u32) {
+priv fn act(mut s: State, i: u32, mut cmds: web.Cmds<Msg>) {
     if s.beastly() {
         s.beast.play(s.beast_moves, i)
         s.beast.facing = s.beast_moves.acts[i.to_u64()].facing ?? s.view
@@ -106,7 +101,34 @@ priv fn act(mut s: State, i: u32) {
     s.actor.play(s.moves, i)
     let next = s.moves.acts[i.to_u64()]
     s.actor.facing = next.facing ?? s.view
-    if next.speaks != was_speaking { s.actor.speech.speak(next.speaks) }
+    if !was_speaking && next.speaks { start_voice(mut s, mut cmds) }
+    if was_speaking && !next.speaks { stop_voice(mut s, mut cmds) }
+}
+
+/// Plays the character's sample, and moves the lips with its clock.
+priv fn start_voice(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if s.model.voice() is .None { return }
+    s.actor.speech = aarya.rig.Speech.of(aarya.characters.Who.said(s.who))
+    cmds.port(VOICE, "play\n/voice/characters/${s.who.slug()}.mp3\n")
+}
+
+priv fn stop_voice(mut s: State, mut cmds: web.Cmds<Msg>) {
+    s.actor.speech.stop()
+    cmds.port(VOICE, "pause")
+}
+
+/// What the `<audio>` element reports: its clock moves the lips, and its end or pause stops them.
+priv fn hear(mut s: State, ev: web.PortEvent) -> bool {
+    if ev.event == "at" {
+        if !s.actor.speech.on { return false }
+        s.actor.speech.seek((std.num.parse_f64(ev.data) ?? 0.0).to_f32())
+        return true
+    }
+    if ev.event == "ended" || ev.event == "paused" || ev.event == "silent" || ev.event == "muted" {
+        s.actor.speech.stop()
+        return true
+    }
+    false
 }
 
 /// Shows the settled pose of the state the page is in, without any motion.
@@ -116,6 +138,7 @@ priv fn jump(mut s: State) {
 
 pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool {
     match ev {
+        .Port(p) if p.id == VOICE => hear(mut s, p)
         .Frame(_, f) => {
             if s.still { return false }
             cmds.raf(1)

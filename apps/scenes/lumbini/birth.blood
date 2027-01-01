@@ -1,110 +1,45 @@
-/// The birth: the queen stands holding a sal branch that bends down to her hand, and the child is
-/// born standing, unsoiled, and is set before his mother in the light.
+/// The birth under the sal tree in the Lumbini grove: the branch bends, the queen stands, and the child comes clean.
 ///
-/// Source: J─ütaka Nid─üna, Avid┼½renid─üna (J i.52-53), a commentary. Nothing of the birth itself is
-/// drawn: the branch, the light and the child standing are what the text names.
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.52-53), a commentary, and Majjhima Nikāya 123.
 namespace aarya.scenes.lumbini
 
-/// She stands turned a little toward the viewer, her right arm up to the branch.
-pub const BIRTH_FACING: f32 = 18.0
-
-// How the narrator opens the birth.
-priv fn birth_opening() -> aarya.scenes.Line {
-    aarya.scenes.Line { sinhala: "උපත", pali: "Jāti", english: "In the Lumbini grove, the time came for the Bodhisatta to be born.", meaning: "In the Lumbini grove, the time came for the Bodhisatta to be born." }
+/// The lesson, as the path opens it.
+pub fn birth_lesson() -> aarya.scenes.Lesson {
+    aarya.scenes.Lesson { lines: birth_lines(), asks: birth_asks(), voice: birth_voice(), names: birth_names() }
 }
 
-priv fn lines() -> Vec<aarya.scenes.Line> {
+priv fn birth_lines() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "ÓÀâÓÂ¢ÓÀè ÓÂàÓÂ¡ÓÀèÓÂ¡", pali: "S─ülas─ükh─ü", english: "She reaches for a sal branch, and the branch bends down to her hand like a reed held over steam.", meaning: "She reaches for a sal branch, and the branch bends down to her hand like a reed held over steam." },
-        aarya.scenes.Line { sinhala: "ÓÀâÓÀÆÓÂºÓÂ£ÓÀÖÓÂ▒ÓÂ©", pali: "ß╣¼hit─üva", english: "Standing, and holding the branch, she gives birth.", meaning: "Standing, and holding the branch, she gives birth." },
-        aarya.scenes.Line { sinhala: "ÓÂ╗ÓÂ▒ÓÀè ÓÂ»ÓÀÉÓÂ¢ÓÂÜÓÀè", pali: "Suvaß╣çß╣çaj─ülaß╣ü", english: "Brahmas receive the child in a golden net and set him before his mother.", meaning: "Brahmas receive the child in a golden net and set him before his mother." },
-        aarya.scenes.Line { sinhala: "ÓÂ▒ÓÀÆÓÂÜÓÀÉÓÀàÓÀÉÓÂ¢ÓÀè", pali: "Visuddho", english: "He comes forth unsoiled, bright as a gem laid on fine cloth, and stands upon the ground.", meaning: "He comes forth unsoiled, bright as a gem laid on fine cloth, and stands upon the ground." },
+        aarya.scenes.Line { sinhala: "ලුම්බිණි වනය", english: "In the sal grove, the queen feels her time has come.", shows: "mahamaya", act: "Heart" },
+        aarya.scenes.Line { sinhala: "සාල් අත්ත", english: "A sal branch bends down toward her.", act: "Point" },
+        aarya.scenes.Line { sinhala: "අත", english: "She reaches out and holds the branch.", shows: "mahamaya", act: "Vow" },
+        aarya.scenes.Line { sinhala: "සිට ප්‍රසව", english: "And there, standing, she gives birth.", mood: "awed", shows: "mahamaya", act: "Palms together" },
+        aarya.scenes.Line { sinhala: "රන් දැල", english: "Four great Brahmas receive the child in a golden net.", shows: "deva", act: "Palms together" },
+        aarya.scenes.Line { sinhala: "රන් දැල", english: "“Rejoice, O Queen! An illustrious son is born to you.”", speaker: "deva", mood: "joyful", act: "Welcome" },
+        aarya.scenes.Line { sinhala: "නිර්මල", english: "He comes out clean, not soiled by anything.", mood: "joyful", shows: "infant-siddhartha", act: "Stand" },
     ]
 }
 
-pub fn birth_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: lines(), from: 1.0, each: 4.4, aloud: false, lang: "si" } }
-
-/// When the light gathers and when the child is there.
-priv const LIGHT: f32 = 8.4
-priv const BORN: f32 = 10.6
-
-/// How brightly the light stands beside her, from 0 to 1.
-pub fn light_at(time: f32) -> f32 { std.f32.smoothstep(LIGHT, BORN, time) }
-
-/// How plainly the child shows, from 0 to 1.
-pub fn child_at(time: f32) -> f32 { std.f32.smoothstep(BORN - 0.6, BORN + 1.4, time) }
-
-/// Her whole part: she comes to the tree, takes the branch and holds it, and looks down at her son.
-pub fn birth_performance(b: aarya.rig.Body) -> aarya.rig.Clip {
-    let rest = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 3.0), (aarya.rig.SHIFT, 3.0), (aarya.rig.HIP_ROLL, 3.0)])
-    b.reach_both(mut rest, aarya.rig.v3(0.26, -0.56, 0.3), aarya.rig.v3(-0.8, -0.2, 0.4))
-    // Her right hand goes up and closes on the branch; her left rests below.
-    let hold = rest.but([
-        (aarya.rig.CHEST_ROLL, -5.0), (aarya.rig.CHEST_TURN, -4.0), (aarya.rig.HEAD_ROLL, 5.0), (aarya.rig.HEAD_NOD, 1.0), (aarya.rig.SMILE, 0.3),
-    ])
-    b.reach(mut hold, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
-    // The fingers close round the branch.
-    hold.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
-    b.reach(mut hold, 1, aarya.rig.v3(0.3, -0.58, 0.34), aarya.rig.v3(-0.7, -0.3, 0.5))
-    let reaching = hold.but([(aarya.rig.SMILE, 0.1)])
-    b.reach(mut reaching, 0, aarya.rig.v3(0.86, 0.3, 0.3), aarya.rig.v3(0.4, 0.9, 0.2))
-    reaching.set(aarya.rig.ARM_R + aarya.rig.CURL, 0.2)
-    // She looks down at the child once he is there.
-    let looks = hold.but([(aarya.rig.HEAD_NOD, 13.0), (aarya.rig.HEAD_TURN, -14.0), (aarya.rig.LOOK_X, -0.6), (aarya.rig.LOOK_Y, 0.7), (aarya.rig.SMILE, 0.8)])
-    b.reach(mut looks, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
-    looks.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
-    b.reach(mut looks, 1, aarya.rig.v3(0.42, -0.4, 0.5), aarya.rig.v3(-0.3, 0.2, 0.9))
-    aarya.rig.Clip.once_of([
-        (0.0, rest), (1.4, reaching), (2.6, hold), (LIGHT, hold), (BORN + 0.8, looks), (BORN + 6.0, looks),
-    ])
-}
-
-/// Where her hand holds, in arm lengths from between her shoulders, as `aarya.rig.Body.reach` counts.
-/// Her head is large, as every head here is, so the branch is held out to her side and not over her.
-priv const HAND: aarya.rig.V3 = aarya.rig.V3 { x: 0.98, y: 0.6, z: 0.12 }
-
-/// How large she must be drawn, and where she must stand, for her hand to close on the branch the
-/// grove bends down. The pose she holds is the one that decides it, so nothing drifts later.
-pub fn held(b: aarya.rig.Body, c: aarya.rig.Clip) -> (f32, f32) {
-    let s = b.solve(c.sample(4.0), BIRTH_FACING)
-    let hand = s.arms[0].end
-    // The palm sits a little past the wrist, and that is what closes on the branch.
-    let palm = hand.plus(s.arms[0].tip.d.times(5.0))
-    let size = std.f32.clamp(aarya.backgrounds.lumbini.BRANCH_Y / palm.y, 0.58, 0.92)
-    (size, aarya.backgrounds.lumbini.BRANCH_X - palm.x * size)
-}
-
-
-priv fn birth_questions() -> Vec<aarya.scenes.Ask> {
+priv fn birth_asks() -> Vec<aarya.scenes.Ask> {
     [
         aarya.scenes.Ask {
             after: 1, right: 2
-            line: aarya.scenes.Line { sinhala: "මොකක්ද?", pali: "", english: "What did Queen Maha Maya hold?", meaning: "මහමායා දේවිය අල්ලාගෙන සිටියේ කුමක්ද?" }
-            choices: [aarya.scenes.Choice { text: "A lamp", meaning: "පහනක්" }, aarya.scenes.Choice { text: "A lotus", meaning: "නෙළුමක්" }, aarya.scenes.Choice { text: "A sal branch", meaning: "සල් අත්තක්" }]
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "What bends toward the queen?" }
+            pictures: ["lotus", "river", "sal-branch"]
+            choices: ["A lotus", "A river", "A sal branch"]
         },
         aarya.scenes.Ask {
             after: 4, right: 0
-            line: aarya.scenes.Line { sinhala: "කෙසේද?", pali: "", english: "How did the child come forth?", meaning: "දරුවා උපත ලැබුවේ කෙසේද?" }
-            choices: [aarya.scenes.Choice { text: "Standing and unsoiled", meaning: "සිටගෙන, නොකැළැල්ව" }, aarya.scenes.Choice { text: "Asleep", meaning: "නිදාගෙන" }, aarya.scenes.Choice { text: "Crying", meaning: "අඬමින්" }]
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "How did the queen give birth?" }
+            choices: ["Standing", "Sitting", "Lying down"]
         },
     ]
 }
 
-/// The birth as the narrator tells it.
-pub fn birth_lesson() -> aarya.scenes.Script {
-    let s = birth_script()
-    s.lines.insert(0, birth_opening()) ?? ()
-    s.asks = birth_questions()
-    s.voice = birth_voice()
-    s
-}
-
-/// Queen Maha Maya holds the branch through the birth.
-pub fn birth_cue(_step: u64) -> aarya.scenes.Cue {
-    aarya.scenes.Cue { who: .MahaMaya, act: "Stand", facing: BIRTH_FACING }
-}
-
-/// A simple picture for the told birth lesson.
-pub fn birth_show<Msg: std.Storable>(mut v: web.View<Msg>, _step: u64, _shot: aarya.rig.Shot, _child: aarya.rig.Shot, _size: f32, _at: f32, time: f32) {
-    aarya.backgrounds.lumbini.sal_grove(mut v, time)
+priv fn birth_names() -> Vec<aarya.scenes.Name> {
+    [
+        aarya.scenes.Name { english: "Queen Mahāmāyā", sinhala: "මහාමායා දේවිය", picture: "mahamaya" },
+        aarya.scenes.Name { english: "Lumbini", sinhala: "ලුම්බිණිය", picture: "sal-grove" },
+        aarya.scenes.Name { english: "The sal tree", sinhala: "සල් ගස", picture: "sal-branch" },
+    ]
 }

@@ -1,0 +1,25 @@
+namespace aarya.design
+
+/// A motion a learn page plays. `animation` is the CSS shorthand the page uses, with the keyframes it names defined in
+/// `aarya.css` or `path.css`. `paint` is any extra style the motion needs to be seen, such as a loading gradient.
+pub struct Motion { pub name: str, pub animation: str, pub shows: str, pub paint: str = "" }
+
+/// Every motion the learn pages play, once each. The gallery plays each one on the design page.
+pub fn motions() -> [Motion; 14] {
+    [
+        Motion { name: "bounce", animation: "bounce .5s var(--settle)", shows: "A right choice in a lesson" },
+        Motion { name: "shake", animation: "shake .45s", shows: "A wrong choice in a lesson" },
+        Motion { name: "pop", animation: "pop .35s var(--spring)", shows: "A choice's icon, a finished step, a day" },
+        Motion { name: "flicker", animation: "flicker 2.4s ease-in-out infinite", shows: "The flame on a streak" },
+        Motion { name: "beckon", animation: "beckon 1.6s ease-in-out infinite", shows: "The start of a step" },
+        Motion { name: "nudge", animation: "nudge .5s var(--settle)", shows: "A topic's icon on hover" },
+        Motion { name: "rise", animation: "rise .4s var(--settle)", shows: "A scene's caption and a verdict" },
+        Motion { name: "sheen", animation: "sheen 1.6s linear infinite", shows: "A loading placeholder", paint: "background: linear-gradient(90deg, #ebe6e5 35%, #f8f6f5 50%, #ebe6e5 65%) 0 0 / 300% 100%;" },
+        Motion { name: "toast", animation: "toast 2.6s var(--settle) both", shows: "A message from the page" },
+        Motion { name: "turn", animation: "turn 1.6s var(--settle)", shows: "The wheel when it is full" },
+        Motion { name: "lesson-pop", animation: "lesson-pop .35s var(--spring)", shows: "A lesson's bubble arrives" },
+        Motion { name: "answer-pop", animation: "answer-pop 280ms ease-out", shows: "A right answer in a lesson's chat" },
+        Motion { name: "answer-shake", animation: "answer-shake 260ms ease-in-out", shows: "A wrong answer in a lesson's chat" },
+        Motion { name: "sal-sway", animation: "sal-sway 3.6s ease-in-out infinite", shows: "The sal branch and its blossom in the wind, the birth scene's sway" },
+    ]
+}

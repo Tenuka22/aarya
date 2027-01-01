@@ -15,15 +15,17 @@ pub fn mansion<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
 /// The same with nobody in the sky, for a scene that puts something there.
 pub fn mansion_below<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
     aarya.figure.group(mut v, "mansion") { v =>
-        sky(mut v, time)
-        far_clouds(mut v, time)
-        kept(mut v, 11, 1) { v =>
-            far_palace(mut v, -232.0, 4.0, 0.62, 0xf7cdb4)
-            far_palace(mut v, 268.0, 4.0, 0.5, 0xf7cdb4)
-            far_palace(mut v, -166.0, 4.0, 0.36, 0xf9d9c2)
+        aarya.backgrounds.behind(mut v) { v =>
+            sky(mut v, time)
+            far_clouds(mut v, time)
+            kept(mut v, 11, 1) { v =>
+                far_palace(mut v, -232.0, 4.0, 0.62, 0xf7cdb4)
+                far_palace(mut v, 268.0, 4.0, 0.5, 0xf7cdb4)
+                far_palace(mut v, -166.0, 4.0, 0.36, 0xf9d9c2)
+            }
+            kept(mut v, 12, 1) { v => palace(mut v, PALACE_X, 22.0) }
         }
         cloud_floor(mut v, time)
-        kept(mut v, 12, 1) { v => palace(mut v, PALACE_X, 22.0) }
         deva(mut v, PALACE_X - 98.0, 37.0, 0.35, 30.0, crowd + 4.0, time)
         deva(mut v, PALACE_X + 98.0, 37.0, 0.35, -30.0, crowd + 7.0, time)
         drifting(mut v, time)

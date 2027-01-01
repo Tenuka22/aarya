@@ -49,7 +49,9 @@ pub fn lesson_loading<Msg: std.Storable>(mut v: web.View<Msg>) {
         v.class("loading")
         v.role("status")
         v.aria_label("Loading lesson")
-        v.span { v => v.class("loading-dot") }
+        v.span { v =>
+            v.class("loading-dot")
+        }
         v.span { v => v.class("loading-line") }
         v.span { v => v.class("loading-line short") }
     }

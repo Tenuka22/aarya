@@ -1,0 +1,224 @@
+/// Pictures of what the narrator explains, in the same frame as the places.
+namespace aarya.backgrounds.ideas
+
+/// A life from morning to evening: a baby, a child, a grown man and an old man on one road under the sun's path.
+pub fn ages<Msg: std.Storable>(mut v: web.View<Msg>) {
+    // The scenery is blurred, so the four people stand out as the sharp focus.
+    aarya.backgrounds.behind(mut v) { v =>
+        aarya.figure.paint(mut v, 0xfde7c8, "M-290-284H290V60H-290Z")
+        aarya.figure.paint(mut v, 0xfdf3df, "M-150-284H150V60H-150Z")
+        // A painted frieze of lotus rosettes along the top, as on temple walls.
+        for i in 0..11u32 { let k = i.to_f32(); aarya.backgrounds.tusita.lotus_bloom(mut v, -260.0 + k * 52.0, -268.0, 0.5, aarya.figure.theme.LOTUS) }
+        aarya.figure.stroke(mut v, 0xf3cf86, 3.0, "M-250-92C-190-262 190-262 250-92")
+        for (x, y, r, ink) in [(-240.0f32, -118.0f32, 20.0f32, aarya.figure.theme.GOLD), (0.0, -220.0, 26.0, 0xffd257), (240.0, -118.0, 22.0, 0xe2673c)] {
+            let glow = ""
+            aarya.figure.oval(mut glow, aarya.figure.pt(x, y), r * 1.7, r * 1.7)
+            aarya.figure.tinted(mut v, ink, ".25", glow)
+            let disc = ""
+            aarya.figure.oval(mut disc, aarya.figure.pt(x, y), r, r)
+            aarya.figure.paint(mut v, ink, disc)
+        }
+        aarya.figure.paint(mut v, 0x9ccb7f, "M-290-34C-150-62 150-62 290-34V60H-290Z")
+        aarya.figure.paint(mut v, 0x7fb765, "M-290 2C-150-20 150-20 290 2V60H-290Z")
+    }
+    // The road the people walk on stays sharp.
+    aarya.figure.stroke(mut v, aarya.figure.theme.EARTH, 34.0, "M-300 34C-100 14 100 14 300 34")
+    baby(mut v, -212.0, 26.0, 92.0)
+    child(mut v, -82.0, 20.0, 128.0)
+    adult(mut v, 62.0, 20.0, 172.0)
+    elder(mut v, 202.0, 26.0, 156.0)
+}
+
+/// A stick draws a line on a pond, and the water has already closed over its beginning.
+pub fn line_on_water<Msg: std.Storable>(mut v: web.View<Msg>) {
+    // The water and lotuses are blurred. The hand, the stick and the line it draws stay sharp.
+    aarya.backgrounds.behind(mut v) { v =>
+        aarya.figure.paint(mut v, 0x8fc6e6, "M-290-284H290V60H-290Z")
+        aarya.figure.paint(mut v, 0x79b6dc, "M-290-150C-120-176 120-130 290-160V60H-290Z")
+        aarya.figure.paint(mut v, 0x66a7d2, "M-290-30C-120-56 120-10 290-40V60H-290Z")
+        aarya.figure.stroke(mut v, 0xb9def1, 3.0, "M-250-220H-190M-120-246H-40M150-238H220M-260 24H-196M-70 34H10M170 20H246M-262-96H-226")
+        for (x, y, size) in [(-214.0f32, -168.0f32, 0.9f32), (216.0, -4.0, 1.1)] { aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, size, aarya.figure.theme.LOTUS) }
+    }
+    // The line fades from where the stick is now back to where it began.
+    for (from, to, width, ink) in [(-196.0f32, -140.0f32, 2.0f32, 0x8ac0e0u32), (-126.0, -74.0, 3.0, 0xa3d0e9), (-60.0, -8.0, 4.0, 0xc4e3f3), (0.0, 74.0, 6.0, 0xf2fbff)] {
+        aarya.figure.stroke(mut v, ink, width, "M$from ${-86.0 - from * 0.06}Q${(from + to) * 0.5} ${-94.0 - (from + to) * 0.03} $to ${-86.0 - to * 0.06}")
+    }
+    let rings = ""
+    for r in [14.0f32, 26.0, 40.0] { aarya.figure.oval(mut rings, aarya.figure.pt(80.0, -90.0), r, r * 0.42) }
+    aarya.figure.stroke(mut v, 0xd6eef9, 2.6, rings)
+    aarya.figure.stroke(mut v, aarya.figure.theme.BARK, 8.0, "M80-90L166-212")
+    aarya.figure.stroke(mut v, 0xbf8353, 34.0, "M172-204L262-262")
+    aarya.figure.stroke(mut v, 0xe0a878, 30.0, "M170-206L262-264")
+    aarya.figure.paint(mut v, 0xe0a878, "M144-208C138-190 150-176 166-180S192-198 188-214 152-226 144-208Z")
+    aarya.figure.stroke(mut v, 0xbf8353, 3.0, "M150-198L164-192M154-208L170-202")
+    aarya.figure.stroke(mut v, aarya.figure.theme.RED, 50.0, "M250-256L310-294")
+    aarya.figure.stroke(mut v, aarya.figure.theme.GOLD, 8.0, "M224-262L246-226")
+}
+
+/// Jambudīpa, the rose-apple land: one broad sunlit island under its great jambu tree, with the snow mountains, a river and
+/// people's houses. Far behind in the haze lie Mount Sineru and the other three continents, where no Buddha is born.
+pub fn jambudipa<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xbfe3f5, "M-290-284H290V60H-290Z")
+    aarya.figure.paint(mut v, 0xdff1f8, "M-290-210C-120-232 120-232 290-210V60H-290Z")
+    aarya.figure.paint(mut v, 0xfff1d6, "M-290-168C-120-186 120-186 290-168V60H-290Z")
+    // The far world, pale and small.
+    aarya.figure.paint(mut v, 0xc3d6e6, "M196-132L206-176H212V-196H218V-212L224-226 230-212V-196H236V-176H242L252-132Z")
+    aarya.figure.paint(mut v, 0xa9c6da, "M-276-130C-262-146-226-146-212-130ZM-196-128C-188-140-160-140-152-128ZM150-130C158-140 180-140 188-130Z")
+    aarya.figure.paint(mut v, 0x5fb0dc, "M-290-132H290V60H-290Z")
+    aarya.figure.paint(mut v, 0x479fd1, "M-290-84C-120-98 120-98 290-84V60H-290Z")
+    aarya.figure.stroke(mut v, 0xa7d8f0, 3.0, "M-276-112H-236M244-108H280M-284 24H-240M232 30H282M-262 46H-206M196 50H240")
+    let glow = ""
+    aarya.figure.oval(mut glow, aarya.figure.pt(-34.0, -150.0), 128.0, 118.0)
+    aarya.figure.tinted(mut v, 0xffe08a, ".6", glow)
+    // Foam, cliff, sand and grass.
+    aarya.figure.paint(mut v, 0xd3eefa, "M-262-44C-226-102-90-122 0-122S226-102 262-44C236 22 104 58 0 58S-236 22-262-44Z")
+    aarya.figure.paint(mut v, 0xb9824a, "M-246-50C-212-104-86-120 0-120S212-104 246-50C226 12 98 48 0 48S-226 12-246-50Z")
+    aarya.figure.paint(mut v, 0xf2d79a, "M-246-58C-212-112-86-128 0-128S212-112 246-58C226-4 98 30 0 30S-226-4-246-58Z")
+    aarya.figure.paint(mut v, 0x8fca6c, "M-230-60C-198-108-82-122 0-122S198-108 230-60C210-14 92 18 0 18S-210-14-230-60Z")
+    aarya.figure.paint(mut v, 0x7bb95a, "M-214-42C-150-60-60-28 0-30S140-58 214-42C186-6 84 18 0 18S-186-6-214-42Z")
+    // The snow mountains along the north.
+    aarya.figure.paint(mut v, 0x8fa9cc, "M34-112L62-158 84-128 112-182 142-132 164-156 196-94C150-108 90-114 34-112Z")
+    aarya.figure.paint(mut v, 0xa9c0de, "M112-182L142-132 128-106C116-108 108-109 100-109Z")
+    aarya.figure.paint(mut v, 0xf7fafd, "M62-158L49-137 58-142 66-136 74-142ZM112-182L96-152 106-158 113-149 121-157 130-152ZM164-156L154-144 163-147 173-139Z")
+    // The river runs from the mountains to the sea.
+    aarya.figure.stroke(mut v, 0xd3eefa, 17.0, "M122-104C96-84 150-66 118-44S54-24 74 6")
+    aarya.figure.stroke(mut v, 0x479fd1, 11.0, "M122-104C96-84 150-66 118-44S54-24 74 10")
+    for (x, y, size) in [(152.0f32, -40.0f32, 1.0f32), (184.0, -54.0, 0.8), (164.0, -14.0, 1.1), (-176.0, -44.0, 1.0), (-196.0, -66.0, 0.8)] { house(mut v, x, y, size) }
+    for (x, y, size) in [(-148.0f32, -72.0f32, 0.28f32), (-206.0, -32.0, 0.24), (206.0, -24.0, 0.24), (24.0, -84.0, 0.24)] { aarya.backgrounds.tusita.tree(mut v, x, y, size, aarya.figure.theme.IVORY) }
+    jambu(mut v)
+    // Lotuses float at the island's edge, like the ponds of a temple garden.
+    for (x, y, size) in [(-236.0f32, 34.0f32, 0.5f32), (238.0, 36.0, 0.5)] { aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, size, aarya.figure.theme.LOTUS) }
+}
+
+/// A small thatched house.
+priv fn house<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, y: f32, size: f32) {
+    aarya.figure.at(mut v, aarya.figure.pt(x, y), 0.0, size, size)
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-10 0V-11H10V0Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-15-10L0-23 15-10Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.BARK, "M-3 0V-7H3V0Z")
+    v.close()
+}
+
+/// The great jambu tree the land is named after, heavy with purple fruit.
+priv fn jambu<Msg: std.Storable>(mut v: web.View<Msg>) {
+    let shade = ""
+    aarya.figure.oval(mut shade, aarya.figure.pt(-34.0, -10.0), 92.0, 15.0)
+    aarya.figure.tinted(mut v, aarya.figure.theme.LEAF_DEEP, ".35", shade)
+    aarya.figure.paint(mut v, 0x7a5638, "M-62-6C-46-24-50-66-54-108L-82-142-72-148-40-122-34-164H-24L-22-120 6-150 16-142-14-104C-18-66-22-24-4-6-20-12-26-4-34-4S-48-12-62-6Z")
+    for (ink, spots) in [
+        (0x2b7a45u32, [(-118.0f32, -158.0f32, 40.0f32), (50.0, -158.0, 40.0), (-34.0, -214.0, 52.0), (-84.0, -192.0, 44.0), (18.0, -192.0, 44.0)]),
+        (0x3f9a55, [(-106.0, -168.0, 32.0), (38.0, -168.0, 32.0), (-40.0, -224.0, 40.0), (-78.0, -204.0, 34.0), (6.0, -204.0, 34.0)]),
+        (0x63b766, [(-112.0, -178.0, 17.0), (30.0, -178.0, 17.0), (-50.0, -236.0, 22.0), (-86.0, -214.0, 17.0), (-4.0, -216.0, 18.0)]),
+    ] {
+        let d = ""
+        for (x, y, r) in spots { aarya.figure.oval(mut d, aarya.figure.pt(x, y), r, r * 0.86) }
+        aarya.figure.paint(mut v, ink, d)
+    }
+    let fruit = ""
+    let shine = ""
+    for (x, y) in [(-132.0f32, -148.0f32), (-112.0, -140.0), (-96.0, -160.0), (-68.0, -168.0), (-52.0, -190.0), (-34.0, -172.0), (-12.0, -188.0), (4.0, -166.0), (30.0, -158.0), (48.0, -142.0), (66.0, -152.0), (-78.0, -196.0), (14.0, -200.0), (-30.0, -214.0)] {
+        aarya.figure.oval(mut fruit, aarya.figure.pt(x, y), 5.2, 7.0)
+        aarya.figure.oval(mut shine, aarya.figure.pt(x - 1.6, y - 2.4), 1.4, 2.0)
+    }
+    aarya.figure.paint(mut v, 0x5b2a78, fruit)
+    aarya.figure.paint(mut v, 0xc9a2e0, shine)
+}
+
+/// The Middle Country: a golden plain shining in the midst of Jambudīpa, under the snow mountains and beside the great
+/// river, with the walled city of Kapilavatthu marked in it. The lands around it lie in softer green.
+pub fn middle_country<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0xa9d5ef, "M-290-284H290V60H-290Z")
+    aarya.figure.paint(mut v, 0xc6e4f4, "M-290-236C-120-256 120-256 290-236V60H-290Z")
+    aarya.figure.paint(mut v, 0xfff1d6, "M-290-186C-120-204 120-204 290-186V60H-290Z")
+    aarya.backgrounds.tusita.cloud(mut v, -206.0, -240.0, 0.5, 0xffffff, 0xd7e9f3)
+    aarya.backgrounds.tusita.cloud(mut v, 214.0, -250.0, 0.42, 0xffffff, 0xd7e9f3)
+    // Two ranges of mountains.
+    aarya.figure.paint(mut v, 0xb5cbe3, "M-290-120V-168L-246-206-206-166-150-226-92-164-36-214 20-166 84-236 146-164 196-210 244-170 290-200V-120Z")
+    aarya.figure.paint(mut v, 0xf7fafd, "M-246-206L-264-190-250-194-242-187-230-191ZM-150-226L-174-201-156-208-145-198-127-201ZM-36-214L-58-195-41-200-30-192-15-196ZM84-236L58-207 77-214 90-203 111-205ZM196-210L176-190 192-195 203-187 217-191Z")
+    aarya.figure.paint(mut v, 0x8fa9cc, "M-290-108V-138L-226-162-170-130-108-156-40-128 40-154 112-128 176-158 236-130 290-150V-108Z")
+    // The lands around.
+    aarya.figure.paint(mut v, 0x86b883, "M-290-112C-160-130 160-130 290-112V60H-290Z")
+    aarya.figure.paint(mut v, 0x79ad76, "M-290-58C-120-74 120-74 290-58V60H-290Z")
+    for (x, y, size) in [(-262.0f32, -84.0f32, 0.3f32), (-226.0, -98.0, 0.22), (252.0, -86.0, 0.3), (216.0, -100.0, 0.22)] { aarya.backgrounds.tusita.tree(mut v, x, y, size, aarya.figure.theme.IVORY) }
+    // The plain, with light standing over it.
+    aarya.figure.tinted(mut v, 0xffe79a, ".38", "M-196-40L-120-284H120L196-40Z")
+    for (rx, ry, ink) in [(232.0f32, 74.0f32, 0xe0b24au32), (222.0, 68.0, 0xf7cf63), (196.0, 56.0, 0xfbdd86)] {
+        let d = ""
+        aarya.figure.oval(mut d, aarya.figure.pt(0.0, -34.0), rx, ry)
+        aarya.figure.paint(mut v, ink, d)
+    }
+    aarya.figure.stroke(mut v, 0xe9b94c, 2.4, "M-150-58C-130-64-110-64-92-58M-166-44C-142-52-116-52-94-45M100-62C118-68 138-68 152-61M112-48C132-55 154-54 170-46M-60 8C-36 2-10 2 12 8M-40 17C-20 12 4 12 24 17")
+    // The river crosses it from the mountains.
+    aarya.figure.stroke(mut v, 0xd3eefa, 24.0, "M176-122C120-104 214-78 172-52S92-18 130 8 210 40 200 74")
+    aarya.figure.stroke(mut v, 0x479fd1, 16.0, "M176-122C120-104 214-78 172-52S92-18 130 8 210 40 200 74")
+    aarya.figure.stroke(mut v, 0xa7d8f0, 2.4, "M150-88q12 4 20 10M150-34q-12 8-22 14M146 20q16 6 26 14")
+    for (x, y, size) in [(-164.0f32, -18.0f32, 1.3f32), (-140.0, -2.0, 1.5), (-108.0, 10.0, 1.3), (84.0, 14.0, 1.4)] { house(mut v, x, y, size) }
+    for (x, y, size) in [(-190.0f32, -38.0f32, 0.36f32), (-70.0, -66.0, 0.28), (72.0, -70.0, 0.28), (-176.0, 16.0, 0.34), (52.0, 26.0, 0.3)] { aarya.backgrounds.tusita.tree(mut v, x, y, size, aarya.figure.theme.LOTUS) }
+    // Lotus ponds at the edges of the plain.
+    for (x, y) in [(-176.0f32, 30.0f32), (172.0, 32.0)] { aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, 0.6, aarya.figure.theme.LOTUS) }
+    walled_city(mut v)
+    let stars = ""
+    for (x, y, r) in [(-122.0f32, -120.0f32, 8.0f32), (118.0, -142.0, 9.0), (-86.0, -182.0, 6.0), (84.0, -196.0, 6.0)] { aarya.backgrounds.tusita.sparkle(mut stars, x, y, r) }
+    aarya.figure.paint(mut v, 0xfffdf0, stars)
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M0-126C-30-160-34-204 0-204S30-160 0-126Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M0-130C-28-162-31-201 0-201S28-162 0-130Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-11-176a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z")
+}
+
+/// A small walled city with red roofs and a golden spire.
+priv fn walled_city<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.tinted(mut v, aarya.figure.theme.INK, ".15", "M-74-16a74 12 0 1 0 148 0a74 12 0 1 0-148 0Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-50-20V-58H-22V-76H22V-58H50V-20Z")
+    aarya.figure.paint(mut v, 0xe6d4a7, "M-14-84V-98H14V-84Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-60-56L-36-74-14-56ZM60-56L36-74 14-56ZM-32-74L0-92 32-74ZM-20-96L0-112 20-96Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-3-110L0-124 3-110Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M-40-38V-46Q-36-51-32-46V-38ZM32-38V-46Q36-51 40-46V-38ZM-5-52V-62Q0-68 5-62V-52Z")
+    aarya.figure.paint(mut v, 0xb0623a, "M-70-12V-40H-62V-46H-54V-40H-44V-46H-36V-40H-26V-46H-18V-40H18V-46H26V-40H36V-46H44V-40H54V-46H62V-40H70V-12Z")
+    aarya.figure.paint(mut v, 0xd6824c, "M-70-16V-38H70V-16Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-16-12V-34Q0-54 16-34V-12Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M-10-12V-31Q0-43 10-31V-12Z")
+}
+
+/// A brahmin and a khattiya, side by side.
+pub fn two_families<Msg: std.Storable>(mut v: web.View<Msg>) {
+    // The two walls and their halos are blurred; the floor they stand on is sharp.
+    aarya.backgrounds.behind(mut v) { v =>
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD_TINT, "M-290-284H0V60H-290Z")
+        aarya.figure.paint(mut v, 0xf6cfc4, "M0-284H290V60H0Z")
+        for (x, ink) in [(-145.0f32, 0xffe3a0u32), (145.0, 0xeeb3a3)] {
+            let halo = ""
+            aarya.figure.oval(mut halo, aarya.figure.pt(x, -128.0), 112.0, 112.0)
+            aarya.figure.paint(mut v, ink, halo)
+        }
+        // A row of lotus rosettes over each halo, as on a painted wall.
+        for i in 0..5u32 {
+            let k = i.to_f32()
+            aarya.backgrounds.tusita.lotus_bloom(mut v, -240.0 + k * 52.0, -262.0, 0.5, aarya.figure.theme.LOTUS)
+            aarya.backgrounds.tusita.lotus_bloom(mut v, 50.0 + k * 52.0, -262.0, 0.5, aarya.figure.theme.LOTUS)
+        }
+    }
+    aarya.figure.paint(mut v, 0xe9c98b, "M-290 14H0V60H-290Z")
+    aarya.figure.paint(mut v, 0xd99484, "M0 14H290V60H0Z")
+    brahmin(mut v, -145.0, 26.0, 232.0)
+    khattiya(mut v, 145.0, 26.0, 226.0)
+}
+
+/// Five lamps burning in five lotuses on still water, one for each precept.
+pub fn five_precepts<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, 0x23406f, "M-290-284H290V60H-290Z")
+    aarya.figure.paint(mut v, 0x2f5a92, "M-290-70C-120-92 120-92 290-70V60H-290Z")
+    let stars = ""
+    for i in 0..14u32 { let k = i.to_f32(); aarya.backgrounds.tusita.sparkle(mut stars, -270.0 + k * 41.0, -268.0 + aarya.rig.chance(k) * 96.0, 3.0 + aarya.rig.chance(k + 0.4) * 3.0) }
+    aarya.figure.paint(mut v, 0xfff1cc, stars)
+    aarya.figure.stroke(mut v, 0x4f7db4, 3.0, "M-260-30H-206M206-34H258M-110 40H-40M50 44H116")
+    for (x, y, size) in [(-208.0f32, -14.0f32, 1.5f32), (208.0, -14.0, 1.5), (-108.0, 4.0, 1.800), (108.0, 4.0, 1.8), (0.0, 20.0, 2.2)] {
+        let glow = ""
+        aarya.figure.oval(mut glow, aarya.figure.pt(x, y - size * 36.0), size * 32.0, size * 32.0)
+        aarya.figure.tinted(mut v, 0xffd76a, ".35", glow)
+        aarya.figure.at(mut v, aarya.figure.pt(x, y - size * 20.0), 0.0, size, size)
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M0-34C12-20 11-4 0-4S-12-20 0-34Z")
+        aarya.figure.paint(mut v, 0xfff6e2, "M0-22C5-14 5-6 0-6S-5-14 0-22Z")
+        v.close()
+        aarya.backgrounds.tusita.lotus_bloom(mut v, x, y, size, aarya.figure.theme.LOTUS)
+    }
+}

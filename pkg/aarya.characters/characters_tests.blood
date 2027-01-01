@@ -19,7 +19,7 @@ priv fn every_change(body: aarya.rig.Body, moves: aarya.rig.Moves) {
     for from in 0..n {
         for to in 0..n {
             for wait in [20u32, 170] {
-                let a = aarya.rig.Actor.new(body, moves, 0, 0.0, "Hello.")
+                let a = aarya.rig.Actor.new(body, moves, 0, 0.0)
                 a.machine.go(moves, from)
                 for _ in 0..wait { a.step(moves, FRAME) }
                 a.machine.go(moves, to)
@@ -73,7 +73,7 @@ test "a hand goes where a motion puts it, on either side of either body" {
 
 test "leaving meditation stands up before walking" {
     let moves = Who.Siddhartha.moves()
-    let a = aarya.rig.Actor.new(Who.Siddhartha.body(), moves, moves.named("Meditate") ?? 99, 0.0, "")
+    let a = aarya.rig.Actor.new(Who.Siddhartha.body(), moves, moves.named("Meditate") ?? 99, 0.0)
     a.machine.go(moves, 1)
     a.facing = 90.0
     for _ in 0..30u32 { a.step(moves, FRAME) }
@@ -111,7 +111,7 @@ priv fn through_loops(who: Who) {
     let moves = who.moves()
     for act in 0..moves.acts.len().to_u32() {
         for facing in [0.0f32, 28.0, 75.0, 180.0] {
-            let a = aarya.rig.Actor.new(body, moves, act, facing, "")
+            let a = aarya.rig.Actor.new(body, moves, act, facing)
             let before = aarya.figure.Trunk.new(a.shot, body, who.girths(), 100.0)
             for _ in 0..90u32 {
                 a.step(moves, FRAME)

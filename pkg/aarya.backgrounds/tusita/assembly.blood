@@ -142,22 +142,27 @@ priv fn throne<Msg: std.Storable>(mut v: web.View<Msg>) {
 
 /// The hall, with the people that `crowd` makes standing on each side and turned to the throne.
 pub fn assembly<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
-    aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
-    far_clouds(mut v, time)
+    aarya.backgrounds.behind(mut v) { v =>
+        aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
+        far_clouds(mut v, time)
+    }
     aarya.figure.group(mut v, "hall") { v =>
-        kept(mut v, 21, 1) { v =>
-            hall_floor(mut v)
+        // The floor is what the devas stand on, so it stays sharp.
+        kept(mut v, 21, 1) { v => hall_floor(mut v) }
+        aarya.backgrounds.behind(mut v) { v =>
             // The far row of pillars is smaller, and the near one frames the hall.
-            for x in [-206.0f32, -116.0, 116.0, 206.0] { great_pillar(mut v, x, EDGE + 6.0, 204.0, 1.7) }
-            for (from, to) in [(-206.0f32, -116.0f32), (116.0, 206.0)] { garland(mut v, from, to, -190.0, 17.0) }
+            kept(mut v, 25, 1) { v =>
+                for x in [-206.0f32, -116.0, 116.0, 206.0] { great_pillar(mut v, x, EDGE + 6.0, 204.0, 1.7) }
+                for (from, to) in [(-206.0f32, -116.0f32), (116.0, 206.0)] { garland(mut v, from, to, -190.0, 17.0) }
+            }
+            for x in [-161.0f32, 161.0] { lamp_hanging(mut v, x, -206.0, -142.0, time) }
+            kept(mut v, 22, 1) { v => throne(mut v) }
+            kept(mut v, 23, 1) { v => for x in [-278.0f32, 278.0] { great_pillar(mut v, x, 26.0, 252.0, 2.7) } }
+            kept(mut v, 24, 1) { v => ceiling(mut v) }
         }
-        for x in [-161.0f32, 161.0] { lamp_hanging(mut v, x, -206.0, -142.0, time) }
-        kept(mut v, 22, 1) { v => throne(mut v) }
         row(mut v, -236.0, -112.0, -8.0, 0.3, 36.0, 2, crowd + 3.0, time)
         row(mut v, 112.0, 236.0, -8.0, 0.3, -36.0, 2, crowd + 11.0, time)
-        kept(mut v, 23, 1) { v => for x in [-278.0f32, 278.0] { great_pillar(mut v, x, 26.0, 252.0, 2.7) } }
         row(mut v, -272.0, -98.0, 24.0, 0.37, 36.0, 3, crowd + 23.0, time)
         row(mut v, 98.0, 272.0, 24.0, 0.37, -36.0, 3, crowd + 37.0, time)
-        kept(mut v, 24, 1) { v => ceiling(mut v) }
     }
 }

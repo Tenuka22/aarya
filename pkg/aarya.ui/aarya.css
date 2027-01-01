@@ -48,8 +48,15 @@ a { color: var(--blue-deep); }
 .btn:active:enabled { transform: translateY(4px); box-shadow: 0 0 0 var(--ledge); }
 .btn:disabled { --face: #ebe6e5; --ledge: #d5cdcb; --label: #7d6761; }
 
+/* Icon button */
+.icon-btn { --face: transparent; --label: var(--ink-soft); display: inline-grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--face); color: var(--label); font-size: 1.125rem; transition: transform .1s, filter .15s; }
+.icon-btn:hover { filter: brightness(1.08); }
+.icon-btn:active { transform: scale(.9); }
+
 /* Choice */
 .choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 12px 20px; text-align: left; font-weight: 600; background: var(--wall); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 4px 0 var(--line); transition: transform .2s var(--spring), background-color .15s, border-color .15s, box-shadow .15s; }
+.choice-label { flex: 1; }
+.choice-picture { flex: none; width: 60px; height: 60px; margin: -4px 4px -4px -10px; border-radius: 12px; object-fit: cover; }
 .choice:hover:enabled { background: #fdf8f7; }
 .choice:active:enabled { transform: translateY(4px); box-shadow: 0 0 0 var(--line); }
 .choice.is-picked { transform: translateY(-3px); color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue); box-shadow: 0 7px 0 var(--blue); }
@@ -142,6 +149,13 @@ a { color: var(--blue-deep); }
 .point { width: 100%; padding: 14px 4px; border: 0; border-bottom: 2px solid var(--line); background: none; text-align: left; font-size: 1.25rem; line-height: 1.6; }
 .point span { padding: 2px 4px; background: linear-gradient(#ffdc85, #ffdc85) 0 0 / 0 100% no-repeat; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-size .5s var(--settle); }
 .point[aria-pressed="true"] span { background-size: 100% 100%; }
+.name-card { position: relative; display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border: 0; border-radius: 20px; background: #f6f2f1; text-align: center; line-height: 1.25; transition: background-color .2s, transform .25s var(--spring); }
+.name-card img { width: 76px; height: 76px; margin-bottom: 6px; border-radius: 50%; object-fit: cover; }
+.name-card-name { font-weight: 700; }
+.name-card span:not(.name-card-name) { color: var(--ink-soft); font-size: .9375rem; }
+.name-card:active { transform: scale(.95); }
+.name-card[aria-pressed="true"] { background: var(--yellow-tint); }
+.name-card .icon { position: absolute; top: 10px; right: 10px; padding: 5px; width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; animation: pop .35s var(--spring); }
 .carry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px; border-radius: 16px; background: var(--yellow-tint); }
 .carry + .carry { margin-top: 12px; }
 .carry > div { flex: 1 1 16rem; }
@@ -163,6 +177,9 @@ a { color: var(--blue-deep); }
 .loading { display: grid; grid-template-columns: 56px 1fr; gap: 10px 16px; align-items: center; }
 .loading span { background: linear-gradient(90deg, #ebe6e5 35%, #f8f6f5 50%, #ebe6e5 65%) 0 0 / 300% 100%; animation: sheen 1.6s linear infinite; }
 .loading-dot { grid-row: span 2; width: 56px; height: 56px; border-radius: 50%; }
+.loading-dot .piece { width: 100%; height: 100%; }
+.piece { display: block; width: 100%; height: auto; }
+.scene-visual .piece { width: min(45%, 240px); }
 .loading-line { height: 16px; border-radius: 8px; }
 .loading-line.short { width: 60%; }
 
@@ -172,6 +189,7 @@ a { color: var(--blue-deep); }
 @keyframes nudge { 40% { transform: scale(1.18) rotate(-6deg); } }
 @keyframes flicker { 0%, 100% { transform: none; } 30% { transform: scale(.95, 1.07) rotate(-3deg); } 65% { transform: scale(1.04, .95) rotate(3deg); } }
 @keyframes beckon { 50% { transform: translateY(-6px); } }
+@keyframes sal-sway { 50% { transform: rotate(4deg) translateY(3px); } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes toast { 0%, 100% { transform: translate(-50%, 90px); } 14%, 88% { transform: translate(-50%, 0); } }

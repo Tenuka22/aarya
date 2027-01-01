@@ -1,118 +1,51 @@
-/// Queen Maha Maya's dream, on the full-moon night of the midsummer festival: a white elephant
-/// carrying a white lotus goes three times round her couch, keeping it on his right, and touches
-/// her right side.
+/// Queen Maha Maya's dream: a white elephant with a white lotus, the three circles, the entry, and the brahmins.
 ///
 /// Source: Jātaka Nidāna, Avidūrenidāna (J i.50), a commentary.
 namespace aarya.scenes.kapilavatthu
 
-/// She lies turned a little toward the viewer.
-pub const DREAM_FACING: f32 = 8.0
+/// The lesson, as the path opens it.
+pub fn dream_lesson() -> aarya.scenes.Lesson {
+    aarya.scenes.Lesson { lines: dream_lines(), asks: dream_asks(), voice: dream_voice(), names: dream_names() }
+}
 
 priv fn dream_lines() -> Vec<aarya.scenes.Line> {
     [
-        aarya.scenes.Line { sinhala: "පසළොස්වක පෝය", pali: "Puṇṇamā", english: "On the full-moon night of the festival the queen keeps the precepts and lies down to sleep.", meaning: "උත්සවයේ පුන් පොහෝ රැයේ දේවිය සිල් සමාදන් වී නිදා ගනී." },
-        aarya.scenes.Line { sinhala: "සුදු ඇතෙක්", pali: "Seto hatthī", english: "A white elephant comes down, a white lotus in his silver trunk.", meaning: "සුදු ඇතෙක් රිදීවන් සොඬින් සුදු නෙළුමක් ගෙන පහළට එයි." },
-        aarya.scenes.Line { sinhala: "තෙවරක් ප්‍රදක්ෂිණා", pali: "Tikkhattuṁ padakkhiṇaṁ", english: "Three times he goes round her couch, keeping it on his right.", meaning: "ඇතා යහන දකුණු පසට සිටින සේ තෙවරක් එය වටා යයි." },
-        aarya.scenes.Line { sinhala: "දකුණු ඇලය", pali: "Dakkhiṇapassaṁ", english: "He touches her right side, and seems to enter her womb.", meaning: "ඇතා ඇගේ දකුණු ඇලය ස්පර්ශ කර කුසට පිවිසෙන්නාක් මෙන් පෙනේ." },
-        aarya.scenes.Line { sinhala: "සිහිනය කී කල", pali: "Supinaṁ", english: "In the morning she tells the king. The brahmins say she will have a son, who will be a great king, or a Buddha.", meaning: "උදෑසන දේවිය සිහිනය රජුට පවසයි. ඇයට පුතෙකු ලැබෙන බවත්, ඔහු සක්විති රජෙකු හෝ බුදුවරයෙකු වන බවත් බමුණෝ කියති." },
+        aarya.scenes.Line { sinhala: "අටසිල්", english: "On the last day of the festival, the queen takes the Eight Precepts and sleeps.", shows: "mahamaya", act: "Meditate" },
+        aarya.scenes.Line { sinhala: "සුදු ඇතෙක්", english: "In her dream, a white elephant comes down carrying a white lotus.", shows: "white-elephant", act: "Walk with the lotus" },
+        aarya.scenes.Line { sinhala: "තෙවරක් ප්‍රදක්ෂිණා", english: "Three times it goes round her couch.", mood: "awed", shows: "white-elephant", act: "Walk with the lotus" },
+        aarya.scenes.Line { sinhala: "දකුණු ඇලය", english: "Then it seems to enter her womb through her right side.", shows: "mahamaya", act: "Heart" },
+        aarya.scenes.Line { sinhala: "සිහිනය කී කල", english: "The next day, she tells the king her dream.", shows: "mahamaya", act: "Explain" },
+        aarya.scenes.Line { sinhala: "බමුණෝ", english: "The king calls sixty-four brahmins, and has the dream told to them.", shows: "suddhodana", act: "Point" },
+        aarya.scenes.Line { sinhala: "බමුණෝ", english: "“What will come of it?”", speaker: "suddhodana", mood: "calm", act: "Think" },
+        aarya.scenes.Line { sinhala: "බමුණු උත්තර", english: "The brahmins say her son will be a great king, or a Buddha.", act: "Marvel" },
     ]
 }
 
-pub fn dream_questions() -> Vec<aarya.scenes.Ask> {
+priv fn dream_asks() -> Vec<aarya.scenes.Ask> {
     [
         aarya.scenes.Ask {
             after: 1, right: 2
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "What did the elephant carry in his trunk?", meaning: "ඇතා සොඬින් ගෙන ආවේ කුමක් ද?" }
-            choices: [aarya.scenes.Choice { text: "A lamp", meaning: "පහනක්" }, aarya.scenes.Choice { text: "A crown", meaning: "ඔටුන්නක්" }, aarya.scenes.Choice { text: "A white lotus", meaning: "සුදු නෙළුමක්" }]
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "What did the elephant carry?" }
+            pictures: ["lamp", "crown", "lotus"]
+            choices: ["A lamp", "A crown", "A white lotus"]
         },
         aarya.scenes.Ask {
-            after: 2, right: 0
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How many times did he go round her?", meaning: "ඇතා දේවිය වටා කී වරක් ගියේ ද?" }
-            choices: [aarya.scenes.Choice { text: "Three times", meaning: "තෙවරක්" }, aarya.scenes.Choice { text: "Once", meaning: "එක් වරක්" }, aarya.scenes.Choice { text: "Seven times", meaning: "සත් වරක්" }]
+            after: 4, right: 0
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "Who did Maya tell about her dream?" }
+            choices: ["King Suddhodana", "Her sister", "Her maids"]
         },
         aarya.scenes.Ask {
-            after: 4, right: 1
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "What did the brahmins say her son would be?", meaning: "පුතා කවුරු වන බව බමුණෝ කීවෝ ද?" }
-            choices: [aarya.scenes.Choice { text: "A merchant", meaning: "වෙළෙන්දෙක්" }, aarya.scenes.Choice { text: "A great king, or a Buddha", meaning: "සක්විති රජෙක් හෝ බුදුවරයෙක්" }, aarya.scenes.Choice { text: "A brahmin", meaning: "බමුණෙක්" }]
+            after: 7, right: 1
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "What did the brahmins say her son would be?" }
+            choices: ["A merchant", "A great king, or a Buddha", "A brahmin"]
         },
     ]
 }
 
-pub fn dream_script() -> aarya.scenes.Script { aarya.scenes.Script { lines: dream_lines(), from: 1.0, each: 3.8, aloud: false, lang: "si" } }
-
-/// When he comes into the chamber, when he begins and ends his way round, and when the light goes in.
-priv const COMES: f32 = 1.1
-priv const FROM: f32 = 1.7
-priv const TILL: f32 = 15.6
-priv const ENTERS: f32 = 16.4
-priv const GONE: f32 = 18.6
-
-/// Three times round, and half again to bring him to her side.
-priv const ROUND: f32 = 1260.0
-
-/// The way round the couch, as seen from above: half its width and half its depth, and where its
-/// middle is.
-priv const WIDE: f32 = 168.0
-priv const DEEP: f32 = 60.0
-priv const MIDDLE: f32 = -39.0
-/// Where the floor is at the near and far edge of that way, and how large he is drawn there.
-priv const FLOOR_FAR: f32 = 2.0
-priv const FLOOR_NEAR: f32 = 54.0
-priv const SMALL: f32 = 0.5
-priv const LARGE: f32 = 0.66
-/// Steps of the walk in one time round, which sets how fast his legs go.
-priv const STEPS_ROUND: f32 = 9.0
-
-/// Where the elephant is at a moment: on the page, how large, which way he faces, how far through
-/// his walk his legs are, how plainly he shows, and whether he is before the couch or behind it.
-@derive(Copy)
-pub struct Round {
-    pub x: f32
-    pub y: f32
-    pub size: f32
-    pub yaw: f32
-    pub phase: f32
-    pub shown: f32
-    pub near: bool
+priv fn dream_names() -> Vec<aarya.scenes.Name> {
+    [
+        aarya.scenes.Name { english: "Queen Mahāmāyā", sinhala: "මහාමායා දේවිය", picture: "mahamaya" },
+        aarya.scenes.Name { english: "The white elephant", sinhala: "සුදු ඇතා", picture: "white-elephant" },
+        aarya.scenes.Name { english: "King Suddhodana", sinhala: "සුද්ධෝදන රජු", picture: "suddhodana" },
+    ]
 }
-
-/// How far round he has come, in degrees. He starts and stops gently, so nothing jolts.
-priv fn gone_round(time: f32) -> f32 {
-    eased((time - FROM) / (TILL - FROM)) * ROUND
-}
-
-/// A share of the way, from 0 to 1, that starts and stops gently.
-priv fn eased(share: f32) -> f32 {
-    let u = aarya.rig.clamp01(share)
-    u - 0.8 * aarya.rig.sin_deg(u * 360.0) / 6.2831855
-}
-
-pub fn round_at(time: f32) -> Round {
-    // He comes in as he arrives and fades as the light takes him.
-    on_round(gone_round(time), std.f32.smoothstep(COMES, COMES + 0.9, time) * (1.0 - std.f32.smoothstep(ENTERS, GONE, time)))
-}
-
-/// Where he is `a` degrees round the couch.
-priv fn on_round(a: f32, shown: f32) -> Round {
-    let across = aarya.rig.sin_deg(a)
-    let depth = -aarya.rig.cos_deg(a)
-    let k = (depth + 1.0) * 0.5
-    Round {
-        x: MIDDLE + WIDE * across,
-        y: std.f32.lerp(FLOOR_FAR, FLOOR_NEAR, k),
-        size: std.f32.lerp(SMALL, LARGE, k),
-        // Facing the viewer at 0 and screen right at 90, along the way he is going.
-        yaw: aarya.rig.atan_deg(WIDE * aarya.rig.cos_deg(a), DEEP * aarya.rig.sin_deg(a)),
-        phase: a / 360.0 * STEPS_ROUND * 2.4,
-        shown,
-        near: depth > 0.0,
-    }
-}
-
-/// How brightly the light stands at her right side, from 0 to 1.
-pub fn light_at(time: f32) -> f32 {
-    std.f32.smoothstep(ENTERS - 0.6, GONE, time) * (1.0 - std.f32.smoothstep(GONE + 0.2, GONE + 1.8, time))
-}
-
-/// How far the light has sunk into her, from 0 to 1.
-pub fn sunk_at(time: f32) -> f32 { std.f32.smoothstep(GONE, GONE + 1.8, time) }

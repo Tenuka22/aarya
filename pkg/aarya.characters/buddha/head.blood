@@ -1,0 +1,189 @@
+/// His head: a dense crown of small dark curls rising to a soft topknot, long ears,
+/// a golden urna, rosy cheeks and closed, smiling eyes.
+namespace aarya.characters.buddha
+
+priv const HAIRLINE: [aarya.figure.Stop; 10] = [
+    .{ round: -180.0, up: -54.0 }, .{ round: -130.0, up: -46.0 }, .{ round: -100.0, up: -12.0 }, .{ round: -74.0, up: 12.0 }, .{ round: -45.0, up: 36.0 },
+    .{ round: 0.0, up: 44.0 }, .{ round: 45.0, up: 36.0 }, .{ round: 74.0, up: 12.0 }, .{ round: 100.0, up: -12.0 }, .{ round: 130.0, up: -46.0 },
+]
+
+priv const HAIR_OUT: f32 = 78.0
+priv const UPS: [f32; 5] = [34.0, 50.0, 66.0, 81.0, 96.0]
+
+/// One round curl: a shaded bead with a smaller lit cap, so the hair reads as tight ringlets.
+priv fn bead(mut shade: str, mut fill: str, mut light: str, at: aarya.figure.Pt, r: f32, lit: bool) {
+    aarya.figure.oval(mut shade, aarya.figure.pt(at.x + 1.0, at.y + 1.6), r, r)
+    aarya.figure.oval(mut fill, aarya.figure.pt(at.x - 0.7, at.y - 0.7), r * 0.87, r * 0.87)
+    if lit { aarya.figure.oval(mut light, aarya.figure.pt(at.x - r * 0.28, at.y - r * 0.3), r * 0.26, r * 0.26) }
+}
+
+/// Rows of ringlets over the crown and round the sides. `front` keeps only the curls in view.
+priv fn curl_layer<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, front: bool) {
+    let shade = ""
+    let fill = ""
+    let light = ""
+    for row in 0..UPS.len() {
+        let n = 24u64 - row * 2u64
+        let step = 360.0 / n.to_f32()
+        let shift = if row % 2u64 == 0u64 { 0.0 } else { step * 0.5 }
+        let size = if row < 3u64 { 9.2f32 } else if row == 3u64 { 8.6f32 } else { 8.0f32 }
+        for i in 0..n {
+            let round = -180.0 + i.to_f32() * step + shift
+            let up = UPS[row]
+            if up < 42.0 && round.abs() > 88.0 { continue }
+            if up < 58.0 && round.abs() > 128.0 { continue }
+            if up < aarya.figure.height(HAIRLINE, round) - 4.0 { continue }
+            let s = h.spot(round, up, HAIR_OUT)
+            if front && s.depth < -0.08 { continue }
+            let k = if front { 0.78 + 0.22 * std.f32.smoothstep(-0.08, 0.35, s.depth) } else { 0.92 }
+            bead(mut shade, mut fill, mut light, s.at, size * k, front && s.depth > 0.15)
+        }
+    }
+    // A scalloped fringe along the forehead and temples.
+    if front {
+        for i in 0..17u32 {
+            let round = -120.0 + i.to_f32() * 15.0
+            let up = aarya.figure.height(HAIRLINE, round) + 2.0
+            let s = h.spot(round, up, HAIR_OUT - 2.0)
+            if s.depth < -0.2 { continue }
+            let k = 0.82 + 0.18 * std.f32.smoothstep(-0.2, 0.3, s.depth)
+            bead(mut shade, mut fill, mut light, s.at, 8.8 * k, s.depth > 0.2)
+        }
+        // A small topknot of curls at the crown.
+        for i in 0..5u32 {
+            let round = -144.0 + i.to_f32() * 72.0
+            let s = h.spot(round, 104.0, HAIR_OUT - 6.0)
+            bead(mut shade, mut fill, mut light, s.at, 8.6, true)
+        }
+    }
+    aarya.figure.paint(mut v, HAIR.shade, shade)
+    aarya.figure.paint(mut v, HAIR.fill, fill)
+    if front { aarya.figure.tinted(mut v, HAIR_LIGHT, "0.42", light) }
+}
+
+/// The curls behind the neck and shoulders, drawn before the trunk.
+priv fn hair<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    aarya.figure.at(mut v, aarya.figure.pt(shot.drop.x * 0.8, shot.hair * 0.8), 0.0, 1.0, 1.0)
+    aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, HAIR_OUT - 4.0))
+    curl_layer(mut v, h, false)
+    v.close()
+    v.close()
+}
+
+priv fn head<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let h = aarya.figure.head_of(shot.bones)
+    aarya.figure.at(mut v, h.at, h.turn, HEAD_SIZE, HEAD_SIZE)
+    ears(mut v, h, true)
+    face(mut v, h, shot.pose, shot.mouth)
+    aarya.figure.group(mut v, "mark") { v => mark(mut v, h) }
+    aarya.figure.group(mut v, "cap") { v =>
+        aarya.figure.paint(mut v, HAIR.fill, h.cap(HAIRLINE, HAIR_OUT))
+        curl_layer(mut v, h, true)
+    }
+    ears(mut v, h, false)
+    v.close()
+}
+
+/// Long, gently drooping earlobes.
+priv fn ears<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, behind: bool) {
+    for side in [0u64, 1] {
+        aarya.figure.group(mut v, if behind { "ear-behind-$side" } else { "ear-$side" }) { v =>
+            let s = h.spot(if side == 0 { -92.0 } else { 92.0 }, -8.0, aarya.figure.SKULL + 1.0)
+            let shown = std.f32.smoothstep(-0.55, -0.15, s.depth)
+            // The far ear is hidden by the face well before it has shrunk away.
+            let k = if behind { shown } else { std.f32.smoothstep(-0.4, -0.1, s.depth) * std.f32.smoothstep(-0.75, -0.3, aarya.rig.cos_deg(h.yaw)) }
+            if k > 0.03 {
+                let d = ""
+                aarya.figure.oval(mut d, aarya.figure.pt(s.at.x, s.at.y + 9.0 * k), 9.5 * k, 23.0 * k)
+                aarya.figure.paint(mut v, SKIN.fill, d)
+                if !behind {
+                    let bowl = ""
+                    aarya.figure.oval(mut bowl, aarya.figure.pt(s.at.x, s.at.y + 3.0 * k), 4.6 * k, 9.0 * k)
+                    aarya.figure.paint(mut v, SKIN.shade, bowl)
+                }
+            }
+        }
+    }
+}
+
+/// A warm, soft face with closed smiling eyes, round cheeks and a small serene mouth.
+priv fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, pose: aarya.rig.Pose, mouth: aarya.rig.Mouth) {
+    aarya.figure.paint(mut v, SKIN.fill, aarya.figure.skull(aarya.figure.SKULL))
+    for side in [-1.0f32, 1.0] {
+        let s = h.spot(side * 34.0, -26.0, aarya.figure.SKULL)
+        let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
+        if k > 0.02 {
+            let d = ""
+            aarya.figure.oval(mut d, s.at, 16.0 * std.f32.max(s.narrow, 0.0) * k, 11.5 * k)
+            aarya.figure.tinted(mut v, FACE.blush, "0.45", d)
+        }
+    }
+    aarya.figure.group(mut v, "nose") { v =>
+        let s = h.spot(0.0, -18.0, aarya.figure.SKULL + 1.0)
+        let k = std.f32.smoothstep(-0.1, 0.2, s.narrow)
+        let d = ""
+        aarya.figure.oval(mut d, aarya.figure.pt(s.at.x, s.at.y + 1.0 * k), 4.0 * k, 2.8 * k)
+        aarya.figure.tinted(mut v, SKIN.shade, "0.65", d)
+    }
+    aarya.figure.group(mut v, "lips") { v => aarya.figure.lips(mut v, h, -37.0, pose.v[aarya.rig.SMILE], mouth, FACE) }
+    for side in [-1.0f32, 1.0] {
+        aarya.figure.group(mut v, if side < 0.0 { "eye-r" } else { "eye-l" }) { v => eye(mut v, h, side, pose) }
+    }
+}
+
+priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, side: f32, pose: aarya.rig.Pose) {
+    let s = h.spot(side * 27.0 + pose.v[aarya.rig.LOOK_X] * 2.5, -6.0 - pose.v[aarya.rig.LOOK_Y] * 2.0, aarya.figure.SKULL)
+    let near = std.f32.smoothstep(0.02, 0.3, s.narrow)
+    if near < 0.02 { return }
+    let shut = std.f32.max(pose.v[aarya.rig.LIDS], FACE.lowered * (1.0 - pose.v[aarya.rig.LIDS]) + pose.v[aarya.rig.LIDS])
+    let smile = pose.v[aarya.rig.SMILE]
+    let w = 13.0 * std.f32.min(s.narrow + 0.12, 1.0) * near
+    if shut < 0.84 {
+        let tall = 14.0 * (1.0 - shut)
+        let ball = ""
+        aarya.figure.oval(mut ball, aarya.figure.pt(s.at.x, s.at.y + 14.0 * std.f32.max(shut, 0.0) * 0.5), w, tall)
+        aarya.figure.paint(mut v, FACE.ink, ball)
+        let spark = ""
+        let k = near * std.f32.smoothstep(0.7, 0.3, shut)
+        aarya.figure.oval(mut spark, aarya.figure.pt(s.at.x + w * 0.28, s.at.y - tall * 0.34 + 4.0 * std.f32.max(shut, 0.0)), w * 0.34 * k, 4.4 * k)
+        aarya.figure.oval(mut spark, aarya.figure.pt(s.at.x - w * 0.34, s.at.y + tall * 0.4 + 4.0 * std.f32.max(shut, 0.0)), w * 0.16 * k, 2.0 * k)
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, spark)
+    } else {
+        // Closed eyes arch upward in a gentle smile, as in the portrait.
+        let bow = std.f32.lerp(7.0, 12.0, std.f32.smoothstep(0.8, 1.4, smile))
+        let d = ""
+        aarya.figure.place(mut d, "M", aarya.figure.pt(s.at.x - w * 1.05, s.at.y + 3.0))
+        aarya.figure.place(mut d, "Q", aarya.figure.pt(s.at.x, s.at.y - bow))
+        aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x + w * 1.05, s.at.y + 3.0))
+        aarya.figure.stroke(mut v, FACE.ink, 4.8 * std.f32.max(near, 0.5), d)
+    }
+    let up = 16.0 + pose.v[aarya.rig.BROWS] * 4.0
+    let sad = pose.v[aarya.rig.SAD]
+    let inner = h.spot(side * 12.0, up + sad * 5.0, aarya.figure.SKULL).at
+    let middle = h.spot(side * 27.0, up + 7.0, aarya.figure.SKULL).at
+    let outer = h.spot(side * 42.0, up - 2.0 - sad * 4.0, aarya.figure.SKULL).at
+    let brow = ""
+    aarya.figure.place(mut brow, "M", inner)
+    aarya.figure.place(mut brow, "Q", middle)
+    aarya.figure.place(mut brow, " ", outer)
+    aarya.figure.stroke(mut v, FACE.brow, FACE.brow_width * near, brow)
+}
+
+/// The slender golden urna on the brow.
+priv fn mark<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
+    let s = h.spot(0.0, 25.0, aarya.figure.SKULL)
+    if s.narrow < 0.1 { return }
+    let w = 4.6 * s.narrow
+    let d = ""
+    aarya.figure.place(mut d, "M", aarya.figure.pt(s.at.x, s.at.y - 9.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(s.at.x - w, s.at.y - 1.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x - w, s.at.y + 7.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x, s.at.y + 9.0))
+    aarya.figure.place(mut d, "C", aarya.figure.pt(s.at.x + w, s.at.y + 7.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x + w, s.at.y - 1.0))
+    aarya.figure.place(mut d, " ", aarya.figure.pt(s.at.x, s.at.y - 9.0))
+    d.push("Z")
+    aarya.figure.paint(mut v, GOLD.fill, d)
+}
