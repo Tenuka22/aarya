@@ -1,331 +1,335 @@
 namespace aarya.scenes
 
-/// The nelum path of the seven steps.
-priv fn nelum(s: State, i: u64) -> f32 { if s.set is .Lumbini(p) { p.nelum(i) } else { 0.0 } }
-priv fn body(s: State) -> f32 { if s.set is .Lumbini(p) { p.body(s.actor.shot.bones, s.time) } else { 0.0 } }
-
-test "each planted foot stays on its nelum while the body moves over it" {
-    let s = start("seven-steps")
-    for i in 1..aarya.scenes.lumbini.STEPS + 1 {
-        play(mut s, aarya.scenes.lumbini.lands(i) + 0.02 - s.time)
-        let side: u64 = if i % 2 == 1 { 0 } else { 1 }
-        let first = body(s) + s.actor.shot.bones.legs[side].end.x
-        assert (first + 5.0 - nelum(s, i)).abs() < 0.1
-        assert aarya.scenes.lumbini.opened(i, s.time) > 0.6
-        play(mut s, 0.8)
-        let later = body(s) + s.actor.shot.bones.legs[side].end.x
-        assert (later - first).abs() < 0.1
-    }
+test "a lesson opens on its first line, with no question asked yet" {
+    let s = start(Scene.Dream.slug())
+    assert s.step == 0
+    assert s.line().english == s.lesson.lines[0].english
+    assert s.can_continue()
 }
 
-test "he moves without a jump from the first step to the last word" {
-    let s = start("seven-steps")
-    let x = body(s)
-    while s.time < s.script.ends() + 1.0 {
-        play(mut s, 0.016666667)
-        let now = body(s)
-        assert (now - x).abs() < 5.0
-        x = now
-    }
-}
-
-test "seven nelum lie evenly apart, in a line to the right" {
-    let s = start("seven-steps")
-    let gap = nelum(s, 2) - nelum(s, 1)
-    assert gap > 40.0
-    for i in 2..aarya.scenes.lumbini.STEPS + 1 { assert (nelum(s, i) - nelum(s, i - 1) - gap).abs() < 1.0 }
-}
-
-test "the lines of every scene come in order, and only spoken ones move the lips" {
+test "every question is a step of its own, after the lines it follows" {
     for scene in SCENES {
-        let s = start(scene.slug())
-        play(mut s, s.script.from - 0.1)
-        assert s.script.line_at(s.time) == .None
-        for i in 0..s.script.lines.len() {
-            play(mut s, if i == 0 { 0.2 } else { s.script.each })
-            assert s.script.line_at(s.time) == .Some(i)
-            assert s.actor.speech.on == s.script.aloud
+        let lesson = lesson_of(scene)
+        let steps = lesson.steps()
+        let asked: u64 = 0
+        for step in steps {
+            if step is .Ask(_) { asked += 1 }
         }
-        play(mut s, s.script.each)
-        assert s.script.line_at(s.time) == .None
-        assert !s.actor.speech.on
+        assert asked == lesson.asks.len()
+        assert steps.len() == lesson.lines.len() + lesson.asks.len()
     }
 }
 
-test "less motion shows the end of a scene at once" {
+test "a question cannot be passed before it is answered right" {
+    let s = start(Scene.Journey.slug())
+    for i in 0..s.steps.len() {
+        if s.steps[i] is .Ask(_) {
+            s.step = i
+            assert !s.can_continue()
+            s.solved = true
+            assert s.can_continue()
+            return
+        }
+    }
+    assert false
+}
+
+test "the voice of a question comes after the voice of every line" {
+    let s = start(Scene.Birth.slug())
+    for i in 0..s.steps.len() {
+        if s.steps[i] is .Ask(j) { assert s.saying(i) == s.lesson.lines.len() + j }
+    }
+}
+
+test "every question has a right choice among its choices" {
     for scene in SCENES {
-        let s = start(scene.slug())
-        let cmds = web.Cmds.new<Msg>()
-        assert notify(mut s, .Media(1, true), mut cmds)
-        assert s.time > s.script.ends()
-        assert !notify(mut s, .Frame(1, web.FrameEvent.parse("16,16,1,1,1,0")), mut cmds)
+        for ask in lesson_of(scene).asks {
+            assert ask.right < ask.choices.len()
+            assert ask.choices.len() >= 2
+        }
     }
 }
 
-test "playing again starts the same scene from its beginning" {
+test "every character who speaks a line is a known character" {
     for scene in SCENES {
-        let s = start(scene.slug())
-        play(mut s, 3.0)
-        let cmds = web.Cmds.new<Msg>()
-        let _ = on(mut s, .Again, web.Event.empty(), mut cmds)
-        assert s.scene == scene
-        assert s.time == 0.0
-    }
-}
-
-test "an address finds its scene, and every place has one" {
-    for s in SCENES { assert Scene.from_slug(s.slug()) == .Some(s) }
-    for p in aarya.backgrounds.PLACES { assert SCENES.any({ s => s.place() == p }) }
-}
-
-
-test "the path leads through every scene, each with a lesson of its own" {
-    let scene: Option<Scene> = .Some(SCENES[0])
-    let seen: u64 = 0
-    while scene is .Some(here) {
-        seen += 1
-        assert here == SCENES[seen - 1]
-        assert here.lesson() == "/learn/birth-of-the-buddha/${here.slug()}"
-        assert Scene.from_slug(here.slug()) == .Some(here)
-        scene = here.next()
-    }
-    assert seen == SCENES.len()
-}
-
-test "a lesson plays the same scene as its design page" {
-    for s in SCENES {
-        let lesson = start("learn:${s.slug()}")
-        assert lesson.scene == s
-        assert lesson.lesson
-        let design = start(s.slug())
-        assert design.scene == s
-        assert !design.lesson
-    }
-}
-
-test "the recorded voice says the words of every line, in order" {
-    for scene in SCENES {
-        if !scene.told() { continue }
-        let s = start("learn:${scene.slug()}")
-        let asks = s.script.asks.len()
-        assert asks > 0 && s.script.voice.len() == s.script.lines.len() + asks
-        for i in 0..s.script.voice.len() {
-            let line = ""
-            let last: f32 = 0.0
-            for w in s.script.voice[i] {
-                if line.len() > 0 { line.push(" ") }
-                line.push(w.text)
-                assert w.from >= last && w.until > w.from
-                last = w.until
+        for line in lesson_of(scene).lines {
+            if line.speaker != "narrator" {
+                assert aarya.characters.Who.from_slug(line.speaker).is_some()
             }
-            let lines = s.script.lines.len()
-            assert if i < lines { !s.script.lines[i].meaning.is_empty() } else { !s.script.asks[i - lines].line.meaning.is_empty() }
-            // Differs when a line was changed and scripts/voice.py was not run again.
-            assert line == if i < lines { s.script.lines[i].english } else { s.script.asks[i - lines].line.english }
         }
     }
 }
 
-priv fn port(event: str, data: str) -> web.HostEvent { .Port(web.PortEvent { id: VOICE, event: event.clone(), data: data.clone() }) }
+test "a character's line is only their own quoted words" {
+    for scene in SCENES {
+        for line in lesson_of(scene).lines {
+            if line.speaker != "narrator" {
+                assert line.english.starts_with("“") && line.english.ends_with("”")
+            }
+        }
+    }
+}
 
-test "the lips follow the voice, and stop with it" {
-    let s = start("learn:five-observations")
+priv fn send(mut s: State, msg: Msg) {
     let cmds = web.Cmds.new<Msg>()
-    assert notify(mut s, port("ready", ""), mut cmds)
-    assert s.voice == .Waiting
-    assert notify(mut s, port("at", "0.5"), mut cmds)
-    assert s.voice == .Speaking && s.heard == 0.5
-    assert s.actor.speech.on
-    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Talk"
-    // A late patience timer does not cut her off.
-    assert !notify(mut s, .Timeout(1), mut cmds)
-    assert notify(mut s, port("ended", ""), mut cmds)
-    assert s.voice == .Silent && !s.actor.speech.on
-    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Point"
-    let _ = on(mut s, .Go(1), web.Event.empty(), mut cmds)
-    assert s.step == 1 && s.voice == .Waiting && s.heard == 0.0
-    // No voice came, so the line is shown without it.
-    assert notify(mut s, .Timeout(1), mut cmds)
+    let _ = on(mut s, msg, web.Event.empty(), mut cmds)
+}
+
+/// What the `<audio>` element reports.
+priv fn report(mut s: State, event: str, data: str) {
+    let cmds = web.Cmds.new<Msg>()
+    let _ = hear(mut s, web.PortEvent { id: VOICE, event: event.clone(), data: data.clone() }, mut cmds)
+}
+
+priv fn act_now(s: State) -> str { s.players[s.lead].doing() }
+
+/// Lets a new lead come up, and time go on.
+priv fn arrive(mut s: State) {
+    let cmds = web.Cmds.new<Msg>()
+    for _ in 0..50u32 { let _ = notify(mut s, .Frame(1, web.FrameEvent.parse("16,16,1,1,1,0")), mut cmds) }
+}
+
+/// Goes on to the first question, and gives its right choice.
+priv fn to_question(mut s: State) -> u64 {
+    for _ in 0..s.steps.len() {
+        if s.steps[s.step] is .Ask(j) { return s.lesson.asks[j].right }
+        send(mut s, .Continue)
+    }
+    99
+}
+
+test "every address opens its own lesson" {
+    for scene in SCENES { assert start(scene.slug()).scene == scene }
+}
+
+test "whoever is on stage is known, and knows the act the line asks for" {
+    for scene in SCENES {
+        let s = start(scene.slug())
+        for i in 0..s.steps.len() {
+            let line = s.line_at(i)
+            assert line.shows.is_empty() || aarya.characters.Model.from_slug(line.shows).is_some()
+            let cast = on_stage(line)
+            let moves = match cast { .Person(w) => w.moves(), .WhiteElephant => aarya.characters.elephant.moves() }
+            assert moves.named(line.act).is_some()
+            assert moves.named("Walk").is_some()
+        }
+        for act in ["Stand", "Wave", "Listen", "Celebrate", "Console", "Clap"] { assert aarya.characters.Who.Narrator.moves().named(act).is_some() }
+    }
+}
+
+test "two who take turns stay the same two" {
+    let s = start(Scene.FiveObservations.slug())
+    assert s.players.len() == 1
+    send(mut s, .Continue)
+    assert s.cast() == aarya.characters.Model.Person(.Setaketu)
+    assert s.players.len() == 2
+    let (narrator, setaketu) = (s.players[0].id, s.players[1].id)
+    send(mut s, .Continue)
+    assert s.cast() == aarya.characters.Model.Person(.Narrator)
+    assert s.players[0].id == narrator && s.players[1].id == setaketu
+}
+
+test "a third one takes the place of the one who led before, so the last lead is still there to duck" {
+    let s = start(Scene.Dream.slug())
+    for _ in 0..s.steps.len() {
+        if s.line().speaker == "suddhodana" { break }
+        if s.steps[s.step] is .Ask(j) { send(mut s, .Pick(s.lesson.asks[j].right)) }
+        send(mut s, .Continue)
+    }
+    assert s.cast() == aarya.characters.Model.Person(.Suddhodana)
+    assert s.standing(.Person(.Narrator)).is_some()
+    assert s.players.len() == 2
+}
+
+test "a new lead is up before they act and speak" {
+    let s = start(Scene.FiveObservations.slug())
+    send(mut s, .Continue)
+    assert act_now(s) == "Stand"
+    arrive(mut s)
+    assert act_now(s) == s.line().act
+}
+
+test "only the lead moves their mouth, and only when they are the speaker" {
+    let s = start(Scene.FiveObservations.slug())
+    send(mut s, .Continue)
+    arrive(mut s)
+    report(mut s, "at", "0.2")
+    assert s.cast() == aarya.characters.Model.Person(.Setaketu)
+    assert !s.players[0].actor.speech.on && !s.players[1].actor.speech.on
+    for _ in 0..s.steps.len() { if s.line().speaker == "setaketu" { break }; send(mut s, .Continue) }
+    arrive(mut s)
+    report(mut s, "at", "0.2")
+    assert s.players[s.lead].actor.speech.on
+    report(mut s, "ended", "")
+    assert !s.players[s.lead].actor.speech.on
+}
+
+test "a line goes on by itself once it is said, and a question waits" {
+    let s = start(Scene.FiveObservations.slug())
+    report(mut s, "at", "0.2")
+    arrive(mut s)
+    assert s.step == 0
+    report(mut s, "ended", "")
+    arrive(mut s)
+    assert s.step == 1
+    let right = to_question(mut s)
+    let asked = s.step
+    arrive(mut s)
+    report(mut s, "ended", "")
+    for _ in 0..5u32 { arrive(mut s) }
+    assert s.step == asked
+    send(mut s, .Pick(right))
+    for _ in 0..4u32 { arrive(mut s) }
+    assert s.step == asked + 1
+}
+
+test "a paused lesson stays where it is, and goes on from there" {
+    let s = start(Scene.FiveObservations.slug())
+    report(mut s, "at", "0.2")
+    send(mut s, .Hold)
+    assert !s.players[0].actor.speech.on
+    report(mut s, "at", "0.3")
+    assert !s.players[0].actor.speech.on
+    send(mut s, .Hold)
+    report(mut s, "at", "0.3")
+    assert s.players[0].actor.speech.on
+    report(mut s, "ended", "")
+    send(mut s, .Hold)
+    for _ in 0..4u32 { arrive(mut s) }
+    assert s.step == 0
+    send(mut s, .Hold)
+    arrive(mut s)
+    assert s.step == 1
+}
+
+test "the topics are named once, are told in order, and are all behind at the end" {
+    let s = start(Scene.FiveObservations.slug())
+    let last: u64 = 0
+    for i in 0..s.steps.len() {
+        s.step = i
+        let now = s.topic_at(i)
+        assert now <= s.lesson.topics.len()
+        if now > 0 {
+            assert s.topics_named()
+            assert now == last || now == last + 1
+            assert s.topics_done() == now - 1
+            last = now
+        }
+    }
+    assert last == s.lesson.topics.len()
+    assert s.topics_done() == last
+}
+
+test "a mood stays on the face while the line is said and after it" {
+    let s = start(Scene.SevenSteps.slug())
+    for i in 0..s.steps.len() { if s.line_at(i).mood == "joyful" { s.step = i - 1; s.solved = true; break } }
+    send(mut s, .Continue)
+    arrive(mut s)
+    report(mut s, "at", "0.1")
+    assert s.players[s.lead].actor.expression == .Joy
+    report(mut s, "ended", "")
+    assert s.players[s.lead].actor.expression == .Joy
+}
+
+test "a wrong answer is consoled and can be tried again, and a right one is cheered" {
+    let s = start(Scene.Journey.slug())
+    let right = to_question(mut s)
+    let wrong: u64 = if right == 0 { 1 } else { 0 }
+    send(mut s, .Pick(wrong))
+    assert act_now(s) == "Console"
+    assert !s.can_continue()
+    send(mut s, .Pick(right))
+    assert act_now(s) == "Celebrate"
+    assert s.can_continue()
+    assert s.firsts == 0
+}
+
+test "a report that comes after an answer does not start the voice again" {
+    let s = start(Scene.Journey.slug())
+    let right = to_question(mut s)
+    report(mut s, "at", "0.1")
+    send(mut s, .Pick(right))
+    report(mut s, "at", "0.2")
+    assert !s.players[s.lead].actor.speech.on
+    assert act_now(s) == "Celebrate"
+}
+
+test "with the sound off every word is shown at once" {
+    let s = start(Scene.Birth.slug())
+    send(mut s, .Mute)
+    send(mut s, .Continue)
     assert s.voice == .Silent
 }
 
-test "a lesson the browser keeps muted plays on, and the first click turns the sound on" {
-    let s = start("learn:five-observations")
-    let cmds = web.Cmds.new<Msg>()
-    assert notify(mut s, port("ready", ""), mut cmds)
-    assert notify(mut s, port("muted", ""), mut cmds)
-    assert s.muted && s.playing
-    watch(mut s, 12.0)
-    assert s.step > 0
-    let step = s.step
-    assert notify(mut s, port("aloud", ""), mut cmds)
-    assert !s.muted && s.playing && s.step == step
+test "the lesson ends at a full bar with the narrator cheering" {
+    let s = start(Scene.SevenSteps.slug())
+    assert s.percent() == 0
+    for _ in 0..s.steps.len() {
+        if s.steps[s.step] is .Ask(j) { send(mut s, .Pick(s.lesson.asks[j].right)) }
+        send(mut s, .Continue)
+    }
+    assert s.done
+    assert s.percent() == 100
+    assert s.firsts == s.lesson.asks.len()
+    assert s.cast() == aarya.characters.Model.Person(.Narrator)
+    assert act_now(s) == "Celebrate"
 }
 
-test "the one she tells of acts out every bubble, on and back, while only she speaks" {
+test "every place and guest a line names is known" {
     for scene in SCENES {
-        if !scene.told() { continue }
-        let s = start("learn:${scene.slug()}")
-        let cmds = web.Cmds.new<Msg>()
-        let last = s.script.lines.len() - 1
-        for i in 0..last * 2 + 1 {
-            let step = if i <= last { i } else { last * 2 - i }
-            assert s.step == step && s.guests[0].who == cue_of(scene, step).who
-            let moves = s.guests[0].who.moves()
-            assert moves.acts[s.guests[0].actor.machine.act.to_u64()].name == cue_of(scene, step).act
-            assert notify(mut s, port("at", "0.5"), mut cmds)
-            assert s.actor.speech.on && !s.guests[0].actor.speech.on
-            if i < last * 2 { let _ = on(mut s, .Go(if i < last { step + 1 } else { step - 1 }), web.Event.empty(), mut cmds) }
+        for line in lesson_of(scene).lines {
+            assert line.place.is_empty() || aarya.backgrounds.Location.from_slug(line.place).is_some()
+            // A guest stands in a place.
+            assert line.guest.is_empty() || (aarya.characters.Model.from_slug(line.guest).is_some() && !line.place.is_empty())
         }
     }
 }
 
-/// Plays `seconds` of frames. Each voice is heard to its end, and each question answered.
-priv fn watch(mut s: State, seconds: f32) {
-    let cmds = web.Cmds.new<Msg>()
-    for _ in 0..(seconds * 20.0).to_u32() {
-        if s.voice == .Waiting { let _ = notify(mut s, port("at", "0"), mut cmds) }
-        if s.ask is .Some(i) {
-            if s.solved { let _ = notify(mut s, .Timeout(3), mut cmds) } else { let _ = on(mut s, .Pick(s.script.asks[i].right), web.Event.empty(), mut cmds) }
-        }
-        let said = s.script.voice[s.step]
-        if s.voice == .Speaking && s.time > said[said.len() - 1].until { let _ = notify(mut s, port("ended", ""), mut cmds) }
-        let _ = notify(mut s, .Frame(1, web.FrameEvent.parse("50,50,1,1,1,0")), mut cmds)
+test "a picture stays from line to line of one idea, and fades when the story leaves it" {
+    let s = start(Scene.FiveObservations.slug())
+    for i in 0..s.steps.len() { if s.topic_at(i) == 2 { s.step = i - 1; s.solved = true; break } }
+    send(mut s, .Continue)
+    assert s.place == .Some(aarya.backgrounds.Location.Jambudipa) && !s.place_leaves
+    send(mut s, .Continue)
+    assert s.place == .Some(aarya.backgrounds.Location.Jambudipa) && !s.place_leaves
+    for _ in 0..s.steps.len() { if s.steps[s.step] is .Ask(_) { break }; send(mut s, .Continue) }
+    assert s.place_leaves
+}
+
+test "only the lines of a topic have a picture, and every one of them does" {
+    for scene in SCENES { for line in lesson_of(scene).lines { assert (line.topic > 0) == !line.place.is_empty() } }
+}
+
+test "the last screen offers a few names, not the whole lesson" {
+    for scene in SCENES { let names = lesson_of(scene).names; assert names.len() >= 2 && names.len() <= 6 }
+}
+
+test "every wrong answer is felt, and she asks for another" {
+    let s = start(Scene.FiveObservations.slug())
+    let right = to_question(mut s)
+    arrive(mut s)
+    let seen: Vec<u64> = []
+    for choice in 0..3u64 {
+        if choice == right { continue }
+        send(mut s, .Pick(choice))
+        assert act_now(s) == "Console"
+        assert s.players[s.lead].actor.expression == .Sad
+        seen.push(s.remark ?? 99)
+        // She says it aloud, then smiles again with her hand held out.
+        arrive(mut s)
+        report(mut s, "at", "0.2")
+        assert s.players[s.lead].actor.speech.on
+        report(mut s, "ended", "")
+        assert !s.players[s.lead].actor.speech.on
+        for _ in 0..3u32 { arrive(mut s) }
+        assert act_now(s) == "Console"
+        assert s.players[s.lead].actor.expression == .Smile
     }
+    assert seen[0] == WRONG && seen[1] == WRONG_AGAIN
 }
 
-test "a told lesson plays to its end by itself, and waits there" {
-    for scene in SCENES {
-        if !scene.told() { continue }
-        let s = start("learn:${scene.slug()}")
-        watch(mut s, 90.0)
-        assert s.on_last() && s.over()
-        assert s.firsts == s.script.asks.len()
-        let cmds = web.Cmds.new<Msg>()
-        let _ = on(mut s, .Go(1), web.Event.empty(), mut cmds)
-        assert s.step == 1 && !s.over()
-    }
-}
+test "every remark is recorded" { assert remarks().len() == remarks_voice().len() }
 
-test "a question waits for the right answer, and only a first try counts" {
-    let s = start("learn:five-observations")
-    let cmds = web.Cmds.new<Msg>()
-    let ask = s.script.asks[0].after
-    let _ = on(mut s, .Go(ask), web.Event.empty(), mut cmds)
-    let _ = notify(mut s, port("at", "0"), mut cmds)
-    let _ = notify(mut s, port("ended", ""), mut cmds)
-    for _ in 0..400u32 { let _ = notify(mut s, .Frame(1, web.FrameEvent.parse("50,50,1,1,1,0")), mut cmds) }
-    assert s.ask == .Some(0) && s.step == ask && !s.solved
-    let wrong = (s.script.asks[0].right + 1) % 3
-    let _ = on(mut s, .Pick(wrong), web.Event.empty(), mut cmds)
-    assert !s.solved && s.tried.contains(wrong)
-    let _ = on(mut s, .Pick(s.script.asks[0].right), web.Event.empty(), mut cmds)
-    assert s.solved && s.firsts == 0 && s.answered[0]
-    assert notify(mut s, .Timeout(3), mut cmds)
-    assert s.ask is .None && s.step == ask + 1
-    // Going back does not ask again.
-    let _ = on(mut s, .Go(ask), web.Event.empty(), mut cmds)
-    assert s.next_ask() is .None
-}
-
-test "every question has one right answer among three, after a line that is told" {
-    for scene in SCENES {
-        if !scene.told() { continue }
-        let script = start("learn:${scene.slug()}").script
-        for a in script.asks { assert a.choices.len() == 3 && a.right < 3 && a.after < script.lines.len() }
-    }
-}
-
-test "a paused lesson stays where it is, and a part that is tapped plays on" {
-    let s = start("learn:five-observations")
-    let cmds = web.Cmds.new<Msg>()
-    watch(mut s, 2.0)
-    let _ = on(mut s, .Hold, web.Event.empty(), mut cmds)
-    let at = s.time
-    watch(mut s, 30.0)
-    assert s.step == 0 && s.time == at && !s.playing
-    let _ = on(mut s, .Go(4), web.Event.empty(), mut cmds)
-    assert s.step == 4 && s.playing
-}
-
-test "a voice paused from outside pauses the lesson, and goes on with it" {
-    let s = start("learn:five-observations")
-    let cmds = web.Cmds.new<Msg>()
-    watch(mut s, 1.0)
-    let _ = notify(mut s, port("paused", ""), mut cmds)
-    assert !s.playing && s.voice == .Speaking
-    let _ = notify(mut s, port("at", "1.2"), mut cmds)
-    assert s.playing && s.voice == .Speaking
-}
-
-test "the media keys pause, go on with and move through the whole lesson" {
-    let s = start("learn:five-observations")
-    let cmds = web.Cmds.new<Msg>()
-    watch(mut s, 1.0)
-    let _ = notify(mut s, port("key", "play"), mut cmds)
-    assert s.playing
-    let _ = notify(mut s, port("key", "pause"), mut cmds)
-    let at = s.time
-    watch(mut s, 10.0)
-    assert !s.playing && s.step == 0 && s.time == at
-    let _ = notify(mut s, port("key", "play"), mut cmds)
-    assert s.playing
-    let _ = notify(mut s, port("key", "on"), mut cmds)
-    assert s.step == 1
-    // Between two lines nothing is heard, but the lesson still pauses.
-    let _ = notify(mut s, port("ended", ""), mut cmds)
-    let _ = notify(mut s, port("key", "pause"), mut cmds)
-    watch(mut s, 10.0)
-    assert !s.playing && s.step == 1
-    let _ = notify(mut s, port("key", "back"), mut cmds)
-    assert s.playing && s.step == 0
-}
-
-test "in the told dream the elephant comes down, goes round and fades without a jump" {
-    let before = aarya.scenes.kapilavatthu.visit(1, 0.0)
-    assert before.shown == 0.0
-    assert aarya.scenes.kapilavatthu.rounds_done(0.0) == 0 && aarya.scenes.kapilavatthu.rounds_done(13.0) == 3
-    for step in 1..4u64 {
-        for i in 0..840u32 {
-            let now = aarya.scenes.kapilavatthu.visit(step, i.to_f32() / 60.0)
-            assert (now.x - before.x).abs() < 9.0 && (now.y - before.y).abs() < 5.0
-            assert (now.shown - before.shown).abs() < 0.1
-            before = now
-        }
-    }
-    assert before.shown == 0.0
-}
-
-test "the queen walks the road and stands once she is in the grove" {
-    let s = start("journey-to-lumbini")
-    play(mut s, aarya.scenes.kapilavatthu.ARRIVES - 2.0)
-    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Walk"
-    play(mut s, 3.0)
-    assert s.moves.acts[s.actor.machine.act.to_u64()].name == "Stand"
-    // The road stops when she does, so her feet never slide over it.
-    assert aarya.scenes.kapilavatthu.travel_at(40.0) == aarya.scenes.kapilavatthu.travel_at(28.0)
-}
-
-test "the elephant's way round the couch is one unbroken walk" {
-    let before = aarya.scenes.kapilavatthu.round_at(0.0)
-    for i in 1..1500u32 {
-        let now = aarya.scenes.kapilavatthu.round_at(i.to_f32() / 60.0)
-        assert (now.x - before.x).abs() < 9.0
-        assert (now.y - before.y).abs() < 4.0
-        assert (now.size - before.size).abs() < 0.05
-        before = now
-    }
-    // He comes in out of nothing and the light takes him away again.
-    assert aarya.scenes.kapilavatthu.round_at(0.0).shown == 0.0
-    assert aarya.scenes.kapilavatthu.round_at(24.0).shown == 0.0
-}
-
-test "the queen's hand holds the branch the grove bends down" {
-    let s = start("birth-in-the-sal-grove")
-    play(mut s, 4.0)
-    if s.set is .Grove { size, at, .. } {
-        let hand = s.actor.shot.bones.arms[0].end
-        assert (at + hand.x * size - aarya.backgrounds.lumbini.BRANCH_X).abs() < 12.0
-        assert (hand.y * size - aarya.backgrounds.lumbini.BRANCH_Y).abs() < 12.0
-    } else { assert false }
+test "an answer has a picture only when every answer has one" {
+    for scene in SCENES { for ask in lesson_of(scene).asks { assert ask.pictures.is_empty() || ask.pictures.len() == ask.choices.len() } }
 }

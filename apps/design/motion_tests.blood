@@ -1,0 +1,11 @@
+namespace aarya.design
+
+test "each motion has its own name and plays keyframes of that name" {
+    let ms = motions()
+    for i in 0..ms.len() {
+        assert ms[i].animation.starts_with(ms[i].name)
+        for j in 0..i {
+            assert ms[j].name != ms[i].name
+        }
+    }
+}

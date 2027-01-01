@@ -1,0 +1,19 @@
+/// Depth of field. Where a character is in a picture, everything behind them goes inside `behind`, so the eye goes to
+/// them. A picture with nobody in it stays sharp.
+namespace aarya.backgrounds
+
+pub fn behind<Msg: std.Storable>(mut v: web.View<Msg>, body: (mut web.View<Msg>) -> ()) {
+    // Every picture defines the same filter, so a repeated id always means the same thing.
+    let _ = v.open_svg("filter")
+    v.attr("id", "behind")
+    let _ = v.open_svg("feGaussianBlur")
+    v.attr("stdDeviation", "2.5")
+    // The edges repeat, so the frame does not fade out.
+    v.attr("edgeMode", "duplicate")
+    v.close()
+    v.close()
+    let _ = v.open_svg("g")
+    v.attr("filter", "url(#behind)")
+    body(mut v)
+    v.close()
+}

@@ -1,0 +1,92 @@
+/// Small square pictures for the answers to a question. Each is 100 by 100 about the origin.
+namespace aarya.backgrounds.ideas
+
+/// Every small picture, by the slug an answer asks for. Its file is `/pictures/<slug>.svg`.
+pub const THINGS: [str; 13] = ["life-of-ten", "life-of-a-hundred", "life-without-end", "rajagaha", "savatthi", "lamp", "crown", "lotus", "river", "mountain", "sal-branch", "other-queen", "goddess"]
+
+priv fn ground<Msg: std.Storable>(mut v: web.View<Msg>, ink: u32) { aarya.figure.paint(mut v, ink, "M-50-50H50V50H-50Z") }
+
+pub fn thing<Msg: std.Storable>(mut v: web.View<Msg>, slug: str) {
+    match slug {
+        "life-of-ten" => {
+            aarya.backgrounds.behind(mut v) { v => ground(mut v, aarya.figure.theme.LEAF_TINT) }
+            child(mut v, 0.0, 42.0, 80.0)
+        }
+        "life-of-a-hundred" => {
+            aarya.backgrounds.behind(mut v) { v => ground(mut v, aarya.figure.theme.GOLD_TINT) }
+            elder(mut v, -4.0, 42.0, 84.0)
+        }
+        "life-without-end" => {
+            ground(mut v, aarya.figure.theme.SKY_TINT)
+            aarya.figure.stroke(mut v, aarya.figure.theme.SKY, 9.0, "M0 0C-10-20-36-20-36 0S-10 20 0 0S36-20 36 0 10 20 0 0Z")
+        }
+        "rajagaha" => {
+            // The city inside a ring of five hills.
+            ground(mut v, 0xbfe0f2)
+            aarya.figure.paint(mut v, 0x5a9f49, "M-60 20C-48-34-24-34-14 10C-8-44 14-44 18 10C26-34 48-34 60 20V50H-60Z")
+            aarya.figure.paint(mut v, 0x7fb765, "M-60 34C-46-4-26-4-12 30H12C26-4 46-4 60 34V50H-60Z")
+            aarya.figure.paint(mut v, 0xd6824c, "M-26 38V16H-20V11H-13V16H-5V11H5V16H13V11H20V16H26V38Z")
+            aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, "M-6 38V28Q0 20 6 28V38Z")
+        }
+        "savatthi" => {
+            // White walls and domes beside a river.
+            ground(mut v, 0xfde7c8)
+            aarya.figure.paint(mut v, 0xe9d3ae, "M-40 18V-10H-30C-30-26-10-26-10-10H-8C-8-38 20-38 20-10H24C24-22 40-22 40-10V18Z")
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M4-36L6-46 8-36ZM-22-23L-20-31-18-23ZM30-20L32-27 34-20Z")
+            aarya.figure.paint(mut v, 0xa97b4a, "M-26 18V4Q-20-3-14 4V18ZM0 18V0Q6-7 12 0V18Z")
+            aarya.figure.paint(mut v, 0x66a7d2, "M-50 20C-20 12 20 26 50 16V50H-50Z")
+            aarya.figure.stroke(mut v, 0xd6eef9, 2.4, "M-36 32H-16M4 38H26")
+        }
+        "lamp" => {
+            ground(mut v, aarya.figure.theme.RED_TINT)
+            aarya.figure.paint(mut v, 0xffe08a, "M-20-16a20 20 0 1 0 40 0a20 20 0 1 0-40 0Z")
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M0-36C11-22 10-6 0-6S-10-22 0-36Z")
+            aarya.figure.paint(mut v, 0xa8603a, "M-32 2H32C28 24 14 30 0 30S-28 24-32 2ZM-14 30H14L18 38H-18Z")
+        }
+        "crown" => {
+            ground(mut v, aarya.figure.theme.LEAF_TINT)
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-32 24L-36-18-18-4 0-34 18-4 36-18 32 24Z")
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M-32 24H32V33H-32Z")
+            aarya.figure.paint(mut v, aarya.figure.theme.RED, "M-6 8a6 8 0 1 0 12 0a6 8 0 1 0-12 0Z")
+        }
+        "lotus" => { ground(mut v, aarya.figure.theme.SKY_TINT); aarya.backgrounds.tusita.lotus_bloom(mut v, 0.0, 26.0, 1.5, aarya.figure.theme.IVORY) }
+        "river" => {
+            ground(mut v, 0x9ccb7f)
+            aarya.figure.paint(mut v, 0xbfe0f2, "M-50-50H50V-22H-50Z")
+            aarya.figure.paint(mut v, 0x4a95c9, "M-6-22H8C22-6-18 6 2 20S44 40 46 50H-34C-34 36-34 24-22 12S-20-8-6-22Z")
+            aarya.figure.stroke(mut v, 0xd6eef9, 2.4, "M-14 20H-2M-14 36H8")
+        }
+        "mountain" => {
+            ground(mut v, 0xbfe0f2)
+            aarya.figure.paint(mut v, 0x8fa9cc, "M-50 38L-12-30 14 12 26-8 50 34V50H-50Z")
+            aarya.figure.paint(mut v, 0xf7fafd, "M-12-30L-26-5-16-10-10-3-2-12ZM26-8L17 7 25 4 35 8Z")
+            aarya.figure.paint(mut v, 0x7fb765, "M-50 36Q0 24 50 36V50H-50Z")
+        }
+        "sal-branch" => {
+            ground(mut v, 0xbfe0f2)
+            aarya.figure.stroke(mut v, aarya.figure.theme.BARK, 6.0, "M-50-40C-20-36 14-22 30 8")
+            let leaves = ""
+            for (x, y, a, b) in [(-34.0f32, -38.0f32, -40.0f32, -12.0f32), (-14.0, -32.0, -18.0, -4.0), (6.0, -22.0, 0.0, 8.0), (-20.0, -34.0, -4.0, -50.0), (4.0, -24.0, 24.0, -42.0), (22.0, -6.0, 44.0, -18.0)] {
+                aarya.backgrounds.tusita.leaf(mut leaves, aarya.figure.pt(x, y), aarya.figure.pt(a, b), 8.0)
+            }
+            aarya.figure.paint(mut v, aarya.figure.theme.LEAF, leaves)
+            let petals = ""
+            let hearts = ""
+            for (x, y) in [(30.0f32, 10.0f32), (22.0, 22.0), (36.0, 24.0), (28.0, 36.0)] { aarya.backgrounds.tusita.flower(mut petals, mut hearts, aarya.figure.pt(x, y), 8.0) }
+            aarya.figure.paint(mut v, aarya.figure.theme.IVORY, petals)
+            aarya.figure.paint(mut v, aarya.figure.theme.GOLD, hearts)
+        }
+        "other-queen" => lady(mut v, 7.0, aarya.figure.theme.LEAF_TINT)
+        "goddess" => lady(mut v, 2.0, aarya.figure.theme.SKY_TINT)
+        _ => ground(mut v, aarya.figure.theme.RED_TINT)
+    }
+}
+
+/// The head and shoulders of one of the many devis.
+priv fn lady<Msg: std.Storable>(mut v: web.View<Msg>, seed: f32, ink: u32) {
+    aarya.backgrounds.behind(mut v) { v => ground(mut v, ink) }
+    let dress = aarya.characters.deva.dressed(true, seed)
+    aarya.figure.at(mut v, aarya.figure.pt(0.0, 152.0), 0.0, 0.66, 0.66)
+    aarya.characters.deva.draw(mut v, aarya.characters.deva.at_ease(dress, .Heart, 0.0, 1.0), dress)
+    v.close()
+}

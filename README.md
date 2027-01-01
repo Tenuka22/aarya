@@ -14,8 +14,8 @@ backward compatibility before 1.0, so the compiler version is pinned in
 
 Both views read the same lesson graph and share one progress record.
 
-The first unit is built: **The Birth of the Buddha**, a path of five animated scenes at `/`, from
-the five great observations to the seven steps. Nothing is saved or locked; every scene opens.
+The first unit is built: **The Birth of the Buddha**, a path of five lessons at `/`, from
+the five great observations to the seven steps. Nothing is saved or locked; every lesson opens.
 
 ## Layout
 | Package | Purpose |
@@ -28,9 +28,8 @@ the five great observations to the seven steps. Nothing is saved or locked; ever
 | `pkg/aarya.characters` | The characters, one folder each. `registry.blood` lists them. People share the rig; an animal such as `elephant` has its own bones and its own drawing. |
 | `apps/design` | The `/design` gallery, one WebAssembly island. |
 | `apps/studio` | The character studio at `/design/characters/`, one WebAssembly island. |
-| `apps/places` | The Tusita pages of `/design/backgrounds/`, one WebAssembly island. The place moves, and each visit meets other devas. |
-| `apps/scenes` | Animated scenes, one WebAssembly island. `places.blood` groups them by place and gives each a lesson address; `/design/scenes/` lists them. |
-| `pkg/aarya.backgrounds` | Places and the locations in each. Only the devas who live in Tusita are part of their places. Scenes stand on them; `/design/backgrounds/` lists them. |
+| `pkg/aarya.backgrounds` | The pictures of places and ideas, drawn once by the build into `/pictures/`. |
+| `apps/scenes` | Step-by-step lessons, one WebAssembly island: one character and one bubble at a time, lines that play by themselves, and a question every few lines. |
 | `apps/web` | The web app: builds the pages and serves them on port 4000. It builds the learning path at `/`, a lesson page at `/learn/<unit>/<scene>/` for each scene on it, and the `/design/` pages. |
 | `apps/server` | The API over the lessons, on port 8080. |
 
@@ -49,31 +48,16 @@ blood test
 See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
 
 ### The voice of a lesson
-The narrator (`pkg/aarya.characters/narrator`) tells the lesson. Her English is spoken by [Kokoro](https://github.com/hexgrad/kokoro) (voice `af_heart`), a free
-voice that runs on your own machine. After changing a lesson's English lines, run
-[`uv`](https://docs.astral.sh/uv/) once and commit what it writes:
+Each English line uses the speaker named in its scene script; lines without a speaker use the narrator. `scripts/voice.py` maps each character to their Kokoro voice, records the line, its word timings and the shapes of the mouth, and writes the MP3 beside the lesson assets. After changing English copy or a speaker, regenerate that lesson:
 
 ```sh
-uv run scripts/voice.py
+uv run scripts/voice.py five-observations
 ```
 
-It makes one MP3 for each line and each question, and notes when every word is said, so the words appear with the voice.
-Building and running Aarya needs neither `uv` nor Python.
-
-Sound is on by default. Browsers allow no sound on a page opened from its address until the first click or key press,
-so the lesson then waits with "Tap anywhere to hear the lesson" in the top bar, and the voice starts on that first
-click or key. The mute button turns it off afterwards.
-
+Sound is on by default. Browsers allow no sound on a page opened from its address until the first click or key press, so the lesson waits for that gesture before playing. The mute button turns it off afterwards.
 ### Type
 English and Pāli are set in Nunito Sans (real italic, variable weight); Sinhala is set in Yaldevi. Both are bundled in
 `apps/web/public/fonts` under the SIL Open Font License, so text looks the same on every device.
-
-### How a told lesson is staged
-While the narrator talks, a picture shows what she describes, in a gold frame with nobody inside it. Whoever else
-the line is about (Setaketu, King Suddhodana, Queen Mahāmāyā) stands outside the frame, on the left, and points at it.
-`cue` in `apps/scenes/tusita/five_observations.blood` says who stands there for each line; `show` in
-`pictures.blood` draws it. The Five Precepts line is only a pool and five lotuses, with no background: the pool spreads, then each lotus rises as a bud and unfolds in turn. These five-observations
-steps use this staging; the dream, the journey and Lumbini do not yet.
 
 ## Run it
 The server and the web app are separate programs.

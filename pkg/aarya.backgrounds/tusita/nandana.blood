@@ -138,6 +138,12 @@ pub fn bush<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, size: 
 
 /// Hills with woods on them far off, then the meadow with grass and small flowers.
 pub fn meadow_floor<Msg: std.Storable>(mut v: web.View<Msg>) {
+    meadow_hills(mut v)
+    meadow_ground(mut v)
+}
+
+/// The hills far off, with woods on them.
+pub fn meadow_hills<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.paint(mut v, 0xc3e0b4, "M-290-62C-210-98-130-96-70-70 10-104 110-100 180-68 226-88 264-86 290-76V68H-290Z")
     let woods = ""
     for i in 0..26u32 {
@@ -145,6 +151,10 @@ pub fn meadow_floor<Msg: std.Storable>(mut v: web.View<Msg>) {
         aarya.figure.oval(mut woods, aarya.figure.pt(-288.0 + k * 23.0, -48.0 - aarya.rig.chance(k) * 6.0), 15.0, 10.0 + aarya.rig.chance(k + 0.4) * 7.0)
     }
     aarya.figure.paint(mut v, 0xa3d08f, woods)
+}
+
+/// The meadow in front of the hills, with grass and small flowers.
+pub fn meadow_ground<Msg: std.Storable>(mut v: web.View<Msg>) {
     aarya.figure.paint(mut v, SPRING, "M-290-44C-150-56 150-56 290-44V68H-290Z")
     aarya.figure.paint(mut v, MEADOW, "M-290-16C-170-30-40-18 60-22 160-28 230-24 290-14V68H-290Z")
     let grass = ""
@@ -195,19 +205,24 @@ priv fn stream<Msg: std.Storable>(mut v: web.View<Msg>, time: f32) {
 
 /// The garden, with the people that `crowd` makes on each side of the wishing tree.
 pub fn nandana<Msg: std.Storable>(mut v: web.View<Msg>, time: f32, crowd: f32) {
-    aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
-    far_clouds(mut v, time)
     aarya.figure.group(mut v, "garden") { v =>
-        kept(mut v, 31, 1) { v =>
-            meadow_floor(mut v)
-            tree(mut v, -240.0, -4.0, 0.92, aarya.figure.theme.GOLD)
-            tree(mut v, 244.0, -4.0, 0.92, aarya.figure.theme.LOTUS)
+        aarya.backgrounds.behind(mut v) { v =>
+            aarya.figure.group(mut v, "sky") { v => sky(mut v, time) }
+            far_clouds(mut v, time)
+            kept(mut v, 31, 1) { v => meadow_hills(mut v) }
         }
-        wishing_tree(mut v, 0.0, -2.0, 1.12, time)
+        kept(mut v, 34, 1) { v => meadow_ground(mut v) }
         stream(mut v, time)
-        kept(mut v, 33, 1) { v =>
-            bush(mut v, -196.0, 19.0, 0.9, aarya.figure.theme.LOTUS)
-            bush(mut v, 200.0, 18.0, 0.9, aarya.figure.theme.GOLD)
+        aarya.backgrounds.behind(mut v) { v =>
+            kept(mut v, 35, 1) { v =>
+                tree(mut v, -240.0, -4.0, 0.92, aarya.figure.theme.GOLD)
+                tree(mut v, 244.0, -4.0, 0.92, aarya.figure.theme.LOTUS)
+            }
+            wishing_tree(mut v, 0.0, -2.0, 1.12, time)
+            kept(mut v, 33, 1) { v =>
+                bush(mut v, -196.0, 19.0, 0.9, aarya.figure.theme.LOTUS)
+                bush(mut v, 200.0, 18.0, 0.9, aarya.figure.theme.GOLD)
+            }
         }
         row(mut v, -186.0, -66.0, 10.0, 0.34, 30.0, 2, crowd + 6.0, time)
         row(mut v, 66.0, 186.0, 10.0, 0.34, -30.0, 2, crowd + 17.0, time)

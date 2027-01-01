@@ -12,7 +12,7 @@ priv const BAND_LOW: [aarya.figure.Stop; 3] = [.{ round: -90.0, up: 22.0 }, .{ r
 priv const BAND_HIGH: [aarya.figure.Stop; 3] = [.{ round: -90.0, up: 32.0 }, .{ round: 0.0, up: 56.0 }, .{ round: 90.0, up: 32.0 }]
 
 /// Flowers behind her right ear as (round, up, size).
-priv const BLOOMS: [(f32, f32, f32); 4] = [(-108.0, 26.0, 1.2), (-122.0, 2.0, 0.95), (-136.0, 36.0, 0.85), (-102.0, 48.0, 0.75)]
+priv const BLOOMS: [(f32, f32, f32); 4] = [(-112.0, 78.0, 1.2), (-128.0, 66.0, 0.95), (-100.0, 86.0, 0.85), (-140.0, 84.0, 0.75)]
 
 priv const HAIR_OUT: f32 = 83.0
 
@@ -91,7 +91,8 @@ priv fn sheen<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head) {
 
 /// Graceful almond eyes, arched brows, soft cheeks and a small rose smile.
 priv fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, pose: aarya.rig.Pose, mouth: aarya.rig.Mouth) {
-    aarya.figure.paint(mut v, SKIN.fill, aarya.figure.skull(aarya.figure.SKULL))
+    aarya.figure.paint(mut v, SKIN.face_at(), aarya.figure.skull(aarya.figure.SKULL))
+    aarya.figure.cheek_light(mut v, h, SKIN, 36.0)
     for side in [-1.0f32, 1.0] {
         let s = h.spot(side * 36.0, -26.0, aarya.figure.SKULL)
         let k = std.f32.smoothstep(0.0, 0.35, s.narrow)
@@ -108,7 +109,7 @@ priv fn face<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, pose
         aarya.figure.oval(mut d, aarya.figure.pt(s.at.x, s.at.y + 2.0 * k), 3.6 * k, 2.8 * k)
         aarya.figure.tinted(mut v, SKIN.shade, "0.7", d)
     }
-    aarya.figure.group(mut v, "lips") { v => lips(mut v, h, pose.v[aarya.rig.SMILE], mouth) }
+    aarya.figure.group(mut v, "lips") { v => aarya.figure.lips(mut v, h, -37.0, pose.v[aarya.rig.SMILE], mouth, FACE) }
     for side in [-1.0f32, 1.0] {
         aarya.figure.group(mut v, if side < 0.0 { "eye-r" } else { "eye-l" }) { v => eye(mut v, h, side, pose) }
     }
@@ -160,28 +161,6 @@ priv fn eye<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, side:
     aarya.figure.place(mut brow, "Q", middle)
     aarya.figure.place(mut brow, " ", outer)
     aarya.figure.stroke(mut v, FACE.brow, FACE.brow_width * near, brow)
-}
-
-priv fn lips<Msg: std.Storable>(mut v: web.View<Msg>, h: aarya.figure.Head, smile: f32, mouth: aarya.rig.Mouth) {
-    let s = h.spot(0.0, -37.0, aarya.figure.SKULL)
-    let near = std.f32.smoothstep(-0.05, 0.3, s.narrow)
-    if near < 0.02 { return }
-    let half = 10.5 * std.f32.max(s.narrow, 0.25) * (1.0 + mouth.wide * 0.5 + smile * 0.16) * near
-    let c = aarya.figure.pt(s.at.x - half * 0.9 * (1.0 - std.f32.max(s.narrow, 0.0)), s.at.y)
-    let corner = c.y - smile * 2.0
-    let low = c.y + 4.0 + smile * 2.0 + mouth.open * 16.0
-    let d = ""
-    aarya.figure.place(mut d, "M", aarya.figure.pt(c.x - half, corner))
-    aarya.figure.place(mut d, "Q", aarya.figure.pt(c.x, low))
-    aarya.figure.place(mut d, " ", aarya.figure.pt(c.x + half, corner))
-    if mouth.open > 0.15 {
-        aarya.figure.place(mut d, "Q", aarya.figure.pt(c.x, low + 6.0))
-        aarya.figure.place(mut d, " ", aarya.figure.pt(c.x - half, corner))
-        d.push("Z")
-        aarya.figure.paint(mut v, aarya.figure.theme.RED_DEEP, d)
-    } else {
-        aarya.figure.stroke(mut v, FACE.lip, 3.8 * near, d)
-    }
 }
 
 /// Large gold hoop earrings with a pearl drop.

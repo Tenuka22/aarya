@@ -10,95 +10,64 @@ pub struct Mouth {
     pub tongue: f32 = 0.0
 }
 
-@derive(Copy)
-priv struct Cue { until: f32, mouth: Mouth }
+/// One word of a recorded voice, and the seconds at which it begins and ends.
+pub struct Spoken { pub text: str, pub from: f32, pub until: f32 }
 
+/// A recorded line: its words, and the shape of the mouth through it, one letter for each `LIPS_RATE`th of a second
+/// from the start of the recording. `scripts/speech.py` writes the letters from the sounds of the voice, and
+/// `shape` reads them.
+pub struct Said { pub words: Vec<Spoken>, pub lips: str }
+
+pub const LIPS_RATE: f32 = 50.0
+
+/// The mouth each letter of `Said.lips` stands for. Any other letter is a mouth at rest.
+priv fn shape(letter: u8) -> Mouth {
+    match letter {
+        // m b p: pressed shut.
+        'p' => Mouth { open: 0.0, wide: -0.12 }
+        // f v: the lower lip under the teeth.
+        'f' => Mouth { open: 0.16, wide: 0.02, teeth: 1.0 }
+        // t d n l th: the tongue behind the teeth.
+        't' => Mouth { open: 0.34, wide: 0.08, teeth: 0.7, tongue: 1.0 }
+        // s z: the teeth together.
+        's' => Mouth { open: 0.24, wide: 0.28, teeth: 1.0 }
+        // sh ch j: the teeth together and the lips forward.
+        'c' => Mouth { open: 0.32, wide: -0.34, teeth: 0.9 }
+        // k g ng h: open at the back.
+        'k' => Mouth { open: 0.38, wide: 0.0, teeth: 0.4, tongue: 0.3 }
+        'r' => Mouth { open: 0.34, wide: -0.36, teeth: 0.2, tongue: 0.4 }
+        // w oo: a small round mouth.
+        'w' => Mouth { open: 0.34, wide: -0.72 }
+        // o aw: a tall round mouth.
+        'o' => Mouth { open: 0.8, wide: -0.48, tongue: 0.2 }
+        'a' => Mouth { open: 1.0, wide: 0.06, teeth: 0.6, tongue: 0.5 }
+        'e' => Mouth { open: 0.6, wide: 0.24, teeth: 0.7, tongue: 0.4 }
+        'i' => Mouth { open: 0.36, wide: 0.46, teeth: 0.9, tongue: 0.2 }
+        _ => Mouth {}
+    }
+}
+
+/// The mouth of a recorded line, at the moment its voice has reached.
 pub struct Speech {
-    priv cues: Vec<Cue>
+    priv lips: str
     priv time: f32
     pub on: bool
 }
 
-/// Seconds of silence before the line repeats.
-priv const REST: f32 = 1.1
+/// Nothing to say: the mouth stays at rest.
+pub fn Speech.silent() -> Speech { Speech { lips: "", time: 0.0, on: false } }
 
-/// The mouth shape and length of one letter. `.None` for letters that show nothing new.
-priv fn viseme(letter: u8) -> Option<(Mouth, f32)> {
-    match letter | 0x20u8 {
-        'a' => .Some((Mouth { open: 1.0, wide: 0.05, teeth: 0.5, tongue: 0.7 }, 0.14))
-        'e' => .Some((Mouth { open: 0.6, wide: 0.25, teeth: 0.7, tongue: 0.4 }, 0.12))
-        'i' | 'y' => .Some((Mouth { open: 0.4, wide: 0.4, teeth: 0.9, tongue: 0.2 }, 0.11))
-        'o' => .Some((Mouth { open: 0.85, wide: -0.42, teeth: 0.0, tongue: 0.3 }, 0.15))
-        'u' | 'w' => .Some((Mouth { open: 0.4, wide: -0.62, teeth: 0.0, tongue: 0.0 }, 0.12))
-        'm' | 'b' | 'p' => .Some((Mouth { open: 0.0, wide: -0.08, teeth: 0.0, tongue: 0.0 }, 0.09))
-        'f' | 'v' => .Some((Mouth { open: 0.18, wide: 0.0, teeth: 1.0, tongue: 0.0 }, 0.09))
-        'l' | 'd' | 't' | 'n' => .Some((Mouth { open: 0.38, wide: 0.05, teeth: 0.6, tongue: 1.0 }, 0.07))
-        's' | 'z' | 'c' | 'j' | 'x' => .Some((Mouth { open: 0.22, wide: 0.2, teeth: 1.0, tongue: 0.0 }, 0.08))
-        'r' | 'k' | 'g' | 'q' => .Some((Mouth { open: 0.34, wide: -0.12, teeth: 0.3, tongue: 0.3 }, 0.06))
-        _ => .None
-    }
-}
-
-/// Times the mouth from spelling, one viseme per letter that shapes it.
-pub fn Speech.of(text: str) -> Speech {
-    let cues: Vec<Cue> = []
-    let at: f32 = 0.0
-    let last: u8 = 0
-    for i in 0..text.len() {
-        let c = text.byte(i)
-        let (mouth, seconds) = if c == '.' || c == '?' || c == '!' { (Mouth {}, 0.5f32) }
-            else if c == ',' { (Mouth {}, 0.26f32) }
-            else if c == ' ' { (Mouth { open: 0.1 }, 0.04f32) }
-            else if c == last { continue }
-            else if viseme(c) is .Some(m) { m }
-            else { continue }
-        last = c
-        at += seconds
-        cues.push(Cue { until: at, mouth })
-    }
-    cues.push(Cue { until: at + REST, mouth: Mouth {} })
-    Speech { cues: move cues, time: 0.0, on: false }
-}
-
-/// One word of a recorded voice, and the seconds at which it begins and ends.
-pub struct Spoken { pub text: str, pub from: f32, pub until: f32 }
-
-/// Times the mouth to a recorded voice: each word's shapes fill the time the word takes.
-pub fn Speech.timed(words: [Spoken]) -> Speech {
-    let cues: Vec<Cue> = []
-    let end: f32 = 0.0
-    for w in words {
-        cues.push(Cue { until: w.from, mouth: Mouth {} })
-        let whole: f32 = 0.0
-        for i in 0..w.text.len() { if viseme(w.text.byte(i)) is .Some((_, seconds)) { whole += seconds } }
-        let at: f32 = 0.0
-        for i in 0..w.text.len() {
-            if viseme(w.text.byte(i)) is .Some((mouth, seconds)) {
-                at += seconds
-                cues.push(Cue { until: w.from + (w.until - w.from) * at / whole, mouth })
-            }
-        }
-        end = w.until
-    }
-    cues.push(Cue { until: end + REST, mouth: Mouth {} })
-    Speech { cues: move cues, time: 0.0, on: false }
-}
+/// Starts a recorded line from its first sound.
+pub fn Speech.of(said: Said) -> Speech { Speech { lips: said.lips.clone(), time: 0.0, on: true } }
 
 /// Moves to the moment the recorded voice has reached.
 pub fn Speech.seek(mut s: Speech, time: f32) { s.time = time }
 
-/// Starts the line from its first word, or stops it.
-pub fn Speech.speak(mut s: Speech, on: bool) {
-    if on && !s.on { s.time = 0.0 }
-    s.on = on
-}
-
-/// The line has been said once through and only the silence after it is left.
-pub fn Speech.finished(s: Speech) -> bool { s.on && s.time >= s.cues[s.cues.len() - 1].until - REST }
+pub fn Speech.stop(mut s: Speech) { s.on = false }
 
 pub fn Speech.step(mut s: Speech, dt: f32) -> Mouth {
     if !s.on { return Mouth {} }
-    s.time = std.f32.rem_euclid(s.time + dt, s.cues[s.cues.len() - 1].until)
-    for c in s.cues { if s.time < c.until { return c.mouth } }
-    Mouth {}
+    s.time += dt
+    let at = (s.time * LIPS_RATE).to_u64()
+    if at < s.lips.len() { shape(s.lips.byte(at)) } else { Mouth {} }
 }

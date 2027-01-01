@@ -3,16 +3,16 @@
 namespace aarya.characters
 
 @derive(Copy, Eq, Show)
-pub enum Who { Siddhartha, MahaMaya, Infant, Setaketu, Narrator, Suddhodana, Deva, Devi }
+pub enum Who { Siddhartha, MahaMaya, Infant, Setaketu, Narrator, Suddhodana, Deva, Devi, Buddha }
 
-pub const EVERYONE: [Who; 8] = [.Siddhartha, .MahaMaya, .Infant, .Setaketu, .Narrator, .Suddhodana, .Deva, .Devi]
+pub const EVERYONE: [Who; 9] = [.Siddhartha, .MahaMaya, .Infant, .Setaketu, .Narrator, .Suddhodana, .Deva, .Devi, .Buddha]
 
 /// Everything the design pages show: the people, who share the rig, and the animals, which have
 /// their own bones. `aarya.characters.elephant` is the only animal so far.
 @derive(Copy, Eq, Show)
 pub enum Model { Person(Who), WhiteElephant }
 
-pub const MODELS: [Model; 9] = [.Person(.Narrator), .Person(.Siddhartha), .Person(.Suddhodana), .Person(.MahaMaya), .Person(.Infant), .Person(.Setaketu), .Person(.Deva), .Person(.Devi), .WhiteElephant]
+pub const MODELS: [Model; 10] = [.Person(.Narrator), .Person(.Buddha), .Person(.Siddhartha), .Person(.Suddhodana), .Person(.MahaMaya), .Person(.Infant), .Person(.Setaketu), .Person(.Deva), .Person(.Devi), .WhiteElephant]
 
 pub fn Model.slug(m: Model) -> str { match m { .Person(w) => w.slug(), .WhiteElephant => "white-elephant" } }
 
@@ -36,7 +36,7 @@ pub fn Model.sample(m: Model) -> Option<str> { match m { .Person(w) => .Some(w.s
 
 /// The character's folder here, address on the site and folder of public files.
 pub fn Who.slug(w: Who) -> str {
-    match w { .Siddhartha => "siddhartha", .MahaMaya => "mahamaya", .Infant => "infant-siddhartha", .Setaketu => "setaketu", .Narrator => "narrator", .Suddhodana => "suddhodana", .Deva => "deva", .Devi => "devi" }
+    match w { .Siddhartha => "siddhartha", .MahaMaya => "mahamaya", .Infant => "infant-siddhartha", .Setaketu => "setaketu", .Narrator => "narrator", .Suddhodana => "suddhodana", .Deva => "deva", .Devi => "devi", .Buddha => "buddha" }
 }
 
 pub fn Who.from_slug(slug: str) -> Option<Who> {
@@ -45,12 +45,12 @@ pub fn Who.from_slug(slug: str) -> Option<Who> {
 }
 
 pub fn Who.name(w: Who) -> str {
-    match w { .Siddhartha => "Prince Siddhartha", .MahaMaya => "Queen Maha Maya", .Infant => "Infant Siddhartha", .Setaketu => "Setaketu, the Bodhisatta in Tusita", .Narrator => "The narrator", .Suddhodana => "King Suddhodana", .Deva => "A deva of Tusita", .Devi => "A devi of Tusita" }
+    match w { .Siddhartha => "Prince Siddhartha", .MahaMaya => "Queen Maha Maya", .Infant => "Infant Siddhartha", .Setaketu => "Setaketu, the Bodhisatta in Tusita", .Narrator => "The narrator", .Suddhodana => "King Suddhodana", .Deva => "A deva of Tusita", .Devi => "A devi of Tusita", .Buddha => "Gotama Buddha" }
 }
 
 /// The painting the character is drawn from, if there is one.
 pub fn Who.reference(w: Who) -> Option<str> {
-    match w { .Infant | .Setaketu | .Narrator | .Suddhodana | .Deva | .Devi => .None, _ => .Some("/characters/${w.slug()}/reference.webp") }
+    match w { .Infant | .Setaketu | .Narrator | .Suddhodana | .Deva | .Devi | .Buddha => .None, _ => .Some("/characters/${w.slug()}/reference.webp") }
 }
 
 /// The Kokoro voice used when this character speaks.
@@ -64,6 +64,7 @@ pub fn Who.voice(w: Who) -> str {
         .Infant => "af_nicole",
         .Deva => "am_puck",
         .Devi => "af_nova",
+        .Buddha => "am_fenrir",
     }
 }
 
@@ -78,29 +79,41 @@ pub fn Who.sample(w: Who) -> str {
         .Infant => "I am here, born for the good of all.",
         .Deva => "The heavens rejoice at this moment.",
         .Devi => "May this birth bring peace to every world.",
+        // Dhammapada 5.
+        .Buddha => "Hatred is never ended by hatred. By love alone it ends.",
     }
 }
 
 pub fn Who.body(w: Who) -> aarya.rig.Body {
-    match w { .Siddhartha => aarya.characters.siddhartha.BODY, .MahaMaya => aarya.characters.mahamaya.BODY, .Infant => aarya.characters.infant.BODY, .Setaketu => aarya.characters.setaketu.BODY, .Narrator => aarya.characters.narrator.BODY, .Suddhodana => aarya.characters.suddhodana.BODY, .Deva => aarya.characters.deva.DEVA_BODY, .Devi => aarya.characters.deva.DEVI_BODY }
+    match w { .Siddhartha => aarya.characters.siddhartha.BODY, .MahaMaya => aarya.characters.mahamaya.BODY, .Infant => aarya.characters.infant.BODY, .Setaketu => aarya.characters.setaketu.BODY, .Narrator => aarya.characters.narrator.BODY, .Suddhodana => aarya.characters.suddhodana.BODY, .Deva => aarya.characters.deva.DEVA_BODY, .Devi => aarya.characters.deva.DEVI_BODY, .Buddha => aarya.characters.buddha.BODY }
 }
 
 /// How tall the head is, the unit for proportions.
 pub fn Who.unit(w: Who) -> f32 {
-    match w { .Siddhartha => aarya.characters.siddhartha.unit(), .MahaMaya => aarya.characters.mahamaya.unit(), .Infant => aarya.characters.infant.unit(), .Setaketu => aarya.characters.setaketu.unit(), .Narrator => aarya.characters.narrator.unit(), .Suddhodana => aarya.characters.suddhodana.unit(), .Deva | .Devi => aarya.characters.deva.unit() }
+    match w { .Siddhartha => aarya.characters.siddhartha.unit(), .MahaMaya => aarya.characters.mahamaya.unit(), .Infant => aarya.characters.infant.unit(), .Setaketu => aarya.characters.setaketu.unit(), .Narrator => aarya.characters.narrator.unit(), .Suddhodana => aarya.characters.suddhodana.unit(), .Deva | .Devi => aarya.characters.deva.unit(), .Buddha => aarya.characters.buddha.unit() }
 }
 
 pub fn Who.moves(w: Who) -> aarya.rig.Moves {
-    match w { .Siddhartha => aarya.characters.siddhartha.moves(), .MahaMaya => aarya.characters.mahamaya.moves(), .Infant => aarya.characters.infant.moves(), .Setaketu => aarya.characters.setaketu.moves(), .Narrator => aarya.characters.narrator.moves(), .Suddhodana => aarya.characters.suddhodana.moves(), .Deva => aarya.characters.deva.moves(false), .Devi => aarya.characters.deva.moves(true) }
+    match w { .Siddhartha => aarya.characters.siddhartha.moves(), .MahaMaya => aarya.characters.mahamaya.moves(), .Infant => aarya.characters.infant.moves(), .Setaketu => aarya.characters.setaketu.moves(), .Narrator => aarya.characters.narrator.moves(), .Suddhodana => aarya.characters.suddhodana.moves(), .Deva => aarya.characters.deva.moves(false), .Devi => aarya.characters.deva.moves(true), .Buddha => aarya.characters.buddha.moves() }
 }
 
 /// The trunk's shape under the clothes.
 pub fn Who.girths(w: Who) -> Vec<aarya.figure.Girth> {
-    match w { .Siddhartha => aarya.characters.siddhartha.girths(), .MahaMaya => aarya.characters.mahamaya.girths(), .Infant => aarya.characters.infant.girths(), .Setaketu => aarya.characters.setaketu.girths(), .Narrator => aarya.characters.narrator.girths(), .Suddhodana => aarya.characters.suddhodana.girths(), .Deva => aarya.characters.deva.girths(false), .Devi => aarya.characters.deva.girths(true) }
+    match w { .Siddhartha => aarya.characters.siddhartha.girths(), .MahaMaya => aarya.characters.mahamaya.girths(), .Infant => aarya.characters.infant.girths(), .Setaketu => aarya.characters.setaketu.girths(), .Narrator => aarya.characters.narrator.girths(), .Suddhodana => aarya.characters.suddhodana.girths(), .Deva => aarya.characters.deva.girths(false), .Devi => aarya.characters.deva.girths(true), .Buddha => aarya.characters.buddha.girths() }
 }
 
 /// Draws the character and its shadow inside an SVG whose origin is the ground under the feet.
 pub fn Who.draw<Msg: std.Storable>(w: Who, mut v: web.View<Msg>, shot: aarya.rig.Shot) { w.draw_as(mut v, shot, w.dress()) }
+
+/// Draws the character with `Who.draw` in its own group under `key`, turned by `turn` degrees and scaled by `size`
+/// about the ground point `p`.
+pub fn Who.place<Msg: std.Storable>(w: Who, mut v: web.View<Msg>, key: str, shot: aarya.rig.Shot, p: aarya.figure.Pt, turn: f32, size: f32) {
+    aarya.figure.group(mut v, key) { v =>
+        aarya.figure.at(mut v, p, turn, size, size)
+        w.draw(mut v, shot)
+        v.close()
+    }
+}
 
 /// Whether the character is one of many, so that another can take the same part.
 pub fn Who.many(w: Who) -> bool { w == Who.Deva || w == Who.Devi }
@@ -120,6 +133,7 @@ pub fn Who.draw_as<Msg: std.Storable>(w: Who, mut v: web.View<Msg>, shot: aarya.
             .Narrator => aarya.characters.narrator.draw(mut v, shot)
             .Suddhodana => aarya.characters.suddhodana.draw(mut v, shot)
             .Deva | .Devi => aarya.characters.deva.draw(mut v, shot, dress)
+            .Buddha => aarya.characters.buddha.draw(mut v, shot)
         }
     }
 }

@@ -1,0 +1,40 @@
+/// Queen Maha Maya's birth: she comes to the sal tree, takes the branch and holds it, and looks down at her son.
+namespace aarya.characters.mahamaya
+
+/// When the light gathers and when the child is there.
+pub const LIGHT: f32 = 8.4
+pub const BORN: f32 = 10.6
+
+/// Where her hand holds, in arm lengths from between her shoulders, as `aarya.rig.Body.reach` counts.
+/// Her head is large, as every head here is, so the branch is held out to her side and not over her.
+priv const HAND: aarya.rig.V3 = aarya.rig.V3 { x: 0.98, y: 0.15, z: 0.12 }
+
+/// Her whole part: she comes to the tree, takes the branch and holds it, and looks down at her son.
+pub fn birth(b: aarya.rig.Body) -> aarya.rig.Clip {
+    let rest = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 3.0), (aarya.rig.SHIFT, 3.0), (aarya.rig.HIP_ROLL, 3.0)])
+    b.reach_both(mut rest, aarya.rig.v3(0.26, -0.56, 0.3), aarya.rig.v3(-0.8, -0.2, 0.4))
+    // Her right hand goes up and closes on the branch; her left rests below.
+    let hold = rest.but([
+        (aarya.rig.CHEST_ROLL, -5.0), (aarya.rig.CHEST_TURN, -4.0), (aarya.rig.HEAD_ROLL, 5.0), (aarya.rig.HEAD_NOD, 1.0), (aarya.rig.SMILE, 0.3),
+    ])
+    b.reach(mut hold, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
+    // The fingers close round the branch.
+    hold.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
+    b.reach(mut hold, 1, aarya.rig.v3(0.3, -0.58, 0.34), aarya.rig.v3(-0.7, -0.3, 0.5))
+    // She looks down at the child once he is there.
+    let looks = hold.but([(aarya.rig.HEAD_NOD, 13.0), (aarya.rig.HEAD_TURN, -14.0), (aarya.rig.LOOK_X, -0.6), (aarya.rig.LOOK_Y, 0.7), (aarya.rig.SMILE, 0.8)])
+    b.reach(mut looks, 0, HAND, aarya.rig.v3(0.1, 1.0, 0.2))
+    looks.set(aarya.rig.ARM_R + aarya.rig.CURL, 1.0)
+    b.reach(mut looks, 1, aarya.rig.v3(0.42, -0.4, 0.5), aarya.rig.v3(-0.3, 0.2, 0.9))
+    // She lets go once the child is there and lowers the arm.
+    let lowered = looks.but([])
+    b.reach(mut lowered, 0, aarya.rig.v3(0.5, -0.45, 0.3), aarya.rig.v3(-0.5, 0.0, 0.5))
+    lowered.set(aarya.rig.ARM_R + aarya.rig.CURL, 0.0)
+    // Her head sways gently while she holds the branch, to and fro, so she never stands still.
+    let sway_a = hold.but([(aarya.rig.HEAD_ROLL, 8.0), (aarya.rig.HEAD_TURN, 2.0)])
+    let sway_b = hold.but([(aarya.rig.HEAD_ROLL, 2.0), (aarya.rig.HEAD_TURN, -2.0)])
+    aarya.rig.Clip.once_of([
+        (0.0, rest), (1.4, hold), (3.8, sway_a), (5.0, sway_b), (6.2, sway_a), (7.4, sway_b), (LIGHT, hold),
+        (BORN + 0.8, looks), (BORN + 2.2, lowered), (BORN + 6.0, lowered),
+    ])
+}

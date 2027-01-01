@@ -23,10 +23,22 @@ pub fn button<Msg: std.Storable>(mut v: web.View<Msg>, label: str, tone: Tone, e
     v.close()
 }
 
+/// A round button with only an icon. `label` names it for those who cannot see it.
+pub fn icon_button<Msg: std.Storable>(mut v: web.View<Msg>, label: str, kind: Icon, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("icon-btn")
+    v.aria_label(label)
+    v.on_click(move msg)
+    icon(mut v, kind)
+    v.close()
+}
+
 @derive(Copy, Eq, Show)
 pub enum ChoiceState { Idle, Picked, Correct, Wrong }
 
-pub fn choice<Msg: std.Storable>(mut v: web.View<Msg>, label: str, state: ChoiceState, locked: bool, move msg: Msg) {
+/// One answer to a question. `picture` is the address of a small square picture beside it, if it has one.
+pub fn choice<Msg: std.Storable>(mut v: web.View<Msg>, label: str, state: ChoiceState, locked: bool, move msg: Msg, picture: str = "") {
     let _ = v.open("button")
     v.type_attr("button")
     v.class(match state {
@@ -38,7 +50,9 @@ pub fn choice<Msg: std.Storable>(mut v: web.View<Msg>, label: str, state: Choice
     v.aria("pressed", if state is .Idle { "false" } else { "true" })
     v.disabled(locked)
     v.on_click(move msg)
-    v.span { v => v.text(label) }
+    // The label says what it shows.
+    if !picture.is_empty() { v.img(picture, "") { v => v.class("choice-picture") } }
+    v.span { v => v.class("choice-label"); v.text(label) }
     if state is .Correct { icon(mut v, .Check) }
     if state is .Wrong { icon(mut v, .Cross) }
     v.close()

@@ -1,0 +1,70 @@
+/// What a lesson is made of: the lines the narrator and the characters say, and the questions that check them.
+/// A lesson is shown one step at a time. A step is one line, or one question after a line.
+namespace aarya.scenes
+
+/// One line said in a lesson. `sinhala` is a small title of one to three words above the bubble; `english` is the one
+/// short sentence in the bubble. `speaker` names who says it, and `mood` sets their face: calm, joyful, awed or sorrowful.
+pub struct Line {
+    pub sinhala: str
+    pub english: str
+    pub speaker: str = "narrator"
+    pub mood: str = ""
+    /// The act the one on stage performs while the line is said, by its name in `aarya.rig.everyday`.
+    pub act: str = "Explain"
+    /// Who is on stage, when it is not the speaker: the narrator tells what they do while they act it out.
+    pub shows: str = ""
+    /// Who the line is about. They stand large in the picture over the words, in front of `place`.
+    pub guest: str = ""
+    pub guest_act: str = "Stand"
+    /// The place or the idea the line is about, by its slug in `aarya.backgrounds`. Its picture stands over the words.
+    /// Only the lines of a topic have one: a picture for every line would make none of them matter.
+    pub place: str = ""
+    /// Which of the lesson's topics the line is about, counted from one. Zero is none.
+    pub topic: u64 = 0
+    /// The line that first names the topics: they appear while it is said.
+    pub names_topics: bool = false
+}
+
+/// A name worth remembering from a lesson, with its small picture in `/pictures/`. The last screen offers them.
+pub struct Name { pub english: str, pub sinhala: str, pub picture: str }
+
+/// One of the things a lesson goes through in turn, shown as a circle in the bottom bar.
+pub struct Topic { pub english: str, pub sinhala: str, pub icon: aarya.ui.Icon }
+
+/// `pictures` names one small picture in `/pictures/` for each choice, or none at all: one alone would give the answer away.
+/// A question asked after line `after`. `right` is the index of the correct choice in `choices`.
+pub struct Ask { pub after: u64, pub line: Line, pub choices: Vec<str>, pub right: u64, pub pictures: Vec<str> = [] }
+
+/// The lines and questions of one scene, and the timing of the words each one says. `voice` has one entry per line,
+/// then one per question, in the order they are written.
+pub struct Lesson {
+    pub lines: Vec<Line>
+    pub asks: Vec<Ask>
+    pub voice: Vec<aarya.rig.Said>
+    /// The few names to take away: people and places, never whole lines.
+    pub names: Vec<Name>
+    /// What the lesson goes through in turn, if it does.
+    pub topics: Vec<Topic> = []
+}
+
+/// One screen of a lesson: a line, or a question.
+@derive(Copy, Eq, Show)
+pub enum Step { Tell(u64), Ask(u64) }
+
+/// Each line in turn, each followed by the questions that come after it.
+pub fn Lesson.steps(l: Lesson) -> Vec<Step> {
+    let out: Vec<Step> = []
+    for i in 0..l.lines.len() {
+        out.push(.Tell(i))
+        for j in 0..l.asks.len() { if l.asks[j].after == i { out.push(.Ask(j)) } }
+    }
+    out
+}
+
+/// Where a step's voice is in `voice`. A line keeps its own place; a question comes after all the lines.
+pub fn Lesson.saying(l: Lesson, step: Step) -> u64 {
+    match step {
+        .Tell(i) => i
+        .Ask(j) => l.lines.len() + j
+    }
+}

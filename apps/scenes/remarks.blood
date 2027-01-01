@@ -1,0 +1,21 @@
+/// What the narrator says to an answer. Every lesson uses the same ones, recorded once.
+namespace aarya.scenes
+
+/// For a right answer at the first try, one after another.
+pub const PRAISE: u64 = 3
+/// For a right answer after a wrong one.
+pub const FOUND: u64 = 3
+/// For the first wrong answer, and for the next.
+pub const WRONG: u64 = 4
+pub const WRONG_AGAIN: u64 = 5
+
+pub fn remarks() -> Vec<Line> {
+    [
+        Line { sinhala: "", english: "Well done!", mood: "joyful" },
+        Line { sinhala: "", english: "That is right!", mood: "joyful" },
+        Line { sinhala: "", english: "Beautifully remembered!", mood: "joyful" },
+        Line { sinhala: "", english: "You found it!", mood: "joyful" },
+        Line { sinhala: "", english: "Not quite. Try again!", mood: "calm" },
+        Line { sinhala: "", english: "Not that one. Have another look!", mood: "calm" },
+    ]
+}

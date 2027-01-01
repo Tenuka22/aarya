@@ -1,107 +1,84 @@
 /// The five great observations: before he agrees to be born for the last time, Setaketu looks at the time, the
 /// continent, the country, the family and the mother.
 ///
-/// Source: Jātaka Nidāna, Avidūrenidāna (J i.48-49), a commentary.
+/// Source: Jātaka Nidāna, Avidūrenidāna (J i.48-49), a commentary. The name Setaketu: Samantapāsādikā i.161.
 namespace aarya.scenes.tusita
 
-/// He stands turned a little toward what he looks at.
-pub const FACING: f32 = 24.0
-
-/// How the narrator opens the unit.
-priv fn welcome() -> aarya.scenes.Line {
-    aarya.scenes.Line { sinhala: "ගෞතම බුදුරජාණන් වහන්සේ", pali: "Gotama Buddha", english: "Let us explore how Gautama Buddha, who showed us the way to Nirvana, was born.", meaning: "අපට නිවන් මඟ පෙන්වූ ගෞතම බුදුරජාණන් වහන්සේ උපන්නේ කෙසේදැයි විමසා බලමු." }
+/// The lesson, as the path opens it. For each of the five, the narrator names it and says why it matters, and then
+/// Setaketu looks and decides in his own words.
+pub fn lesson() -> aarya.scenes.Lesson {
+    aarya.scenes.Lesson { lines: lines(), asks: asks(), voice: voice(), names: names(), topics: topics() }
 }
 
-/// How she begins the story.
-priv fn opening() -> aarya.scenes.Line {
-    aarya.scenes.Line { sinhala: "පඤ්ච මහා විලෝකනය", pali: "Pañcamahāvilokana", english: "Before his last birth, the Bodhisatta lived in the Tusita heaven as Setaketu. He looked at five things.", meaning: "අවසන් උපතට පෙර බෝසතාණෝ සේතකේතු නමින් තුසිත දෙව්ලොව වැඩ සිටියහ. උන්වහන්සේ කරුණු පහක් විමසා බැලූහ." }
-}
-
-priv fn observations() -> Vec<aarya.scenes.Line> {
+priv fn topics() -> Vec<aarya.scenes.Topic> {
     [
-        aarya.scenes.Line { sinhala: "කාලය", pali: "Kāla", english: "The time: in that age, people lived to a hundred. When lives are far longer, or shorter, people do not take in the teaching.", meaning: "කාලය: ඒ යුගයේ මිනිසුන්ගේ ආයුෂ වසර සියයකි. ආයුෂ ඊට බොහෝ වැඩි හෝ අඩු කාලවල මිනිස්සු දහම නොපිළිගනිති." },
-        aarya.scenes.Line { sinhala: "දීපය", pali: "Dīpa", english: "The continent: Jambudīpa, where Buddhas are born.", meaning: "දීපය: බුදුවරු උපදින ජම්බුද්වීපය." },
-        aarya.scenes.Line { sinhala: "දේශය", pali: "Desa", english: "The country: the Middle Country, and its city Kapilavatthu.", meaning: "දේශය: මධ්‍ය දේශය සහ එහි කපිලවස්තු නුවර." },
-        aarya.scenes.Line { sinhala: "කුලය", pali: "Kula", english: "The family: the Khattiyas, the most respected in that age. King Suddhodana would be his father.", meaning: "කුලය: එකල වඩාත් ගෞරවයට පත් ක්ෂත්‍රිය කුලය. පියා වන්නේ සුද්ධෝදන රජතුමා ය." },
-        aarya.scenes.Line { sinhala: "මව", pali: "Mātā", english: "The mother: Queen Mahāmāyā, who had kept the Five Precepts all her life. She would live ten months and seven days more.", meaning: "මව: දිවි තිබෙන තුරු පන්සිල් රැකි මහාමායා දේවිය. ඇය තව දස මසක් හා දින හතක් ජීවත් වන්නී ය." },
+        aarya.scenes.Topic { english: "The time", sinhala: "කාලය", icon: .Time },
+        aarya.scenes.Topic { english: "The continent", sinhala: "දීපය", icon: .Land },
+        aarya.scenes.Topic { english: "The country", sinhala: "දේශය", icon: .Place },
+        aarya.scenes.Topic { english: "The family", sinhala: "කුලය", icon: .People },
+        aarya.scenes.Topic { english: "The mother", sinhala: "මව", icon: .Heart },
     ]
 }
 
-/// How she closes it, which leads on to the queen's dream.
-priv fn closing() -> aarya.scenes.Line {
-    aarya.scenes.Line { sinhala: "ප්‍රතිඥාව", pali: "Paṭiññā", english: "All five were decided, and he gave the devas his promise. Now it was time for Queen Mahāmāyā to conceive.", meaning: "කරුණු පහම තීරණය විය. බෝසතාණෝ දෙවියන්ට ප්‍රතිඥා දුන්හ. දැන් මහාමායා දේවිය පිළිසිඳ ගන්නා කාලය යි." }
+priv fn lines() -> Vec<aarya.scenes.Line> {
+    [
+        aarya.scenes.Line { sinhala: "ගෞතම බුදුරජාණන් වහන්සේ", english: "Let us see how the Buddha was born.", act: "Welcome" },
+        aarya.scenes.Line { sinhala: "තුසිත දෙව්ලොව", english: "Before his last birth, he lived in the Tusita heaven. His name was Setaketu.", shows: "setaketu", act: "Wave" },
+        aarya.scenes.Line { sinhala: "දෙවියන්ගේ ඇරයුම", english: "Then the gods of ten thousand worlds came to him.", act: "Marvel" },
+        aarya.scenes.Line { sinhala: "දෙවියන්ගේ ඇරයුම", english: "“The moment has come for you to become a Buddha.”", speaker: "deva", mood: "awed", act: "Palms together" },
+        aarya.scenes.Line { sinhala: "පඤ්ච මහා විලෝකනය", english: "Before he answered, he looked at five things.", act: "Welcome", names_topics: true },
+
+        aarya.scenes.Line { sinhala: "කාලය", english: "First, the time: Kāla. When lives are too long, people forget old age and death.", act: "Explain", topic: 1, place: "ages-of-life" },
+        aarya.scenes.Line { sinhala: "කාලය", english: "When lives are under a hundred years, advice fades like a line drawn on water.", act: "Talk", topic: 1, place: "line-on-water" },
+        aarya.scenes.Line { sinhala: "කාලය", english: "“Lives now last a hundred years. This is the proper time.”", speaker: "setaketu", mood: "calm", act: "Explain", topic: 1, place: "ages-of-life" },
+
+        aarya.scenes.Line { sinhala: "දීපය", english: "Second, the continent: Dīpa. Buddhas are born only in Jambudīpa.", act: "Explain", topic: 2, place: "jambudipa" },
+        aarya.scenes.Line { sinhala: "දීපය", english: "“Then I will be born in Jambudīpa.”", speaker: "setaketu", mood: "calm", act: "Vow", topic: 2, place: "jambudipa" },
+
+        aarya.scenes.Line { sinhala: "දේශය", english: "Third, the country: Desa. Buddhas are born in the Middle Country.", act: "Explain", topic: 3, place: "middle-country" },
+        aarya.scenes.Line { sinhala: "දේශය", english: "“Kapilavatthu is in that country. I will be born there.”", speaker: "setaketu", mood: "calm", act: "Explain", topic: 3, place: "city" },
+
+        aarya.scenes.Line { sinhala: "කුලය", english: "Fourth, the family: Kula. Buddhas are born as brahmins or khattiyas, whichever people honour more.", act: "Explain", topic: 4, place: "two-families" },
+        aarya.scenes.Line { sinhala: "කුලය", english: "“Now the khattiyas are honoured more. King Suddhodana will be my father.”", speaker: "setaketu", mood: "calm", act: "Vow", topic: 4, guest: "suddhodana", place: "city" },
+
+        aarya.scenes.Line { sinhala: "මව", english: "Fifth, the mother: Mātā. She must have kept the Five Precepts all her life.", act: "Explain", topic: 5, place: "five-precepts" },
+        aarya.scenes.Line { sinhala: "මව", english: "“Queen Mahāmāyā is such a woman. She will be my mother.”", speaker: "setaketu", mood: "calm", act: "Heart", topic: 5, guest: "mahamaya", guest_act: "Palms together", place: "chamber" },
+        aarya.scenes.Line { sinhala: "මව", english: "He saw that her life would last ten months and seven days more.", mood: "sorrowful", act: "Heart", topic: 5, guest: "mahamaya", guest_act: "Palms together", place: "chamber" },
+
+        aarya.scenes.Line { sinhala: "බෝසතාණෝ", english: "All five were right. He said yes to the gods, and left Tusita to be born.", shows: "setaketu", act: "Palms together" },
+    ]
 }
 
-priv fn questions() -> Vec<aarya.scenes.Ask> {
+priv fn asks() -> Vec<aarya.scenes.Ask> {
     [
-        aarya.scenes.Ask {
-            after: 2, right: 1
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How long did people live in that age?", meaning: "ඒ යුගයේ මිනිසුන්ගේ ආයුෂ කොපමණ ද?" }
-            choices: [aarya.scenes.Choice { text: "Ten years", meaning: "වසර දහයක්" }, aarya.scenes.Choice { text: "A hundred years", meaning: "වසර සියයක්" }, aarya.scenes.Choice { text: "A thousand years", meaning: "වසර දහසක්" }]
-        },
-        aarya.scenes.Ask {
-            after: 4, right: 0
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "Which city did he choose?", meaning: "උන්වහන්සේ තෝරාගත් නුවර කුමක් ද?" }
-            choices: [aarya.scenes.Choice { text: "Kapilavatthu", meaning: "කපිලවස්තු" }, aarya.scenes.Choice { text: "Rājagaha", meaning: "රජගහ නුවර" }, aarya.scenes.Choice { text: "Sāvatthī", meaning: "සැවැත් නුවර" }]
-        },
-        aarya.scenes.Ask {
-            after: 6, right: 2
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "Who would be his father?", meaning: "පියා වන්නේ කවු ද?" }
-            choices: [aarya.scenes.Choice { text: "Setaketu", meaning: "සේතකේතු" }, aarya.scenes.Choice { text: "A brahmin", meaning: "බමුණෙක්" }, aarya.scenes.Choice { text: "King Suddhodana", meaning: "සුද්ධෝදන රජතුමා" }]
-        },
         aarya.scenes.Ask {
             after: 7, right: 1
-            line: aarya.scenes.Line { sinhala: "මතක ද?", pali: "", english: "How many things did he look at?", meaning: "උන්වහන්සේ විමසා බැලූ කරුණු කීයක් ද?" }
-            choices: [aarya.scenes.Choice { text: "Three", meaning: "තුනක්" }, aarya.scenes.Choice { text: "Five", meaning: "පහක්" }, aarya.scenes.Choice { text: "Seven", meaning: "හතක්" }]
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "Why was the time right?" }
+            pictures: ["life-of-ten", "life-of-a-hundred", "life-without-end"]
+            choices: ["People lived for ten years", "People lived for a hundred years", "People lived forever"]
+        },
+        aarya.scenes.Ask {
+            after: 11, right: 0
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "Which city did he choose?" }
+            pictures: ["city", "rajagaha", "savatthi"]
+            choices: ["Kapilavatthu", "Rajagaha", "Savatthi"]
+        },
+        aarya.scenes.Ask {
+            after: 16, right: 2
+            line: aarya.scenes.Line { sinhala: "මතක ද?", english: "Who did he choose as his mother?" }
+            pictures: ["goddess", "other-queen", "mahamaya"]
+            choices: ["A goddess of Tusita", "The queen of Rajagaha", "Queen Mahamaya"]
         },
     ]
 }
 
-pub fn script() -> aarya.scenes.Script { aarya.scenes.Script { lines: observations(), from: 2.4, each: 4.6, aloud: false, lang: "si" } }
-
-/// The lesson as the narrator tells it: her welcome, who Setaketu is, the five, and his promise.
-pub fn lesson() -> aarya.scenes.Script {
-    let s = script()
-    s.lines.insert(0, opening()) ?? ()
-    s.lines.insert(0, welcome()) ?? ()
-    s.lines.push(closing())
-    s.asks = questions()
-    s.voice = voice()
-    s
-}
-
-/// Who is on stage for each line. The time, the continent and the country are shown without anyone.
-pub fn cue(step: u64) -> aarya.scenes.Cue {
-    if step == 0 { aarya.scenes.Cue { who: .Infant, act: "Stand", facing: 0.0 } }
-    else if step == 5 { aarya.scenes.Cue { who: .Suddhodana, act: "Point", facing: FACING } }
-    else if step == 6 { aarya.scenes.Cue { who: .MahaMaya, act: "Point", facing: FACING } }
-    else { aarya.scenes.Cue { who: .Setaketu, act: "Point", facing: FACING } }
-}
-
-pub fn performance(b: aarya.rig.Body) -> aarya.rig.Clip {
-    let script = script()
-    let calm = aarya.rig.Pose.rest().but([(aarya.rig.HEAD_NOD, 5.0)])
-    b.reach_both(mut calm, aarya.rig.v3(0.1, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
-    let poses: Vec<(f32, aarya.rig.Pose)> = [(0.0, calm), (script.from - 1.0, calm)]
-    for i in 0..script.lines.len() {
-        // His hand and his eyes move on to each view as it opens.
-        let k = i.to_f32() / 4.0
-        let look = calm.but([
-            (aarya.rig.HEAD_TURN, 14.0 + k * 22.0), (aarya.rig.HEAD_NOD, -3.0), (aarya.rig.HEAD_ROLL, if i % 2 == 0 { 3.0 } else { -2.0 }),
-            (aarya.rig.LOOK_X, 0.6), (aarya.rig.CHEST_TURN, 3.0 + k * 6.0), (aarya.rig.SHIFT, k * 5.0), (aarya.rig.SMILE, if i == 4 { 0.6 } else { 0.0 }),
-        ])
-        b.reach(mut look, 0, aarya.rig.v3(0.12, -0.5, 0.42), aarya.rig.v3(-1.0, 0.0, 0.2))
-        b.reach(mut look, 1, aarya.rig.v3(1.05 + k * 0.12, 0.12 - k * 0.06, 0.5), aarya.rig.v3(0.8, 0.7, 0.2))
-        let at = script.begins(i)
-        poses.push((at + 0.5, look))
-        // A small nod as he decides.
-        poses.push((at + script.each * 0.62, look))
-        poses.push((at + script.each * 0.74, look.but([(aarya.rig.HEAD_NOD, 8.0)])))
-        poses.push((at + script.each * 0.88, look))
-    }
-    // The five are found, and he gives the devas his word.
-    let promise = calm.but([(aarya.rig.HEAD_NOD, 8.0), (aarya.rig.SMILE, 0.5)])
-    b.reach_both(mut promise, aarya.rig.v3(0.1, -0.12, 0.6), aarya.rig.v3(-0.12, 1.0, 0.25))
-    poses.push((script.ends() + 0.9, promise))
-    aarya.rig.Clip.once_of(poses)
+priv fn names() -> Vec<aarya.scenes.Name> {
+    [
+        aarya.scenes.Name { english: "Setaketu", sinhala: "සේතකේතු", picture: "setaketu" },
+        aarya.scenes.Name { english: "Tusita", sinhala: "තුසිතය", picture: "mansion" },
+        aarya.scenes.Name { english: "Jambudīpa", sinhala: "ජම්බුද්වීපය", picture: "jambudipa" },
+        aarya.scenes.Name { english: "Kapilavatthu", sinhala: "කිඹුල්වත", picture: "city" },
+        aarya.scenes.Name { english: "King Suddhodana", sinhala: "සුද්ධෝදන රජු", picture: "suddhodana" },
+        aarya.scenes.Name { english: "Queen Mahāmāyā", sinhala: "මහාමායා දේවිය", picture: "mahamaya" },
+    ]
 }

@@ -15,86 +15,146 @@
 .step-sinhala { color: var(--ink-soft); font-size: .9375rem; }
 .unit-note { color: var(--ink-soft); font-size: .9375rem; }
 
-/* A lesson opened from the path: no site menu, a way back and a way on. */
-.scene-page .back { font-weight: 700; }
-.scene-page .back::before { content: "\2190"; margin-right: 6px; }
-.scene-onward { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; width: 100%; }
-.scene-onward a { font-weight: 700; color: var(--ink); }
-.scene-onward .next { padding: 12px 20px; border-radius: 16px; background: var(--red); color: #fff; text-decoration: none; box-shadow: 0 4px 0 var(--red-deep); }
-.scene-onward .next:active { transform: translateY(4px); box-shadow: none; }
-
 @media (min-width: 720px) {
   .unit { width: min(100%, 680px); padding-top: 40px; }
   .unit .step-title { font-size: 1.125rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .unit a.step-coin, .scene-onward .next { transition: none; }
+  .unit a.step-coin { transition: none; }
 }
 
-/* The lesson told as a chat: the character speaks in bubbles and the learner taps on. */
-.chat-page { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; min-height: 100svh; max-width: 1100px; margin: 0 auto; padding: 12px 20px 32px; }
-.chat-top { display: flex; align-items: center; gap: 14px; }
-.chat-close { font-size: 1.5rem; font-weight: 700; color: var(--ink-soft); text-decoration: none; padding: 4px 8px; }
-/* One part for each bubble. The bar is thin, but a finger has the whole height to land on. */
-.chat-bar { flex: 1; display: flex; }
-.chat-part { flex: 1; min-width: 0; height: 44px; padding: 0 3px; border: 0; background: none; display: flex; align-items: center; }
-.chat-part > span { width: 100%; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; transition: transform .15s var(--settle); }
-.chat-part > span > span { display: block; height: 100%; border-radius: 6px; background: var(--green); }
-.chat-part:hover > span, .chat-part[aria-current] > span { transform: scaleY(1.35); }
-.chat-muted svg { display: block; width: 24px; height: 24px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.chat-count { font-weight: 700; color: var(--ink-soft); min-width: 3ch; text-align: end; }
-/* The picture leads. Under it the narrator looks in beside her bubble. */
-.chat-stage { display: flex; flex-direction: column-reverse; justify-content: center; gap: 16px; min-height: 0; }
-.chat-show { width: 100%; max-width: calc((100svh - 470px) * 580 / 344); aspect-ratio: 580 / 344; margin: 0 auto; border-radius: 28px; background: transparent; }
-.chat-tell { display: flex; align-items: flex-end; gap: 24px; width: 100%; max-width: 900px; margin: 0 auto; }
-.chat-who { flex: none; width: 168px; height: 172px; overflow: hidden; }
-.chat-who svg { display: block; width: 100%; height: auto; }
-.chat-bubble { position: relative; flex: 1; min-width: 0; align-content: start; min-height: 148px; display: grid; gap: 6px; justify-items: start; padding: 16px 24px; border: 2px solid var(--line); border-radius: 22px; background: var(--wall); box-shadow: 0 4px 0 var(--line); text-align: start; animation: chat-pop .35s var(--spring); }
-.chat-bubble::before { content: ""; position: absolute; left: -12px; bottom: 72px; width: 20px; height: 20px; background: var(--wall); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); transform: rotate(45deg); }
-.chat-term { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.chat-bubble .sinhala { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
-.chat-bubble .pali { font-style: italic; color: var(--ink-soft); }
-.chat-bubble .english { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; }
-.chat-bubble .word { display: inline-block; transition: opacity .12s, transform .2s var(--spring), color .2s; }
-.chat-bubble .word.waiting { opacity: 0; transform: translateY(6px); }
-.chat-bubble .word.now { color: var(--red); }
-.chat-bubble .meaning { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; color: var(--ink); }
-.chat-foot { display: flex; gap: 12px; justify-content: center; padding-top: 12px; border-top: 2px solid var(--line); }
-.chat-foot svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.chat-hop { flex: none; width: 60px; padding: 0; display: grid; place-items: center; }
-.chat-go { flex: 1; max-width: 360px; text-align: center; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
-.chat-foot { flex-wrap: wrap; }
-.chat-score { flex-basis: 100%; text-align: center; font-weight: 700; color: var(--green); }
-.chat-answers { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 900px; margin: 0 auto; }
-.chat-answer { display: grid; gap: 2px; justify-items: center; align-content: center; padding: 10px 12px; }
-.chat-answer .answer { font-size: 1.125rem; font-weight: 700; }
-.chat-answer .meaning { font-size: .875rem; font-weight: 400; }
-.chat-answer.right { opacity: 1; background: var(--green); border-color: var(--green); color: #fff; animation: answer-pop 280ms ease-out; }
-.chat-answer.wrong { opacity: .5; text-decoration: line-through; animation: answer-shake 260ms ease-in-out; }
-.chat-answer[disabled] { cursor: default; }
-@keyframes answer-pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
-@keyframes answer-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-@media (prefers-reduced-motion: reduce) { .chat-answer.right, .chat-answer.wrong { animation: none; } }
-.chat-verdict { grid-column: 1 / -1; min-height: 2em; margin: 0; padding: 2px 0 8px; line-height: 1.7; text-align: center; font-weight: 700; font-size: 1.125rem; overflow: visible; }
-.chat-start { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgba(255, 250, 244, .92); text-align: center; color: var(--ink-soft); }
-.chat-start-go { display: inline-flex; gap: 10px; align-items: center; padding-inline: 36px; font-size: 1.25rem; }
-.chat-start-go svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes chat-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@media (max-width: 640px) {
-  .chat-page { gap: 12px; padding: 10px 16px 16px; }
-  .chat-stage { justify-content: space-between; gap: 12px; }
-  .chat-show { flex: 1; aspect-ratio: auto; max-width: none; min-height: 200px; max-height: calc(100vw - 32px); margin: auto 0; border-radius: 22px; }
-  .chat-tell { gap: 14px; }
-  .chat-who { width: 92px; height: 132px; }
-  .chat-who svg { width: 100%; height: auto; margin-left: 0; }
-  .chat-bubble { min-height: 132px; gap: 4px; padding: 12px 16px 14px; border-radius: 18px; }
-  .chat-bubble::before { left: -9px; bottom: 66px; width: 16px; height: 16px; }
-  .chat-answers { grid-template-columns: 1fr; gap: 8px; }
-  .chat-answer { grid-template-columns: 1fr auto; align-items: baseline; justify-items: start; padding: 10px 16px; }
-  .chat-bubble .sinhala { font-size: 1.1875rem; }
-  .chat-bubble .pali { font-size: .9375rem; }
-  .chat-bubble .english { font-size: 1.0625rem; line-height: 1.35; }
-  .chat-bubble .meaning { font-size: .9375rem; }
-  .chat-go { max-width: none; padding-inline: 12px; }
+/* A lesson fills the screen: progress on top, someone large on stage, what is said beside them, one bar at the bottom.
+   Phone first: the words stand over the one who says them. */
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; min-height: 100svh; margin: 0; overflow-x: clip; }
+.lesson-top { display: flex; align-items: center; gap: 12px; width: min(100%, 1040px); margin: 0 auto; padding: 12px 16px; }
+.lesson-top .bar { flex: 1; }
+.lesson-top .bar-fill { background: var(--green); }
+.lesson-top .bar-fill::after { background: #6bb47a; }
+
+.lesson-body { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 12px; width: min(100%, 1040px); margin: 0 auto; padding: 8px 16px 0; min-height: 0; }
+.lesson-cast { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 4px; min-height: 230px; max-height: 46svh; margin: 0; }
+/* One lead, in one place. The last one ducks, the new one springs up where they stood, and the bubble follows. */
+.players { position: relative; width: 100%; height: 100%; min-height: 0; }
+.player { position: absolute; inset: 0; visibility: hidden; transform-origin: 50% 97%; animation: duck .18s ease-in; }
+.player.is-lead { visibility: visible; animation: spring .5s .16s both; }
+.lesson-cast svg { display: block; width: 100%; height: 100%; min-height: 0; overflow: visible; }
+.lesson-cast figcaption { color: var(--ink-soft); font-size: .9375rem; font-weight: 700; text-align: center; }
+
+.lesson-say { position: relative; display: grid; align-content: start; gap: 12px; min-width: 0; }
+.lesson-bubble { position: relative; display: grid; gap: 6px; padding: 14px 18px 18px; border-radius: 24px; background: var(--red-tint); animation: bubble-in .35s .22s var(--spring) backwards; transform-origin: 50% 100%; }
+.lesson-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 22px; height: 22px; margin-left: -11px; border-radius: 0 0 6px; background: inherit; transform: rotate(45deg); }
+.lesson-bubble.is-told::after { content: none; }
+.lesson-title { font-size: .9375rem; font-weight: 700; color: var(--red-deep); }
+.lesson-line { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+.lesson-line .icon-btn { --face: var(--red); --label: #fff; }
+.lesson-english { font-size: 1.375rem; font-weight: 700; line-height: 1.35; }
+.lesson-english .word { display: inline-block; transition: opacity .15s, color .15s, transform .25s var(--spring); }
+.lesson-english .word.waiting { opacity: .42; }
+.lesson-english .word.now { color: var(--red); transform: translateY(-2px); }
+.lesson-answers { display: grid; gap: 12px; }
+.lesson-body:has(.lesson-answers) .lesson-cast { max-height: 30svh; min-height: 170px; }
+
+.lesson-answers .verdict { padding: 12px 16px; }
+
+/* The place the line is about, over the words, as in a picture book. */
+.lesson-place { position: relative; background: var(--yellow-tint); overflow: hidden; width: min(100%, 420px); max-height: 30svh; aspect-ratio: 580 / 344; margin: 0 auto; border-radius: 24px; transition: opacity .35s, transform .35s; animation: place-in .5s var(--settle) .2s backwards; }
+.lesson-place img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 80%; animation: place-drift 14s ease-out both; }
+.lesson-place figcaption { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: #fff; color: var(--ink); font-size: .875rem; font-weight: 700; }
+.lesson-place.is-leaving { position: absolute; inset: 0 0 auto; opacity: 0; transform: scale(.94); pointer-events: none; }
+@keyframes place-in { from { transform: scale(.8); opacity: 0; } }
+@keyframes place-drift { from { transform: scale(1.12); } }
+
+/* Whoever stands in the picture, from the waist up, with the place out of focus behind them, so the eye goes to the face. */
+.lesson-place.has-guest img { filter: blur(6px) saturate(.9) brightness(1.04); transform: scale(1.08); animation: none; }
+.lesson-place > svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: guest-in .5s var(--settle) .35s backwards; }
+@keyframes guest-in { from { transform: translateY(60%); } }
+
+/* The bottom bar. */
+.lesson-foot { position: sticky; bottom: 0; background: var(--wall); z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(100%, 1040px); min-height: 96px; margin: 0 auto; padding: 12px 16px 20px; }
+.lesson-controls { display: flex; gap: 8px; margin-left: auto; }
+.lesson-controls .icon-btn { --face: var(--red-tint); --label: var(--red-deep); width: 56px; height: 56px; font-size: 1.25rem; }
+/* The topics have one place, this bar. While they are named they are only moved up under the bubble, so leaving it
+   is the flight down. */
+.topics { display: flex; gap: 8px; min-width: 0; }
+.topic-dot { display: flex; align-items: center; height: 56px; border-radius: 28px; background: #ebe6e5; color: var(--ink-soft); transition: transform .8s cubic-bezier(.5, 0, .2, 1), opacity .4s, background-color .4s, color .4s; }
+.topic-mark { display: grid; flex: none; place-items: center; width: 56px; height: 56px; font-size: 1.25rem; }
+.topic-name { display: grid; max-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; line-height: 1.2; opacity: 0; transition: max-width .6s var(--settle), padding .6s var(--settle), opacity .3s; }
+.topic-name span { font-size: .875rem; font-weight: 600; }
+.topic-dot.is-now { background: var(--red); color: #fff; }
+.topic-dot.is-now .topic-name { max-width: 12rem; padding-right: 24px; opacity: 1; }
+.topic-dot.is-done { background: var(--green-tint); color: var(--green-deep); }
+.topic-dot:nth-child(2) { transition-delay: .07s; }
+.topic-dot:nth-child(3) { transition-delay: .14s; }
+.topic-dot:nth-child(4) { transition-delay: .21s; }
+.topic-dot:nth-child(5) { transition-delay: .28s; }
+.topics.is-hidden .topic-dot { opacity: 0; transform: translateY(-20svh) scale(.2); }
+.topics.is-named .topic-dot { background: var(--yellow); color: var(--ink); transform: translateY(-24svh); transition-timing-function: var(--spring); }
+@media (max-width: 799px) {
+  /* The bar takes two rows, and the topics are named just above it. */
+  .lesson-foot { flex-direction: column; justify-content: end; gap: 10px; padding-block: 8px 14px; }
+  .lesson-controls { margin: 0 auto; }
+  .topics { justify-content: center; }
+  .topics:empty { display: none; }
+  .topics { gap: 5px; }
+  .topic-dot, .topic-mark { height: 40px; }
+  .topic-mark { width: 40px; font-size: 1rem; }
+  .lesson-controls .icon-btn { width: 48px; height: 48px; }
+  .topics.is-named .topic-dot { transform: translateY(-62px) scale(1.15); }
+  /* With answers on a small screen there is no room to stand. */
+  .lesson-body:has(.verdict) .lesson-cast { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .chat-bubble { animation: none; } .chat-bubble .word { transition: none; } .chat-part > span { transition: none; } }
+
+.lesson-result { grid-row: 1 / -1; display: grid; gap: 14px; justify-items: center; align-content: start; width: min(100%, 640px); margin: 0 auto; padding: 24px 16px 40px; text-align: center; }
+.lesson-result .lesson-cast { width: 100%; height: 23svh; min-height: 0; max-height: none; }
+.lesson-result h1 { font-size: 2rem; line-height: 1.15; }
+.lesson-result h2 { margin-top: 12px; font-size: 1.125rem; }
+.lesson-score { font-size: 1.375rem; font-weight: 700; color: var(--green-deep); }
+.lesson-result figcaption { display: none; }
+.lesson-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 30%), 1fr)); gap: 10px; width: 100%; }
+.lesson-result-foot { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 12px; }
+.lesson-result-foot a { display: inline-flex; align-items: center; text-decoration: none; }
+.lesson-source { margin-top: 16px; font-size: .9375rem; color: var(--ink-soft); }
+
+/* The start is a native modal: the top layer covers the page, and the page underneath is inert. */
+dialog.lesson-start { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 24px; border: 0; background: var(--wall); color: var(--ink); }
+dialog.lesson-start[open] { display: grid; align-content: center; justify-items: center; gap: 12px; text-align: center; }
+html:has(dialog.lesson-start[open]) { overflow: hidden; }
+.lesson-start .lesson-cast { width: min(100%, 420px); height: 50dvh; max-height: none; }
+.lesson-start figcaption { display: none; }
+.lesson-start h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; text-wrap: balance; }
+.lesson-start-sinhala { color: var(--ink-soft); font-weight: 600; }
+.lesson-start .btn { min-width: min(100%, 320px); min-height: 60px; margin-top: 12px; font-size: 1.25rem; }
+
+/* No ring is drawn in a lesson. What the keyboard is on darkens instead, so it can still be found. */
+.lesson :focus, .lesson :focus-visible, dialog.lesson-start:focus-visible { outline: none; }
+.lesson .btn:focus-visible, .lesson .icon-btn:focus-visible, .lesson .choice:focus-visible { filter: brightness(.88); }
+/* The start has one button, so there is nothing to find. */
+.lesson .lesson-start .btn:focus-visible { filter: none; }
+.lesson a:not(.btn, .icon-btn):focus-visible, .lesson .name-card:focus-visible { background: var(--yellow-tint); }
+
+@keyframes duck { from { visibility: visible; transform: none; } 30% { transform: scale(.96, 1.05); } to { visibility: visible; transform: scale(1.12, 0); } }
+@keyframes spring {
+  0% { transform: scale(1.1, 0); animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  45% { transform: translateY(-5%) scale(.93, 1.09); animation-timing-function: ease-in-out; }
+  70% { transform: scale(1.05, .95); animation-timing-function: ease-in-out; }
+  88% { transform: scale(.99, 1.01); }
+  100% { transform: none; }
+}
+@keyframes bubble-in { from { transform: scale(.6); opacity: 0; } }
+
+@media (min-width: 800px) {
+  .lesson-top { padding-block: 20px; }
+  .lesson-body { display: grid; grid-template-columns: minmax(300px, 5fr) 7fr; align-items: center; gap: 24px 40px; }
+  .lesson-cast, .lesson-body:has(.lesson-answers) .lesson-cast { align-self: end; height: min(66svh, 640px); max-height: none; padding-bottom: 12px; }
+  .lesson-bubble { padding: 18px 24px 24px; transform-origin: 0 50%; }
+  .lesson-bubble::after { left: -9px; bottom: auto; top: 50%; margin: -11px 0 0; }
+  .lesson-english { font-size: 1.75rem; }
+  /* Under the bubble, which stands in the right of the two columns. */
+  .topics.is-named .topic-dot { transform: translate(calc(.71 * min(100vw - 32px, 1008px) - 160px), -26svh) scale(1.15); }
+  .topics { gap: 10px; }
+  .lesson-result { width: min(100%, 920px); }
+  .lesson-result .lesson-cast { height: 34svh; }
+  .lesson-names { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 160px); justify-content: center; }
+  .lesson-place { width: min(100%, 460px); max-height: 38svh; margin: 0; }
+  .lesson-body:has(.lesson-answers) .lesson-cast { height: min(58svh, 560px); }
+}

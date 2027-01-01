@@ -36,33 +36,8 @@ function showing(state) {
   if (navigator.mediaSession) navigator.mediaSession.playbackState = state;
 }
 
-function tone(kind) {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  const ctx = new Ctx();
-  const now = ctx.currentTime;
-  const gain = ctx.createGain();
-  gain.connect(ctx.destination);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "correct" ? 0.35 : 0.28));
-  const play = (freq, start, end) => {
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, start);
-    osc.connect(gain);
-    osc.start(start);
-    osc.stop(end);
-  };
-  if (kind === "correct") {
-    play(523.25, now, now + 0.14);        // C5
-    play(783.99, now + 0.09, now + 0.35);  // G5
-  } else {
-    play(220, now, now + 0.12);
-    play(165, now + 0.08, now + 0.28);
-  }
-  setTimeout(() => ctx.close(), 500);
-}
+// The highlight runs this many seconds ahead of the audio clock, so a word lights as it is heard, not after.
+const LEAD = 0.04;
 
 export default {
   mounted(el, ctx) {
@@ -77,8 +52,14 @@ export default {
     let barred = false;
 
     const rest = () => { cancelAnimationFrame(frame); };
+    // The audio clock moves in coarse steps. Between steps the time is carried on from when it last changed.
+    let known = { at: 0, when: 0 };
     const tick = () => {
-      ctx.push("at", String(el.currentTime));
+      const now = performance.now();
+      if (el.currentTime !== known.at) known = { at: el.currentTime, when: now };
+      const playing = !el.paused;
+      const carried = playing ? Math.min((now - known.when) / 1000, 0.1) * el.playbackRate : 0;
+      ctx.push("at", String(known.at + carried + (playing ? LEAD : 0)));
       frame = requestAnimationFrame(tick);
     };
     const play = async () => {
@@ -99,6 +80,15 @@ export default {
     };
     for (const act of ["click", "keydown"]) document.addEventListener(act, aloud, { capture: true, signal: gone.signal });
 
+    // The browser reports every pause a moment later, ours too. Ours are marked, so they are not taken for a call or a
+    // headset pulled out.
+    let ours = false;
+    const halt = () => {
+      if (el.paused) return;
+      ours = true;
+      el.pause();
+    };
+
     const start = async (url) => {
       const mine = ++wish;
       wanted = true;
@@ -106,7 +96,7 @@ export default {
       try {
         if (url) {
           rest();
-          el.pause();
+          halt();
           const from = await sound(url);
           if (mine !== wish) return;
           el.src = from;
@@ -125,11 +115,12 @@ export default {
       wanted = false;
       showing("paused");
       rest();
-      el.pause();
+      halt();
     };
 
     el.addEventListener("playing", () => { rest(); tick(); });
     el.addEventListener("pause", () => {
+      if (ours) { ours = false; return; }
       if (!el.paused) return;
       rest();
       if (wanted && !el.ended && el.currentTime > 0) { showing("paused"); ctx.push("paused"); }
@@ -146,7 +137,7 @@ export default {
     if (what === "mute") { el.muted = true; return; }
     if (what === "unmute") { el.muted = false; return; }
     if (what === "correct" || what === "wrong") {
-      if (!el.muted) { const a = new Audio(`/voice/${what}.mp3`); a.play().catch(() => tone(what)); }
+      if (!el.muted) { const a = new Audio(`/voice/${what}.mp3`); a.play().catch((e) => console.error("voice:", e)); }
       return;
     }
     el.voice.start(url);

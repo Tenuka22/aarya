@@ -1,45 +1,34 @@
-/// Prince Siddhartha's build and colours, from the serene seated portrait: a large round head,
-/// warm peach skin, tight dark curls, and a saffron robe with woven gold borders.
+/// Prince Siddhartha's build and colours. reference.png gives the colours and what he wears; the shapes are simple.
 namespace aarya.characters.siddhartha
 
 pub const BODY: aarya.rig.Body = aarya.rig.Body {
     hip: 14.0, thigh: 40.0, shin: 36.0, ankle: 12.0, foot: 14.0, sole: 9.0, toe: 8.0,
-    waist: 26.0, shoulder: 34.5, shoulder_out: 33.0, neck: 48.0, head: 60.0,
+    waist: 26.0, shoulder: 40.0, shoulder_out: 27.0, neck: 48.0, head: 60.0,
     upper_arm: 39.0, forearm: 36.0, seat: 24.0, knee: 15.0,
 }
 
-/// A generous head for the calm, childlike proportions of the portrait.
-priv const HEAD_SIZE: f32 = 0.88
+/// The head is drawn at about one and a half times its size.
+priv const HEAD_SIZE: f32 = 0.68
 
-priv const SKIN: aarya.figure.Tint = .{ fill: 0xffd2ae, shade: 0xe5a67e }
-priv const CREAM: aarya.figure.Tint = .{ fill: aarya.figure.theme.IVORY, shade: 0xe6d4a7 }
-// The saffron of his robe: GOLD_DEEP and RED_DEEP blended, then shaded toward INK.
-priv const ROBE: aarya.figure.Tint = .{ fill: 0xa4520b, shade: 0x793a0d }
-priv const ROBE_DARK: u32 = 0x581a11
-priv const RED: aarya.figure.Tint = .{ fill: aarya.figure.theme.RED, shade: aarya.figure.theme.RED_DEEP }
-priv const GOLD: aarya.figure.Tint = .{ fill: aarya.figure.theme.GOLD, shade: aarya.figure.theme.GOLD_DEEP }
-priv const HAIR: aarya.figure.Tint = .{ fill: 0x3e2419, shade: 0x63402c }
-priv const HAIR_LIGHT: u32 = 0x7a5138
+priv const SKIN: aarya.figure.Tint = .{ fill: 0xf6bd8f, shade: 0xe29d6c }
+priv const CREAM: aarya.figure.Tint = .{ fill: 0xfff0d0, shade: 0xecd3a2 }
+priv const RED: aarya.figure.Tint = .{ fill: 0xd8343f, shade: 0xab2230 }
+priv const GOLD: aarya.figure.Tint = .{ fill: 0xf8bf3e, shade: 0xd48d25 }
+priv const HAIR: aarya.figure.Tint = .{ fill: 0x4b2c20, shade: 0x6d4532 }
 
-priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x42271c, blush: aarya.figure.theme.LOTUS, lip: 0xc46e58, brow_width: 4.2, mouth: 11.0 }
-priv const ARM: f32 = 19.0
+priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: 0x33201a, brow: 0x4b2c20, blush: 0xf4a07d, lip: 0xb4503f, brow_width: 6.0 }
+priv const ARM: f32 = 17.0
 
 pub fn moves() -> aarya.rig.Moves { aarya.rig.everyday(BODY, aarya.rig.Pose.rest(), 0.8) }
 
 /// How tall the head is, hair and all.
-pub fn unit() -> f32 { 168.0 * HEAD_SIZE }
+pub fn unit() -> f32 { 164.0 * HEAD_SIZE }
 
-/// Half width, half depth and how far forward, at heights from the waist. A soft, round build.
+/// Half width, half depth and how far forward, at heights from the waist.
 pub fn girths() -> Vec<aarya.figure.Girth> {
     let table: [(f32, f32, f32, f32); 10] = [
-        (-110.0, 47.0, 38.0, 0.0), (-60.0, 43.0, 35.0, 0.0), (-24.0, 39.0, 32.0, 0.0), (0.0, 36.0, 29.0, 1.0), (18.0, 36.0, 28.0, 2.0),
-        (32.0, 37.0, 26.0, 0.0), (40.0, 32.0, 23.0, 0.0), (45.0, 22.0, 17.0, 0.0), (49.0, 13.0, 12.0, 0.0), (60.0, 12.0, 12.0, 0.0),
+        (-110.0, 45.0, 36.0, 0.0), (-60.0, 40.0, 32.0, 0.0), (-24.0, 35.0, 28.0, 0.0), (0.0, 30.0, 24.0, 1.0), (18.0, 30.0, 24.0, 2.0),
+        (32.0, 32.0, 22.0, 0.0), (40.0, 28.0, 19.0, 0.0), (45.0, 20.0, 15.0, 0.0), (49.0, 12.0, 12.0, 0.0), (60.0, 11.0, 11.0, 0.0),
     ]
     [.{ up: r.0, wide: r.1, deep: r.2, forward: r.3 } for r in table]
-}
-
-/// How completely the legs are folded in a seated pose, from 0 standing to 1 cross-legged.
-pub fn seatedness(b: aarya.rig.Skeleton) -> f32 {
-    let down = (b.legs[0].upper.d.y + b.legs[1].upper.d.y) * 0.5
-    aarya.rig.clamp01((0.48 - down) / 0.4)
 }

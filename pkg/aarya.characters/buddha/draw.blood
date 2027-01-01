@@ -1,0 +1,102 @@
+/// The order the Buddha's parts are drawn in, and his limbs.
+namespace aarya.characters.buddha
+
+/// Draws him inside an SVG whose origin is the ground under his feet.
+pub fn draw<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot) {
+    let b = shot.bones
+    let t = aarya.figure.Trunk.new(shot, BODY, girths(), 48.0)
+    mat(mut v, shot)
+    aarya.figure.group(mut v, "hair") { v => hair(mut v, shot) }
+    aarya.figure.arms_under(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "inside") { v => inside(mut v, t) }
+    let near = aarya.figure.near_leg(b)
+    for side in [1 - near, near] { aarya.figure.group(mut v, if side == 0 { "leg-r" } else { "leg-l" }) { v => leg(mut v, shot, side) } }
+    lap(mut v, shot)
+    aarya.figure.group(mut v, "wrap") { v => wrap(mut v, t, seatedness(b)) }
+    aarya.figure.group(mut v, "trunk") { v => trunk(mut v, t) }
+    aarya.figure.arms_over(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+    aarya.figure.group(mut v, "wheel") { v => wheel(mut v, shot) }
+    aarya.figure.group(mut v, "head") { v => head(mut v, shot) }
+    aarya.figure.raised_hands(mut v, b) { mut v, side, part => arm(mut v, shot, side, part) }
+}
+
+/// Bare on the right with no ornament; the saffron robe covers his left shoulder.
+priv fn arm<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64, part: aarya.figure.Part) {
+    let l = shot.bones.arms[side]
+    let far = aarya.figure.far_side(l, shot.bones.waist)
+    aarya.figure.tube(mut v, l, if part == .Fore { 1.0 } else { 0.0 }, 2.0, ARM, SKIN, far)
+    hand(mut v, l, side, shot.pose, SKIN.at(far), seatedness(shot.bones))
+}
+
+/// An open palm with a separated thumb and fingers, so the hands read at a glance.
+priv fn hand<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, side: u64, pose: aarya.rig.Pose, fill: u32, seat: f32) {
+    let size = ARM * 0.52
+    let along = l.tip.d
+    let across = l.tip.f
+    let curl = pose.v[aarya.rig.ARM_R + side * 10 + aarya.rig.CURL]
+    let finger = aarya.rig.clamp01(pose.v[aarya.rig.ARM_R + side * 10 + aarya.rig.POINT])
+    let len = size * (1.0 - curl * 0.35)
+    // When seated, the palms open out on either side of the wheel instead of overlapping.
+    let outward = if side == 0 { -1.0f32 } else { 1.0 }
+    let base = l.end.plus(along.times(size * 0.3)).plus(l.tip.l.times(outward * seat * 13.0))
+    let d = ""
+    aarya.figure.capsule(mut d, aarya.figure.flat(base), size * 0.9, aarya.figure.flat(base.plus(along.times(len * 0.65))), size * 0.78)
+    for i in 0..3u64 {
+        let side_off = (i.to_f32() - 1.0) * size * 0.46
+        let root = base.plus(along.times(len * 0.5)).plus(across.times(side_off))
+        let reach = if i == 1 { 1.0 } else { 0.86 }
+        let tip_len = len * (reach + (if i == 1 { finger * 0.9 } else { 0.0 }))
+        aarya.figure.capsule(mut d, aarya.figure.flat(root), size * 0.29, aarya.figure.flat(root.plus(along.times(tip_len))), size * 0.23)
+    }
+    let thumb = base.plus(across.times(size * 0.62))
+    aarya.figure.capsule(mut d, aarya.figure.flat(thumb), size * 0.36, aarya.figure.flat(thumb.plus(across.times(size * 0.5)).plus(along.times(len * 0.45))), size * 0.3)
+    aarya.figure.paint(mut v, fill, d)
+}
+
+/// A gathered cream dhoti leg over a strapped sandal, shown while he stands.
+priv fn leg<Msg: std.Storable>(mut v: web.View<Msg>, shot: aarya.rig.Shot, side: u64) {
+    let k = seatedness(shot.bones)
+    if k > 0.98 { return }
+    let _ = v.open_svg("g")
+    v.attr("opacity", "${std.f32.round((1.0 - k) * 100.0).to_i64()}e-2")
+    let l = shot.bones.legs[side]
+    let far = aarya.figure.far_side(l, shot.bones.hips)
+    foot(mut v, l, far)
+    aarya.figure.tube(mut v, l, 0.0, 1.0, 35.0, CREAM, far)
+    aarya.figure.tube(mut v, l, 0.85, 1.76, 28.0, CREAM, far)
+    aarya.figure.tube(mut v, l, 1.66, 1.94, 21.0, CREAM, far)
+    let folds = ""
+    for off in [-11.0f32, 0.0, 11.0] {
+        let d = aarya.figure.along_limb(l, 0.12, 1.72, aarya.figure.pt(off, 0.0))
+        folds.push(d)
+    }
+    aarya.figure.stroke(mut v, CREAM.shade, 1.8, folds)
+    v.close()
+}
+
+/// A soft foot in a gold sandal with two straps and a hint of toes.
+priv fn foot<Msg: std.Storable>(mut v: web.View<Msg>, l: aarya.rig.Limb, far: f32) {
+    let heel = BODY.heel(l)
+    let ball = BODY.ball(l)
+    let down = l.tip.f.times(-3.0)
+    let sole = ""
+    aarya.figure.capsule(mut sole, aarya.figure.flat(heel.plus(down)), BODY.sole + 1.2, aarya.figure.flat(ball.plus(down)), BODY.toe + 2.0)
+    aarya.figure.paint(mut v, GOLD.shade, sole)
+    let skin = ""
+    aarya.figure.capsule(mut skin, aarya.figure.flat(l.end), BODY.sole, aarya.figure.flat(heel), BODY.sole)
+    aarya.figure.capsule(mut skin, aarya.figure.flat(heel), BODY.sole, aarya.figure.flat(ball), BODY.toe * 0.92)
+    aarya.figure.paint(mut v, SKIN.at(far), skin)
+    let toes = ""
+    for i in 0..3u64 {
+        let at = heel.toward(ball, 0.72 + i.to_f32() * 0.09)
+        let across = l.tip.l.times(2.2)
+        aarya.figure.place(mut toes, "M", aarya.figure.flat(at.minus(across)))
+        aarya.figure.place(mut toes, "L", aarya.figure.flat(at.plus(across)))
+    }
+    aarya.figure.stroke(mut v, SKIN.shade, 1.2, toes)
+    let straps = ""
+    aarya.figure.hoop(mut straps, heel.toward(ball, 0.42), l.tip.d, BODY.toe + 0.8)
+    aarya.figure.hoop(mut straps, heel.toward(ball, 0.78), l.tip.d, BODY.toe + 0.3)
+    aarya.figure.stroke(mut v, GOLD.shade, 4.8, straps)
+    aarya.figure.stroke(mut v, GOLD.fill, 3.2, straps)
+}

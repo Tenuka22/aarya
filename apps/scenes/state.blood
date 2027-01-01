@@ -1,325 +1,466 @@
-/// Plays one scene. Each scene says what happens in its place's folder.
+/// Plays one lesson: a step at a time. Each line is said by its speaker with the words lit as they are said, and a
+/// question comes after every couple of lines. A line goes on to the next by itself once it is said, unless the reader
+/// pauses it; a question waits for its answer.
+///
+/// One stands on the stage at a time, always in the same place. When another is to lead, the last one ducks out of sight
+/// and the new one springs up there, and then the voice begins.
 namespace aarya.scenes
 
 /// Longest stretch of time one frame may play, so a tab left alone does not leap ahead.
 priv const LONGEST: f32 = 0.1
 
+/// The `<audio>` element that `public/voice/voice.js` plays.
+pub const VOICE: str = "voice"
+
+/// Everyone on stage turns a little toward the bubble, which stands on their right.
+priv const FACING: f32 = 22.0
+
+/// Seconds for the last lead to duck and the new one to spring up. `duck` and `spring` in path.css draw it.
+priv const CHANGE: f32 = 0.45
+
+/// Seconds between the end of a line and the next step.
+priv const BREATH: f32 = 0.7
+
+/// Seconds to read a word of a line that is not heard.
+priv const READING: f32 = 0.38
+
+/// Seconds between the sound of an answer and what the narrator says to it.
+priv const BEAT: f32 = 0.4
+
+/// Seconds an answer is cheered or consoled before the narrator rests again.
+priv const REACTION: f32 = 2.2
+
 @derive(Copy, Eq, Show)
 pub enum Msg {
-    Pause
+    /// Goes on to the next step. A question is passed only once it is answered right.
+    Continue
+    /// Says the step again from its first word.
     Again
-    /// Goes to a bubble of the lesson.
-    Go(u64)
-    /// Pauses the lesson, goes on with it, or tells it again from the beginning.
-    Hold
-    /// Answers the question.
+    /// Answers the question with this choice.
     Pick(u64)
-    /// Turns the narrator's voice on or off.
+    /// Keeps a name to remember, or lets it go.
+    Keep(u64)
+    /// Turns the voice on or off.
     Mute
+    /// Stops the lesson where it is, or lets it go on.
+    Hold
+    /// Starts the lesson again from its first step.
+    Restart
 }
 
-/// The recorded voice of the bubble the narrator is on.
+/// The recorded voice of the step on screen.
 @derive(Copy, Eq, Show)
 pub enum Voice {
     /// Asked for, and not heard yet.
     Waiting
     Speaking
-    /// Said, stopped, or not to be had: the whole line is shown.
+    /// Said, stopped, or not to be had: the whole step is shown.
     Silent
-}
-
-/// The `<audio>` element that `public/voice/voice.js` plays.
-pub const VOICE: str = "voice"
-/// A voice that has not begun after this long is not waited for.
-priv const PATIENCE_MS: u32 = 6000
-/// The timers of a lesson.
-priv const PATIENCE: u32 = 1
-priv const ONWARD: u32 = 2
-/// How long a right answer is praised before the lesson goes on.
-priv const PRAISE: u32 = 3
-priv const PRAISE_MS: u32 = 2000
-
-/// What a scene needs besides the one it follows. None of it moves by itself: a second figure
-/// holding one pose, where the nelum open, or the clip the elephant's legs are read from.
-pub enum Set {
-    /// Queen Maha Maya, standing still in the last of the five views.
-    Tusita(aarya.rig.Shot)
-    /// Where the nelum open.
-    Lumbini(aarya.scenes.lumbini.Path)
-    /// The elephant's walk, which the dream reads at the moment it needs, the son it foretells, and the king
-    /// she tells it to.
-    Dream { walk: aarya.rig.Clip, child: aarya.rig.Shot, king: aarya.rig.Shot }
-    /// Nothing but the road, which passes by itself.
-    Road
-    /// The child, and how large his mother is drawn and where, so her hand holds the branch.
-    Grove { child: aarya.rig.Shot, size: f32, at: f32 }
 }
 
 pub struct State {
     pub scene: Scene
-    pub script: Script
-    pub set: Set
-    pub time: f32
-    pub playing: bool
-    /// The reader asked for less motion, so the scene shows its end and plays nothing.
-    pub still: bool
-    pub actor: aarya.rig.Actor
-    moves: aarya.rig.Moves
-    /// The state the one we follow changes to partway through: the queen stops walking when she
-    /// reaches the grove.
-    priv arrival: Option<u32>
-    /// Whether the island draws the lesson's own links, which the path on the front page needs.
-    pub lesson: bool
-    /// The lesson is told as a chat: the narrator speaks one bubble at a time and the learner taps on.
-    /// `actor` is then the narrator, and `time` counts from the start of the bubble.
-    pub chat: bool
-    /// The bubble the narrator is on.
+    pub lesson: Lesson
+    pub steps: Vec<Step>
+    /// The step on screen.
     pub step: u64
-    /// The one the narrator tells of. Empty unless she tells the lesson.
-    pub guests: Vec<Guest>
-    pub voice: Voice
-    /// How far into the voice the learner has heard, in seconds.
-    pub heard: f32
-    /// The browser allows no sound before the first click, so the lesson runs without it until then.
-    pub muted: bool
-    /// The learner turned the sound off.
-    pub quiet: bool
-    /// The question she is asking, the wrong answers given to it so far, and whether it is solved.
-    pub ask: Option<u64>
-    pub tried: Vec<u64>
+    /// Which of the lesson's names the learner keeps.
+    pub kept: Vec<bool>
+    /// The question on screen is answered right.
     pub solved: bool
-    /// Which questions are answered, and how many of them at the first try.
-    pub answered: Vec<bool>
+    /// The wrong choices tried on the question on screen.
+    pub tried: Vec<u64>
+    /// Questions answered right at the first try.
     pub firsts: u64
+    /// The lesson is over, and the result screen shows.
+    pub done: bool
+    /// The lead, and the one who led before, who is drawn while they duck.
+    pub players: Vec<Player>
+    /// Which of them leads.
+    pub lead: u64
+    /// How many have come on stage so far. It names the next one.
+    priv arrivals: u64
+    /// Seconds until the new lead is up. The voice waits for it.
+    priv changing: f32
+    /// Seconds left of the cheer or the consolation playing now.
+    priv reaction: f32
+    /// What the narrator says to the last answer, in `remarks`.
+    pub remark: Option<u64>
+    /// Seconds until she says it.
+    priv before_remark: f32
+    /// Seconds until the lesson goes on by itself. Zero while there is nothing to wait for.
+    priv onward: f32
+    /// The reader paused the lesson.
+    pub held: bool
+    /// Who stands in the picture over the words: one, or nobody.
+    pub guest: Vec<Player>
+    /// The place whose picture stands over the words, which stays while it fades out, so nothing vanishes.
+    pub place: Option<aarya.backgrounds.Location>
+    pub place_leaves: bool
+    pub voice: Voice
+    /// Seconds of the voice heard so far.
+    pub heard: f32
+    /// The reader asked for less motion: poses change without playing, and no frames are drawn.
+    pub still: bool
+    /// The browser allows no sound before a click, so the start dialog is open.
+    pub muted: bool
+    /// The reader turned the sound off.
+    pub quiet: bool
 }
 
-/// The island is opened with a scene's slug, or `learn:<slug>` for the lesson page.
+/// Opens a lesson by its scene's slug, on its first step.
 pub fn start(init: str) -> State {
-    let lesson = init.starts_with("learn:")
-    let slug = if lesson { init[6..] } else { init[0..init.len()] }
-    let scene = Scene.from_slug(slug) ?? .FiveObservations
-    if lesson && scene.told() { return told(scene) }
-    let who = scene.who()
-    let body = who.body()
-    let script = match scene {
-        .FiveObservations => aarya.scenes.tusita.script()
-        .Dream => aarya.scenes.kapilavatthu.dream_script()
-        .Journey => aarya.scenes.kapilavatthu.journey_script()
-        .Birth => aarya.scenes.lumbini.birth_script()
-        .SevenSteps => aarya.scenes.lumbini.script()
+    let scene = Scene.from_slug(init) ?? .FiveObservations
+    let lesson = lesson_of(scene)
+    let steps = lesson.steps()
+    let kept = [false for _ in lesson.names]
+    let players: Vec<Player> = [Player.new(on_stage(lesson.lines[0]), 0)]
+    let guest = called(lesson.lines[0], 1)
+    let place = aarya.backgrounds.Location.from_slug(lesson.lines[0].place)
+    State {
+        scene, lesson: move lesson, steps: move steps, step: 0, kept: move kept, solved: false, tried: [], firsts: 0,
+        done: false, players: move players, lead: 0, arrivals: 2, changing: 0.0, reaction: 0.0, remark: .None, before_remark: 0.0, onward: 0.0, held: false,
+        guest: move guest, place, place_leaves: false, voice: .Waiting, heard: 0.0, still: false, muted: false, quiet: false,
     }
-    // Scenes with a part written for them play that one act; the journey uses the walk she already
-    // has, and stops when she arrives.
-    let (moves, act, facing, arrival) = match scene {
-        .FiveObservations => (one(move scene.name(), aarya.scenes.tusita.performance(body), 0.6, .Calm), 0u32, aarya.scenes.tusita.FACING, Option<u32>.None)
-        .Dream => {
-            let m = who.moves()
-            let a = m.named("Asleep") ?? 0u32
-            (move m, a, aarya.scenes.kapilavatthu.DREAM_FACING, Option<u32>.None)
-        }
-        .Journey => {
-            let m = who.moves()
-            let walking = m.named("Walk") ?? 0u32
-            let standing = m.named("Stand") ?? 0u32
-            (move m, walking, aarya.scenes.kapilavatthu.WALK_FACING, Option<u32>.Some(standing))
-        }
-        .Birth => (one(move scene.name(), aarya.scenes.lumbini.birth_performance(body), 0.25, .Calm), 0u32, aarya.scenes.lumbini.BIRTH_FACING, Option<u32>.None)
-        .SevenSteps => (one(move scene.name(), aarya.scenes.lumbini.performance(body), 0.0, .Smile), 0u32, aarya.scenes.lumbini.FACING, Option<u32>.None)
-    }
-    let set = set_of(scene, body, moves)
-    let actor = aarya.rig.Actor.new(body, moves, act, facing, "")
-    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival, lesson, chat: false, step: 0, guests: [], voice: .Waiting, heard: 0.0, muted: false, quiet: false, ask: .None, tried: [], solved: false, answered: [], firsts: 0 }
 }
 
-/// The narrator, turned a little toward her bubble.
-priv const TELLING: f32 = 22.0
-
-/// A lesson the narrator tells, one bubble at a time.
-priv fn told(scene: Scene) -> State {
-    let who: aarya.characters.Who = .Narrator
-    let moves = who.moves()
-    let set = set_of(scene, who.body(), moves)
-    let actor = aarya.rig.Actor.new(who.body(), moves, moves.named("Point") ?? moves.named("Stand") ?? 0, TELLING, "")
-    let script = lesson_of(scene)
-    let answered = [false for _ in script.asks]
-    State { scene, script: move script, set: move set, time: 0.0, playing: true, still: false, actor: move actor, moves: move moves, arrival: .None, lesson: true, chat: true, step: 0, guests: [Guest.new(cue_of(scene, 0))], voice: .Waiting, heard: 0.0, muted: false, quiet: false, ask: .None, tried: [], solved: false, answered: move answered, firsts: 0 }
+/// The line or question of a step.
+pub fn State.line_at(s: State, step: u64) -> Line {
+    match s.steps[step] {
+        .Tell(i) => s.lesson.lines[i].clone()
+        .Ask(j) => s.lesson.asks[j].line.clone()
+    }
 }
 
-/// Goes to a bubble, and plays on from there.
-priv fn turn_to(mut s: State, step: u64, mut cmds: web.Cmds<Msg>) {
-    if !s.playing {
-        s.playing = true
-        cmds.raf(1)
+/// The line or question on screen.
+pub fn State.line(s: State) -> Line { s.line_at(s.step) }
+
+/// The voice of the step at `step`, in `lesson.voice`.
+pub fn State.saying(s: State, step: u64) -> u64 { s.lesson.saying(s.steps[step]) }
+
+/// A line can always be passed; a question only once it is answered right.
+pub fn State.can_continue(s: State) -> bool {
+    match s.steps[s.step] {
+        .Tell(_) => true
+        .Ask(_) => s.solved
     }
+}
+
+/// How much of the lesson is behind the learner, in percent. A question counts once it is answered.
+pub fn State.percent(s: State) -> u32 {
+    let behind = if s.done { s.steps.len() } else if s.solved { s.step + 1 } else { s.step }
+    (behind * 100 / s.steps.len()).to_u32()
+}
+
+/// The topic of a step, counted from one, or zero. A question is about the topic of the line before it.
+pub fn State.topic_at(s: State, step: u64) -> u64 {
+    match s.steps[step] {
+        .Tell(i) => s.lesson.lines[i].topic
+        .Ask(j) => s.lesson.lines[s.lesson.asks[j].after].topic
+    }
+}
+
+/// How many topics are behind the learner.
+pub fn State.topics_done(s: State) -> u64 {
+    let now = s.topic_at(s.step)
+    if now > 0 { return now - 1 }
+    let most: u64 = 0
+    for k in 0..s.step { if s.topic_at(k) > most { most = s.topic_at(k) } }
+    most
+}
+
+/// Whether the topics have been named by now.
+pub fn State.topics_named(s: State) -> bool {
+    for k in 0..s.step + 1 { if s.line_at(k).names_topics { return true } }
+    false
+}
+
+/// The guest a line calls for, already doing what they came to do.
+priv fn called(line: Line, id: u64) -> Vec<Player> {
+    let .Some(who) = aarya.characters.Model.from_slug(line.guest) else { return [] }
+    let p = Player.new(who, id)
+    p.perform(line.guest_act, "", true)
+    p.actor.facing = 0.0
+    [move p]
+}
+
+/// Who the learner sees while a line is said.
+priv fn on_stage(line: Line) -> aarya.characters.Model {
+    aarya.characters.Model.from_slug(if line.shows.is_empty() { line.speaker } else { line.shows }) ?? .Person(.Narrator)
+}
+
+/// Makes someone the lead. They take the place of whoever led before the last one, unless that was them.
+priv fn bring(mut s: State, cast: aarya.characters.Model) {
+    if s.cast() == cast { return }
+    s.players[s.lead].hush()
+    let there = s.standing(cast)
+    if there is .Some(i) { s.lead = i }
+    else {
+        let p = Player.new(cast, s.arrivals)
+        s.arrivals += 1
+        if s.players.len() < 2 {
+            s.players.push(move p)
+            s.lead = s.players.len() - 1
+        } else {
+            s.lead = 1 - s.lead
+            s.players[s.lead] = move p
+        }
+    }
+    s.players[s.lead].perform("Stand", "", true)
+    if !s.still { s.changing = CHANGE }
+}
+
+/// Who leads.
+pub fn State.cast(s: State) -> aarya.characters.Model { s.players[s.lead].model }
+
+/// Where someone stands among the players, if they are on stage.
+pub fn State.standing(s: State, who: aarya.characters.Model) -> Option<u64> {
+    for i in 0..s.players.len() { if s.players[i].model == who { return .Some(i) } }
+    .None
+}
+
+/// The lead does `act` with the face of `mood`.
+priv fn perform(mut s: State, act: str, mood: str) { s.players[s.lead].perform(act, mood, s.still) }
+
+/// What they do once the voice is done. A speaker stands with the same face, one who acts a line out goes
+/// on with it, and the narrator listens for an answer.
+priv fn rest(mut s: State) {
+    s.reaction = 0.0
+    let line = s.line()
+    if s.steps[s.step] is .Ask(_) {
+        // After a wrong answer she goes on holding her hand out to the others, and smiles again.
+        if s.solved { perform(mut s, "Stand", "") } else if s.tried.is_empty() { perform(mut s, "Listen", "") } else { perform(mut s, "Console", "awed") }
+    }
+    else if line.shows.is_empty() { perform(mut s, "Stand", line.mood) }
+}
+
+/// Shows a step: its line or question, said from the first word.
+priv fn show(mut s: State, step: u64, mut cmds: web.Cmds<Msg>) {
     s.step = step
-    s.ask = .None
-    s.guests[0].follow(cue_of(s.scene, step), s.still)
+    s.solved = false
+    s.tried = []
+    s.held = false
+    let line = s.line()
+    let place = aarya.backgrounds.Location.from_slug(line.place)
+    s.place_leaves = place is .None
+    if place is .Some(_) {
+        let same = s.guest.len() > 0 && s.guest[0].model.slug() == line.guest && s.place == place
+        if !same {
+            s.guest = called(line, s.arrivals)
+            s.arrivals += 1
+        }
+        s.place = place
+    }
+    bring(mut s, on_stage(line))
     say(mut s, mut cmds)
 }
 
-/// Goes on from what she has said: to the question behind it, if it is not answered yet, or to the next bubble.
-priv fn forward(mut s: State, mut cmds: web.Cmds<Msg>) {
-    if s.ask is .None && s.next_ask() is .Some(i) {
-        s.ask = .Some(i)
-        s.tried = []
-        s.solved = false
-        say(mut s, mut cmds)
-    } else if !s.on_last() { turn_to(mut s, s.step + 1, mut cmds) } else { s.ask = .None }
+/// Says the step on screen from its first word, and names the voice of the one after it, so the player can load it
+/// early. With the sound off, the whole line is shown at once.
+priv fn say(mut s: State, mut cmds: web.Cmds<Msg>) {
+    s.heard = 0.0
+    s.reaction = 0.0
+    s.onward = 0.0
+    s.remark = .None
+    s.before_remark = 0.0
+    for i in 0..s.players.len() { s.players[i].hush() }
+    // The step is said once the lead is up.
+    if s.changing > 0.0 {
+        s.voice = if s.quiet { .Silent } else { .Waiting }
+        return
+    }
+    let line = s.line()
+    perform(mut s, line.act, line.mood)
+    if s.quiet {
+        s.voice = .Silent
+        read_on(mut s)
+        return
+    }
+    s.voice = .Waiting
+    let next = if s.step + 1 < s.steps.len() { s.voice_file(s.saying(s.step + 1)) } else { "" }
+    cmds.port(VOICE, "play\n${s.voice_file(s.saying(s.step))}\n$next")
 }
 
-/// Takes an answer. A right one is cheered and the lesson goes on; after a wrong one there is another try.
+/// Goes on once a line that is not heard could have been read.
+priv fn read_on(mut s: State) {
+    if s.steps[s.step] is .Ask(_) {
+        s.reaction = REACTION
+        return
+    }
+    let words: u64 = 1
+    let english = s.line().english
+    for i in 0..english.len() { if english.byte(i) == ' ' { words += 1 } }
+    s.onward = 1.2 + READING * words.to_f32()
+}
+
+/// The address of a step's voice. The files are numbered from one.
+priv fn State.voice_file(s: State, i: u64) -> str { "/voice/$UNIT/${s.scene.slug()}/${i + 1}.mp3" }
+
+/// The voice is over: the whole line is shown, and every mouth rests.
+priv fn hush(mut s: State) {
+    s.voice = .Silent
+    for i in 0..s.players.len() { s.players[i].hush() }
+}
+
+/// Goes on to the next step, or to the result screen after the last one, where the narrator comes back to cheer.
+priv fn next_step(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if s.done || !s.can_continue() { return }
+    if s.step + 1 < s.steps.len() {
+        show(mut s, s.step + 1, mut cmds)
+        return
+    }
+    s.done = true
+    hush(mut s)
+    s.reaction = 0.0
+    cmds.port(VOICE, "pause")
+    bring(mut s, .Person(.Narrator))
+    s.changing = 0.0
+    perform(mut s, "Celebrate", "")
+}
+
+/// The narrator answers the learner, once the sound has rung out.
+priv fn reply(mut s: State, remark: u64) {
+    s.remark = .Some(remark)
+    s.before_remark = if s.quiet { 0.0 } else { BEAT }
+}
+
+/// Takes an answer. A wrong one is consoled and gets another try; a right one is cheered, and the lesson can go on.
 priv fn pick(mut s: State, choice: u64, mut cmds: web.Cmds<Msg>) {
-    let asked = match s.ask { .Some(i) => i, .None => { return } }
+    let asked = match s.steps[s.step] {
+        .Ask(j) => j
+        .Tell(_) => { return }
+    }
     if s.solved || s.tried.contains(choice) { return }
+    s.changing = 0.0
+    s.held = false
     cmds.port(VOICE, "pause")
     hush(mut s)
-    if choice != s.script.asks[asked].right {
+    s.reaction = REACTION
+    if choice != s.lesson.asks[asked].right {
         s.tried.push(choice)
-        s.actor.play(s.moves, s.moves.named("No") ?? s.moves.named("Think") ?? 0)
+        // From rest, so that a second wrong answer is felt like the first.
+        perform(mut s, "Stand", "")
+        perform(mut s, "Console", "sorrowful")
+        reply(mut s, if s.tried.len() == 1 { WRONG } else { WRONG_AGAIN })
         cmds.port(VOICE, "wrong")
         return
     }
     if s.tried.is_empty() { s.firsts += 1 }
     s.solved = true
-    s.answered[asked] = true
-    s.actor.play(s.moves, s.moves.named("Clap") ?? 0)
+    perform(mut s, "Celebrate", "")
+    reply(mut s, if s.tried.is_empty() { asked % PRAISE } else { FOUND })
+    s.onward = REACTION
     cmds.port(VOICE, "correct")
-    cmds.timeout(PRAISE, PRAISE_MS)
 }
 
-/// How far into a bubble it is shown to people who ask for less motion: once all is in its place.
-priv const SETTLED: f32 = 3.0
-
-/// The address of a line's or a question's voice, counted as `saying` does.
-priv fn State.voice_file(s: State, i: u64) -> str { "/voice/$UNIT/${s.scene.slug()}/${i + 1}.mp3" }
-
-/// Says the bubble she is on, or asks her question, from its first word. The picture stays under a question.
-priv fn say(mut s: State, mut cmds: web.Cmds<Msg>) {
-    hush(mut s)
-    s.voice = .Waiting
-    s.heard = 0.0
-    if s.ask is .None { s.time = if s.still { SETTLED } else { 0.0 } }
-    let next = if s.ask is .None && s.next_ask() is .Some(i) { s.voice_file(s.script.lines.len() + i) } else if s.on_last() { "" } else { s.voice_file(s.step + 1) }
-    cmds.port(VOICE, "play\n${s.voice_file(s.saying())}\n$next")
-    cmds.timeout(PATIENCE, PATIENCE_MS)
-}
-
-priv fn hush(mut s: State) {
-    s.voice = .Silent
-    s.actor.speech.speak(false)
-    let rest = if s.chat { s.moves.named("Point") ?? s.moves.named("Stand") ?? 0 } else { s.moves.named("Stand") ?? 0 }
-    s.actor.play(s.moves, rest)
-}
-
-/// Pauses the lesson, goes on with it, or tells it again from the beginning.
-priv fn hold(mut s: State, mut cmds: web.Cmds<Msg>) {
-    if s.over() {
-        s.answered = [false for _ in s.script.asks]
-        s.firsts = 0
-        turn_to(mut s, 0, mut cmds)
-    } else if s.playing {
-        s.playing = false
-        cmds.port(VOICE, "pause")
-    } else {
-        s.playing = true
-        cmds.raf(1)
-        if s.voice != .Silent { cmds.port(VOICE, "resume") } else if s.still { cmds.timeout(ONWARD, 1200) }
-    }
-}
-
-/// What the `<audio>` element reports. The words and the lips follow its clock, not ours.
+/// What the `<audio>` element reports. The words and the lips follow its clock.
 priv fn hear(mut s: State, ev: web.PortEvent, mut cmds: web.Cmds<Msg>) -> bool {
+    // The start dialog is open: keys and the voice's clock do not move the lesson behind it.
+    if s.muted && (ev.event == "key" || ev.event == "at") { return false }
     if ev.event == "ready" {
         say(mut s, mut cmds)
     } else if ev.event == "at" {
-        // Something outside the page, such as a media key, may set it going again.
-        if !s.playing {
-            s.playing = true
-            cmds.raf(1)
+        // A last report may come just after the voice was stopped.
+        if s.held { return false }
+        if s.voice == .Silent {
+            // The words are all said: what is heard now is what she says to the answer.
+            let .Some(r) = s.remark else { return false }
+            if s.before_remark > 0.0 { return false }
+            if !s.players[s.lead].actor.speech.on { s.players[s.lead].actor.speech = aarya.rig.Speech.of(remarks_voice()[r]) }
+            s.players[s.lead].actor.speech.seek((std.num.parse_f64(ev.data) ?? 0.0).to_f32())
+            return false
         }
-        let began = s.voice != .Speaking
+        let began = s.voice == .Waiting
         if began {
-            // The voice may come late, after a slow load, so what is shown starts again with it.
-            if !s.still && s.ask is .None { s.time = 0.0 }
+            // The voice may come late, after a slow load, so the words and the lips start with it.
             s.voice = .Speaking
-            s.actor.speech = aarya.rig.Speech.timed(s.script.voice[s.saying()])
-            s.actor.speech.speak(true)
-            s.actor.play(s.moves, s.moves.named("Talk") ?? 0)
+            let at = s.saying(s.step)
+            // One who acts out what the narrator tells keeps their own mouth shut.
+            if s.line().shows.is_empty() && at < s.lesson.voice.len() { s.players[s.lead].actor.speech = aarya.rig.Speech.of(s.lesson.voice[at]) }
         }
         s.heard = (std.num.parse_f64(ev.data) ?? 0.0).to_f32()
-        s.actor.speech.seek(s.heard)
+        for i in 0..s.players.len() { s.players[i].actor.speech.seek(s.heard) }
         // The next frame draws it, unless less motion was asked for and there are no frames.
         return began || s.still
     } else if ev.event == "key" {
-        if ev.data == "back" { if s.step > 0 { turn_to(mut s, s.step - 1, mut cmds) } }
-        else if ev.data == "on" { if !s.on_last() { turn_to(mut s, s.step + 1, mut cmds) } }
-        else if (ev.data == "pause") == (s.playing && !s.over()) { hold(mut s, mut cmds) }
-    } else if ev.event == "paused" {
-        s.playing = false
-    } else if ev.event == "muted" || ev.event == "aloud" {
-        s.muted = ev.event == "muted"
-    } else {
+        if ev.data == "back" { if s.step > 0 && !s.done { show(mut s, s.step - 1, mut cmds) } }
+        else if ev.data == "on" { next_step(mut s, mut cmds) }
+    } else if ev.event == "muted" {
+        s.muted = true
+        perform(mut s, "Wave", "")
+    } else if ev.event == "aloud" {
+        if s.muted {
+            s.muted = false
+            let line = s.line()
+            perform(mut s, line.act, line.mood)
+        }
+    } else if ev.event == "quiet" {
+        // Escape closed the start dialog: the lesson goes on without sound.
+        s.muted = false
+        s.quiet = true
         hush(mut s)
-        // Without motion there are no frames to count the time by.
-        if ev.event == "ended" && s.still { cmds.timeout(ONWARD, 1200) }
+        rest(mut s)
+        read_on(mut s)
+    } else if ev.event == "paused" {
+        // A call, or a headset pulled out.
+        if !s.held { hold(mut s) }
+    } else if s.remark is .Some(_) {
+        hush(mut s)
+    } else if s.voice != .Silent {
+        // Said to its end, or not to be had.
+        hush(mut s)
+        rest(mut s)
+        if s.steps[s.step] is .Tell(_) { if ev.event == "ended" { s.onward = BREATH } else { read_on(mut s) } }
     }
     true
 }
 
-/// One act of its own, for a scene with a part written for it.
-priv fn one(move name: str, move clip: aarya.rig.Clip, idle: f32, mood: aarya.rig.Expression) -> aarya.rig.Moves {
-    aarya.rig.Moves { acts: [aarya.rig.Act { name: move name, hold: move clip, blend: 0.4, idle, mood }] }
+/// Stops the lesson where it is. The mouth closes until it goes on.
+priv fn hold(mut s: State) {
+    s.held = true
+    for i in 0..s.players.len() { s.players[i].hush() }
 }
-
-/// Someone standing still.
-priv fn still_of(who: aarya.characters.Who, facing: f32) -> aarya.rig.Shot { aarya.rig.Actor.new(who.body(), who.moves(), 0, facing, "").shot }
-
-priv fn set_of(scene: Scene, body: aarya.rig.Body, moves: aarya.rig.Moves) -> Set {
-    match scene {
-        .FiveObservations => .Tusita(still_of(.MahaMaya, 0.0))
-        .Dream => .Dream { walk: aarya.characters.elephant.walk_with_lotus(), child: still_of(.Infant, 0.0), king: still_of(.Suddhodana, -26.0) }
-        .Journey => .Road
-        .Birth => {
-            let child: aarya.characters.Who = .Infant
-            let (size, at) = aarya.scenes.lumbini.held(body, moves.acts[0].hold)
-            .Grove { child: aarya.rig.Actor.new(child.body(), child.moves(), 0, -14.0, "").shot, size, at }
-        }
-        .SevenSteps => .Lumbini(aarya.scenes.lumbini.Path.of(body, moves.acts[0].hold))
-    }
-}
-
-/// Commands the page needs once the island is live.
-pub fn wake(mut cmds: web.Cmds<Msg>) {
-    cmds.match_media(1, "(prefers-reduced-motion: reduce)")
-    cmds.raf(1)
-}
-
-/// How the island was opened, so playing again begins the same page.
-priv fn State.init(s: State) -> str { if s.lesson { "learn:${s.scene.slug()}" } else { s.scene.slug() } }
 
 pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
     match msg {
-        .Pause => {
-            s.playing = !s.playing
-            if s.playing { cmds.raf(1) }
+        .Continue => next_step(mut s, mut cmds)
+        .Hold => {
+            if !s.held {
+                hold(mut s)
+                cmds.port(VOICE, "pause")
+            } else {
+                s.held = false
+                // The next report of the voice starts the mouth again, where the voice is.
+                if s.voice == .Speaking { s.voice = .Waiting }
+                if s.voice == .Waiting && s.changing <= 0.0 { cmds.port(VOICE, "resume") }
+            }
         }
         .Again => {
-            let idle = !s.playing
-            s = start(s.init())
-            if idle { cmds.raf(1) }
+            s.changing = 0.0
+            s.held = false
+            say(mut s, mut cmds)
         }
-        .Go(step) => { if step < s.script.lines.len() { turn_to(mut s, step, mut cmds) } }
-        .Hold => hold(mut s, mut cmds)
         .Pick(choice) => pick(mut s, choice, mut cmds)
+        .Keep(line) => { s.kept[line] = !s.kept[line] }
+        .Restart => {
+            let (still, quiet) = (s.still, s.quiet)
+            s = start(s.scene.slug())
+            s.still = still
+            s.quiet = quiet
+            say(mut s, mut cmds)
+        }
         .Mute => {
-            if s.muted && !s.quiet {
-                // The click is the gesture the browser needs to turn sound on.
-                s.muted = false
-                cmds.port(VOICE, "unmute")
+            s.quiet = !s.quiet
+            s.changing = 0.0
+            s.held = false
+            cmds.port(VOICE, if s.quiet { "mute" } else { "unmute" })
+            if s.quiet {
+                cmds.port(VOICE, "pause")
+                hush(mut s)
+                rest(mut s)
+                read_on(mut s)
             } else {
-                s.quiet = !s.quiet
-                if !s.quiet { s.muted = false }
-                cmds.port(VOICE, if s.quiet { "mute" } else { "unmute" })
+                say(mut s, mut cmds)
             }
         }
     }
@@ -329,68 +470,46 @@ pub fn on(mut s: State, move msg: Msg, _ev: web.Event, mut cmds: web.Cmds<Msg>) 
 pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool {
     match ev {
         .Frame(_, f) => {
-            if !s.playing || s.still { return false }
+            if s.still { return false }
             cmds.raf(1)
             let dt = std.f32.min(f.dt_ms.to_f32() / 1000.0, LONGEST)
-            if !s.chat { play(mut s, dt) } else if dt > 0.0 {
-                s.time += dt
-                // Telling the five precepts, she turns along the row as each lotus opens.
-                if s.scene == .FiveObservations && s.step == 6 {
-                    s.guests[0].actor.facing = 34.0 - 6.0 * aarya.rig.clamp01((s.time - 1.2) / 4.0) * 4.0
-                }
-                // The springs need short steps, however long a frame took.
-                let steps = (dt * 60.0 - 0.01).to_u32() + 1
-                for _ in 0..steps {
-                    s.actor.step(s.moves, dt / steps.to_f32())
-                    s.guests[0].step(dt / steps.to_f32())
-                }
-                if s.ask is .None && s.voice == .Silent && s.time >= s.lasts() && !s.over() { forward(mut s, mut cmds) }
+            if dt <= 0.0 { return false }
+            // The springs need short steps, however long a frame took.
+            let steps = (dt * 60.0 - 0.01).to_u32() + 1
+            for i in 0..s.players.len() { for _ in 0..steps { s.players[i].step(dt / steps.to_f32()) } }
+            for i in 0..s.guest.len() { for _ in 0..steps { s.guest[i].step(dt / steps.to_f32()) } }
+            // The lesson waits while it is paused, and behind the start dialog.
+            if s.held || s.muted || s.done { return true }
+            if s.changing > 0.0 {
+                s.changing -= dt
+                if s.changing <= 0.0 { say(mut s, mut cmds) }
+            }
+            if s.reaction > 0.0 {
+                s.reaction -= dt
+                if s.reaction <= 0.0 { rest(mut s) }
+            }
+            if s.before_remark > 0.0 {
+                s.before_remark -= dt
+                if s.before_remark <= 0.0 { if s.remark is .Some(r) { cmds.port(VOICE, "play\n/voice/$UNIT/remarks/${r + 1}.mp3\n") } }
+            }
+            if s.onward > 0.0 {
+                s.onward -= dt
+                if s.onward <= 0.0 { next_step(mut s, mut cmds) }
             }
             true
         }
         .Port(p) if p.id == VOICE => hear(mut s, p, mut cmds)
-        .Timeout(ONWARD) => {
-            let on = s.still && s.playing && s.ask is .None && s.voice == .Silent && !s.over()
-            if on { forward(mut s, mut cmds) }
-            on
-        }
-        .Timeout(PRAISE) => {
-            let on = s.solved && s.ask is .Some(_)
-            if on { forward(mut s, mut cmds) }
-            on
-        }
-        .Timeout(_) => {
-            let late = s.voice == .Waiting && s.playing
-            if late { hush(mut s) }
-            late
-        }
         .Media(_, less) => {
-            if s.still && !less {
-                if !s.chat { s = start(s.init()) }
-                cmds.raf(1)
-            } else if less { if s.chat { s.time = SETTLED } else { play(mut s, s.script.ends() + 1.0 - s.time) } }
+            let woke = s.still && !less
             s.still = less
-            less
+            if woke { cmds.raf(1) }
+            true
         }
         _ => false
     }
 }
 
-/// Plays `seconds` in steps short enough for the springs.
-pub fn play(mut s: State, seconds: f32) {
-    if seconds <= 0.0 { return }
-    let steps = (seconds * 60.0 - 0.01).floor().to_u32() + 1
-    let dt = seconds / steps.to_f32()
-    for _ in 0..steps {
-        let before = s.script.line_at(s.time)
-        s.time += dt
-        let now = s.script.line_at(s.time)
-        if s.script.aloud && now != before {
-            s.actor.speech = aarya.rig.Speech.of(if now is .Some(i) { s.script.lines[i].pali } else { "" })
-            s.actor.speech.speak(now is .Some(_))
-        }
-        if s.actor.speech.finished() { s.actor.speech.speak(false) }
-        if s.arrival is .Some(a) && s.time >= aarya.scenes.kapilavatthu.ARRIVES { s.actor.play(s.moves, a) }
-        s.actor.step(s.moves, dt)
-    }
+pub fn wake(mut cmds: web.Cmds<Msg>) {
+    cmds.match_media(1, "(prefers-reduced-motion: reduce)")
+    cmds.raf(1)
 }

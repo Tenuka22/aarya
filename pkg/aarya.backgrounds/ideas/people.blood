@@ -1,0 +1,97 @@
+/// Small plain people for the pictures that explain something. They are no one in the story, so they have no rig.
+namespace aarya.backgrounds.ideas
+
+priv const SKIN: u32 = 0xe0a878
+priv const WHITE_HAIR: u32 = 0xf1ece4
+priv const HAIR: u32 = 0x2f1d17
+
+/// A person standing with their feet on (x, ground), `tall` high, leaning by `lean` degrees.
+priv fn stand<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32, lean: f32, body: (mut web.View<Msg>) -> ()) {
+    let shade = ""
+    aarya.figure.oval(mut shade, aarya.figure.pt(x, ground), tall * 0.26, tall * 0.05)
+    aarya.figure.tinted(mut v, aarya.figure.theme.INK, ".14", shade)
+    aarya.figure.at(mut v, aarya.figure.pt(x, ground), lean, tall / 100.0, tall / 100.0)
+    body(mut v)
+    v.close()
+}
+
+/// A long cloth with its feet and arms, and a sash over one shoulder.
+priv fn cloth<Msg: std.Storable>(mut v: web.View<Msg>, robe: u32, sash: u32) {
+    aarya.figure.paint(mut v, SKIN, "M-15-1a7 3.4 0 1 0 14 0a7 3.4 0 1 0-14 0ZM1-1a7 3.4 0 1 0 14 0a7 3.4 0 1 0-14 0ZM-5-56H5V-46H-5Z")
+    aarya.figure.paint(mut v, robe, "M-13-51C-20-40-20-18-22-3H22C20-18 20-40 13-51Z")
+    aarya.figure.paint(mut v, sash, "M-13-51C-4-40 8-28 19-22L20-14C4-22-10-36-15-46Z")
+    aarya.figure.stroke(mut v, SKIN, 6.4, "M-14-46C-21-40-23-32-20-25M14-46C21-40 23-32 20-25")
+}
+
+/// A round face looking ahead.
+priv fn face<Msg: std.Storable>(mut v: web.View<Msg>) {
+    aarya.figure.paint(mut v, SKIN, "M-22-73C-22-88-12-95 0-95S22-88 22-73 12-52 0-52-22-58-22-73Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.LOTUS, "M-17-64a4 2.6 0 1 0 8 0a4 2.6 0 1 0-8 0ZM9-64a4 2.6 0 1 0 8 0a4 2.6 0 1 0-8 0Z")
+    aarya.figure.paint(mut v, aarya.figure.theme.INK, "M-11.600-71a2.600 3.600 0 1 0 5.200 0a2.600 3.600 0 1 0-5.200 0ZM6.400-71a2.600 3.600 0 1 0 5.200 0a2.600 3.600 0 1 0-5.200 0Z")
+    aarya.figure.stroke(mut v, 0xa83a35, 1.8, "M-5-61Q0-57 5-61")
+}
+
+pub fn baby<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    stand(mut v, x, ground, tall, 0.0) { v =>
+        aarya.figure.paint(mut v, aarya.figure.theme.IVORY, "M-20-4C-24-30-14-46 0-46S24-30 20-4Z")
+        aarya.figure.stroke(mut v, SKIN, 11.0, "M-10-6H-24M10-6H24")
+        aarya.figure.stroke(mut v, SKIN, 8.0, "M-15-36L-26-26M15-36L26-26")
+        face(mut v)
+        aarya.figure.stroke(mut v, HAIR, 3.2, "M0-94C-3-102 6-106 8-99C9-95 4-94 4-97")
+    }
+}
+
+pub fn child<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    stand(mut v, x, ground, tall, 0.0) { v =>
+        cloth(mut v, aarya.figure.theme.GOLD, aarya.figure.theme.GOLD_DEEP)
+        face(mut v)
+        aarya.figure.paint(mut v, HAIR, "M-23-74C-26-100-10-102 0-101S26-100 23-74C18-86 4-90-4-88S-18-84-23-74Z")
+    }
+}
+
+pub fn adult<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    stand(mut v, x, ground, tall, 0.0) { v =>
+        cloth(mut v, aarya.figure.theme.RED, aarya.figure.theme.GOLD)
+        face(mut v)
+        aarya.figure.paint(mut v, HAIR, "M-23-72C-26-99-10-101 0-101S26-99 23-72C18-84 10-88 0-88S-18-84-23-72ZM-8-101a8 7 0 1 0 16 0a8 7 0 1 0-16 0Z")
+    }
+}
+
+/// White hair, a white beard, a bent back and a stick.
+pub fn elder<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    aarya.figure.stroke(mut v, aarya.figure.theme.BARK, tall * 0.035, "M${x + tall * 0.36} ${ground}V${ground - tall * 0.46}q0-${tall * 0.08}-${tall * 0.07}-${tall * 0.06}")
+    stand(mut v, x, ground, tall, 9.0) { v =>
+        cloth(mut v, aarya.figure.theme.IVORY, 0xd9c7a0)
+        face(mut v)
+        aarya.figure.paint(mut v, WHITE_HAIR, "M-23-70C-27-92-16-98-12-95C-18-88-20-80-18-70ZM23-70C27-92 16-98 12-95C18-88 20-80 18-70ZM-14-62C-13-42 13-42 14-62C9-56 4-57 0-57S-9-56-14-62Z")
+        aarya.figure.stroke(mut v, 0xa83a35, 1.6, "M-3.500-55.500Q0-53.500 3.500-55.500")
+        aarya.figure.stroke(mut v, WHITE_HAIR, 2.6, "M-13-78Q-9-81-5-78M5-78Q9-81 13-78")
+    }
+}
+
+/// A brahmin: white cloth, the thread over his shoulder, a topknot and a waterpot.
+pub fn brahmin<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    stand(mut v, x, ground, tall, 0.0) { v =>
+        cloth(mut v, aarya.figure.theme.IVORY, 0xe2cfa4)
+        aarya.figure.stroke(mut v, aarya.figure.theme.RED, 1.2, "M12-50C6-38-6-30-17-26")
+        face(mut v)
+        aarya.figure.paint(mut v, HAIR, "M-22-77C-22-98-10-98 0-98S22-98 22-77C14-90-14-90-22-77ZM-6-101a6 8 0 1 0 12 0a6 8 0 1 0-12 0Z")
+        aarya.figure.stroke(mut v, aarya.figure.theme.IVORY, 1.800, "M-7-82H7M-6-79H6")
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD_DEEP, "M14-22C10-12 14-6 21-6S32-12 28-22L25-25V-28H17V-25Z")
+    }
+}
+
+/// A khattiya: a crown, red cloth and a sword.
+pub fn khattiya<Msg: std.Storable>(mut v: web.View<Msg>, x: f32, ground: f32, tall: f32) {
+    stand(mut v, x, ground, tall, 0.0) { v =>
+        aarya.figure.paint(mut v, aarya.figure.theme.LEAF, "M-14-50C-30-34-32-12-32-4H32C32-12 30-34 14-50Z")
+        cloth(mut v, aarya.figure.theme.RED, aarya.figure.theme.GOLD)
+        aarya.figure.stroke(mut v, 0xc9d2da, 3.0, "M22-22L30 0")
+        aarya.figure.stroke(mut v, aarya.figure.theme.GOLD_DEEP, 3.4, "M17-20L26-24M20-29L22-22")
+        face(mut v)
+        aarya.figure.paint(mut v, HAIR, "M-23-70C-25-90-14-94 0-94S25-90 23-70C18-82-18-82-23-70Z")
+        aarya.figure.stroke(mut v, HAIR, 2.4, "M-8-64Q-4-67 0-64Q4-67 8-64")
+        aarya.figure.paint(mut v, aarya.figure.theme.GOLD, "M-21-84L-23-100-12-93 0-112 12-93 23-100 21-84C10-88-10-88-21-84Z")
+        aarya.figure.paint(mut v, aarya.figure.theme.LEAF, "M-3.500-94a3.500 4.500 0 1 0 7 0a3.500 4.500 0 1 0-7 0Z")
+    }
+}

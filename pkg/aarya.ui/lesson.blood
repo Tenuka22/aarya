@@ -21,6 +21,23 @@ pub fn point<Msg: std.Storable>(mut v: web.View<Msg>, text: str, kept: bool, mov
     v.close()
 }
 
+/// A name to remember, with its picture. Pressing it keeps it, and a tick shows that it is kept.
+pub fn name_card<Msg: std.Storable>(mut v: web.View<Msg>, name: str, sinhala: str, picture: str, kept: bool, move msg: Msg) {
+    let _ = v.open("button")
+    v.type_attr("button")
+    v.class("name-card")
+    v.aria("pressed", if kept { "true" } else { "false" })
+    v.on_click(move msg)
+    v.img(picture, "") { _ => }
+    v.span { v => v.class("name-card-name"); v.text(name) }
+    let _ = v.open("span")
+    v.attr("lang", "si")
+    v.text(sinhala)
+    v.close()
+    if kept { icon(mut v, .Check) }
+    v.close()
+}
+
 /// A kept point to bring back to mind during the day. `times` is how often it was today.
 pub fn carry_card<Msg: std.Storable>(mut v: web.View<Msg>, text: str, times: u32, move msg: Msg) {
     let _ = v.open("li")

@@ -27,7 +27,8 @@ priv const HAIR_LIGHT: u32 = 0x78513a
 priv const FACE: aarya.figure.FaceLook = .{ skin: SKIN, ink: aarya.figure.theme.INK, brow: 0x3c251c, blush: aarya.figure.theme.LOTUS, lip: 0xc9504a, lowered: 0.22, lash: 10.0, brow_width: 3.6, mouth: 11.0 }
 priv const ARM: f32 = 14.0
 
-/// Her weight rests on one hip.
+/// Her weight rests on one hip, as in the dancing reference: her right hand raised over her head,
+/// her left bent at the chest, her head tilted toward the raised hand.
 priv fn stand() -> aarya.rig.Pose {
     let p = aarya.rig.Pose.rest()
     p.set(aarya.rig.SHIFT, 4.0)
@@ -35,8 +36,8 @@ priv fn stand() -> aarya.rig.Pose {
     p.set(aarya.rig.CHEST_ROLL, -5.0)
     p.set(aarya.rig.HEAD_ROLL, 4.0)
     p.set(aarya.rig.HEAD_NOD, 3.0)
-    p.set(aarya.rig.ARM_R + aarya.rig.LIFT, 16.0)
-    p.set(aarya.rig.ARM_L + aarya.rig.LIFT, 16.0)
+    BODY.reach(mut p, 0, aarya.rig.v3(0.3, 0.9, 0.1), aarya.rig.v3(-0.2, 0.9, 0.0))
+    BODY.reach(mut p, 1, aarya.rig.v3(0.35, 0.3, 0.6), aarya.rig.v3(-0.4, 0.5, 0.7))
     p
 }
 
@@ -66,6 +67,7 @@ priv fn sleeping() -> aarya.rig.Clip {
 pub fn moves() -> aarya.rig.Moves {
     let m = aarya.rig.everyday(BODY, stand(), 0.55)
     m.acts.push(aarya.rig.Act { name: "Asleep", hold: sleeping(), blend: 0.6, idle: 0.1, mood: .Closed })
+    m.acts.push(aarya.rig.Act { name: "Hold the branch", hold: birth(BODY), blend: 0.4, idle: 0.25, mood: .Calm })
     m
 }
 

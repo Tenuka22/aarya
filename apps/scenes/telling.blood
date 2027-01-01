@@ -1,122 +1,12 @@
-/// Lessons the narrator tells. A picture acts out each line, and she stays beside her words, speaking to the
-/// learner. After some lines she asks what they remember.
+/// The lesson each scene tells, from the file of its own unit.
 namespace aarya.scenes
 
-/// Who is on stage while a bubble is told, and what they do.
-pub struct Cue { pub who: aarya.characters.Who, pub act: str, pub facing: f32 }
-
-/// The one on stage.
-pub struct Guest {
-    pub who: aarya.characters.Who
-    pub actor: aarya.rig.Actor
-    priv moves: aarya.rig.Moves
-    /// Lying down, which a scene draws by turning the figure, so nobody lies down or gets up in between.
-    priv lying: bool
-}
-
-pub fn Guest.new(cue: Cue) -> Guest {
-    let who = cue.who
-    let moves = who.moves()
-    let actor = aarya.rig.Actor.new(who.body(), moves, moves.named(cue.act) ?? 0, cue.facing, "")
-    Guest { who, actor: move actor, moves: move moves, lying: cue.act == "Asleep" }
-}
-
-/// Goes on to what the next bubble needs, or shows it at once.
-pub fn Guest.follow(mut g: Guest, cue: Cue, at_once: bool) {
-    if at_once || g.who != cue.who || g.lying != (cue.act == "Asleep") {
-        g = Guest.new(cue)
-        return
-    }
-    g.actor.facing = cue.facing
-    g.actor.play(g.moves, g.moves.named(cue.act) ?? 0)
-}
-
-pub fn Guest.step(mut g: Guest, dt: f32) { g.actor.step(g.moves, dt) }
-
-/// Whether the narrator tells the lesson. The others still play as scenes.
-pub fn Scene.told(s: Scene) -> bool { true }
-
-priv fn lesson_of(s: Scene) -> Script {
+pub fn lesson_of(s: Scene) -> Lesson {
     match s {
-        .FiveObservations => aarya.scenes.tusita.lesson(),
-        .Dream => aarya.scenes.kapilavatthu.dream_lesson(),
-        .Journey => aarya.scenes.kapilavatthu.journey_lesson(),
-        .Birth => aarya.scenes.lumbini.birth_lesson(),
-        .SevenSteps => aarya.scenes.lumbini.steps_lesson(),
+        .FiveObservations => aarya.scenes.tusita.lesson()
+        .Dream => aarya.scenes.kapilavatthu.dream_lesson()
+        .Journey => aarya.scenes.kapilavatthu.journey_lesson()
+        .Birth => aarya.scenes.lumbini.birth_lesson()
+        .SevenSteps => aarya.scenes.lumbini.steps_lesson()
     }
 }
-
-pub fn cue_of(s: Scene, step: u64) -> Cue {
-    match s {
-        .FiveObservations => aarya.scenes.tusita.cue(step),
-        .Dream => aarya.scenes.kapilavatthu.dream_cue(step),
-        .Journey => aarya.scenes.kapilavatthu.journey_cue(step),
-        .Birth => aarya.scenes.lumbini.birth_cue(step),
-        .SevenSteps => aarya.scenes.lumbini.steps_cue(step),
-    }
-}
-
-/// Seconds of quiet after a line before the next.
-priv const BREATH: f32 = 1.2
-
-/// Seconds a bubble lasts: until its line is said, and until what is shown with it is over.
-pub fn State.lasts(s: State) -> f32 {
-    let said = s.script.voice[s.step]
-    let shown = if s.scene == .Dream { aarya.scenes.kapilavatthu.dream_lasts(s.step) } else { 0.0 }
-    std.f32.max(said[said.len() - 1].until + BREATH, shown)
-}
-
-pub fn State.on_last(s: State) -> bool { s.step + 1 >= s.script.lines.len() }
-
-/// The question that waits behind the line she is on, until it is answered.
-pub fn State.next_ask(s: State) -> Option<u64> {
-    for i in 0..s.script.asks.len() { if s.script.asks[i].after == s.step && !s.answered[i] { return .Some(i) } }
-    .None
-}
-
-/// What she is saying, counted through the lines and then the questions, as the voice is.
-pub fn State.saying(s: State) -> u64 { if s.ask is .Some(i) { s.script.lines.len() + i } else { s.step } }
-
-/// The lesson has been told to its end, and every question on the way answered.
-pub fn State.over(s: State) -> bool { s.on_last() && s.ask is .None && s.next_ask() is .None && s.voice == .Silent && s.time >= s.lasts() }
-
-/// The picture of the line she is on, in the SVG that is open. `time` counts from the start of the
-/// bubble.
-priv fn show(s: State, mut v: web.View<Msg>) {
-    let shot = s.guests[0].actor.shot
-    match s.set {
-        .Tusita(_) => aarya.scenes.tusita.show(mut v, s.step, shot, s.time)
-        .Dream { walk, child, king } => aarya.scenes.kapilavatthu.dream_show(mut v, s.step, walk, shot, child, king, s.time)
-        .Road => aarya.scenes.kapilavatthu.journey_show(mut v, s.step, shot, s.time)
-        .Grove { child, size, at } => aarya.scenes.lumbini.birth_show(mut v, s.step, shot, child, size, at, s.time)
-        .Lumbini(path) => aarya.scenes.lumbini.steps_show(mut v, s.step, shot, path, s.time)
-    }
-}
-
-priv const RING: u32 = 0xf8bf3e
-/// Half the width of the picture in a medal.
-priv const MEDAL: f32 = 33.0
-
-/// A picture in a gold ring, centred on the origin and cut to it. `clip` names the cut.
-pub fn medal<Msg: std.Storable>(mut v: web.View<Msg>, clip: str, picture: (mut web.View<Msg>) -> ()) {
-    let ring = ""
-    aarya.figure.oval(mut ring, aarya.figure.pt(0.0, 0.0), MEDAL + 4.0, MEDAL + 4.0)
-    aarya.figure.paint(mut v, RING, ring)
-    let round = ""
-    aarya.figure.oval(mut round, aarya.figure.pt(0.0, 0.0), MEDAL, MEDAL)
-    let _ = v.open_svg("clipPath")
-    v.id(clip)
-    aarya.figure.paint(mut v, 0xffffff, round)
-    v.close()
-    let _ = v.open_svg("g")
-    v.attr("clip-path", "url(#$clip)")
-    picture(mut v)
-    v.close()
-}
-
-/// How large something is as it springs open, `since` it began.
-pub fn springs_open(since: f32) -> f32 {
-    let w = aarya.rig.clamp01(since / 0.6) - 1.0
-    1.0 + w * w * (2.7 * w + 1.7)
-}
-

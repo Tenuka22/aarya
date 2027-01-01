@@ -1,27 +1,24 @@
-/// Every place and every location in it. A location has its own file in its place's folder, which draws it, and
-/// its own page at `/design/backgrounds/<place>/<location>/`. To add one, name it here and give it a line in
-/// each match below. A new place is the same, with a new folder.
+/// Every place of the story and every location in it. A location has its own file in its place's folder, which draws it.
+/// The site build draws each one once, into `/pictures/<slug>.svg`, which the lessons and `/design/pictures/` show. To add
+/// one, name it here and give it a line in each match below. A new place is the same, with a new folder.
 namespace aarya.backgrounds
 
 @derive(Copy, Eq, Show)
-pub enum Place { Tusita, Kapilavatthu, Lumbini }
+pub enum Place { Ideas, Tusita, Kapilavatthu, Lumbini }
 
 @derive(Copy, Eq, Show)
-pub enum Location { Mansion, Assembly, Nandana, Chamber, Road, SalGrove, Pond, Meadow }
+pub enum Location { Ages, LineOnWater, Jambudipa, MiddleCountry, TwoFamilies, FivePrecepts, Mansion, Assembly, Nandana, City, Chamber, Road, SalGrove, Pond, Meadow }
 
 /// In the order of the story.
-pub const PLACES: [Place; 3] = [.Tusita, .Kapilavatthu, .Lumbini]
-pub const LOCATIONS: [Location; 8] = [.Mansion, .Assembly, .Nandana, .Chamber, .Road, .SalGrove, .Pond, .Meadow]
+pub const PLACES: [Place; 4] = [.Ideas, .Tusita, .Kapilavatthu, .Lumbini]
+pub const LOCATIONS: [Location; 15] = [.Ages, .LineOnWater, .Jambudipa, .MiddleCountry, .TwoFamilies, .FivePrecepts, .Mansion, .Assembly, .Nandana, .City, .Chamber, .Road, .SalGrove, .Pond, .Meadow]
 
-/// The part of the drawing every location fills. The ground a character stands on is at height 0.
-pub const FRAME: str = "-290 -284 580 344"
-
-pub fn Place.slug(p: Place) -> str { match p { .Tusita => "tusita", .Kapilavatthu => "kapilavatthu", .Lumbini => "lumbini" } }
-pub fn Place.name(p: Place) -> str { match p { .Tusita => "Tusita Heaven", .Kapilavatthu => "Kapilavatthu", .Lumbini => "Lumbini" } }
-pub fn Place.sinhala(p: Place) -> str { match p { .Tusita => "තුසිත දිව්‍ය ලෝකය", .Kapilavatthu => "කිඹුල්වත් පුරය", .Lumbini => "ලුම්බිණිය" } }
+pub fn Place.name(p: Place) -> str { match p { .Ideas => "What the narrator explains", .Tusita => "Tusita Heaven", .Kapilavatthu => "Kapilavatthu", .Lumbini => "Lumbini" } }
+pub fn Place.sinhala(p: Place) -> str { match p { .Ideas => "පැහැදිලි කිරීම්", .Tusita => "තුසිත දිව්‍ය ලෝකය", .Kapilavatthu => "කිඹුල්වත් පුරය", .Lumbini => "ලුම්බිණිය" } }
 
 pub fn Place.about(p: Place) -> str {
     match p {
+        .Ideas => "Pictures of a reason or an idea, shown while she tells it."
         .Tusita => "Where the Bodhisatta lived as the deva Setaketu, in the life before his last."
         .Kapilavatthu => "The city of the Sakyans, where King Suddhodana and Queen Maha Maya lived."
         .Lumbini => "The grove between Kapilavatthu and Devadaha where he was born."
@@ -30,17 +27,25 @@ pub fn Place.about(p: Place) -> str {
 
 pub fn Location.place(l: Location) -> Place {
     match l {
+        .Ages | .LineOnWater | .Jambudipa | .MiddleCountry | .TwoFamilies | .FivePrecepts => .Ideas
         .Mansion | .Assembly | .Nandana => .Tusita
-        .Chamber | .Road => .Kapilavatthu
+        .City | .Chamber | .Road => .Kapilavatthu
         .SalGrove | .Pond | .Meadow => .Lumbini
     }
 }
 
 pub fn Location.slug(l: Location) -> str {
     match l {
+        .Ages => "ages-of-life"
+        .LineOnWater => "line-on-water"
+        .Jambudipa => "jambudipa"
+        .MiddleCountry => "middle-country"
+        .TwoFamilies => "two-families"
+        .FivePrecepts => "five-precepts"
         .Mansion => "mansion"
         .Assembly => "assembly"
         .Nandana => "nandana-grove"
+        .City => "city"
         .Chamber => "chamber"
         .Road => "road-to-devadaha"
         .SalGrove => "sal-grove"
@@ -51,9 +56,16 @@ pub fn Location.slug(l: Location) -> str {
 
 pub fn Location.name(l: Location) -> str {
     match l {
+        .Ages => "The ages of life"
+        .LineOnWater => "A line drawn on water"
+        .Jambudipa => "Jambudīpa"
+        .MiddleCountry => "The Middle Country"
+        .TwoFamilies => "Brahmin and khattiya"
+        .FivePrecepts => "The Five Precepts"
         .Mansion => "The golden mansion"
         .Assembly => "The assembly of devas"
         .Nandana => "Nandana grove"
+        .City => "The city of Kapilavatthu"
         .Chamber => "The queen's chamber"
         .Road => "The road to Devadaha"
         .SalGrove => "The sal grove"
@@ -64,9 +76,16 @@ pub fn Location.name(l: Location) -> str {
 
 pub fn Location.sinhala(l: Location) -> str {
     match l {
+        .Ages => "වයසේ අවස්ථා"
+        .LineOnWater => "දියේ ඇඳි ඉර"
+        .Jambudipa => "ජම්බුද්වීපය"
+        .MiddleCountry => "මධ්‍ය දේශය"
+        .TwoFamilies => "බ්‍රාහ්මණ සහ ක්ෂත්‍රිය"
+        .FivePrecepts => "පන්සිල්"
         .Mansion => "රන් විමානය"
         .Assembly => "දිව්‍ය සභාව"
         .Nandana => "නන්දන වනය"
+        .City => "කිඹුල්වත් නුවර"
         .Chamber => "රජ මැදුරේ සයනාගාරය"
         .Road => "දෙව්දහ මග"
         .SalGrove => "සල් උයන"
@@ -77,10 +96,17 @@ pub fn Location.sinhala(l: Location) -> str {
 
 pub fn Location.about(l: Location) -> str {
     match l {
+        .Ages => "A baby, a child, a grown man and an old man on one road, from sunrise to sunset."
+        .LineOnWater => "Advice to those whose lives are too short fades as fast as this line."
+        .Jambudipa => "The rose-apple land where Buddhas are born, named after its great jambu tree. The other continents are far off in the haze."
+        .MiddleCountry => "The golden plain in the midst of Jambudīpa, with Kapilavatthu marked under the snow mountains."
+        .TwoFamilies => "The two families a Buddha may be born into, whichever is honoured more."
+        .FivePrecepts => "Five lamps in five lotuses, one for each precept the mother kept."
         .Mansion => "Setaketu's home above the clouds."
         .Assembly => "Where devas of ten thousand worlds gather and ask him to be born."
         .Nandana => "The heavenly garden from which he passes to his last birth."
-        .Chamber => "The queen's room in the palace, on the full-moon night of the midsummer festival."
+        .City => "The Sakyan city under the snow mountains, which he chose for his last birth."
+        .Chamber => "The queen's room in the palace, on the last night of the midsummer festival."
         .Road => "The way to her people's city, decked with plantain arches, waterpots and banners."
         .SalGrove => "Sal trees in full flower, where Queen Maha Maya holds a branch as he is born."
         .Pond => "Where, by tradition, the queen bathed before the birth."
@@ -98,6 +124,7 @@ pub fn Location.sources(l: Location) -> Vec<(str, str)> {
             .SalForest => out.push(("Sal forest near Dehradun, a photograph", "https://commons.wikimedia.org/wiki/File:Managed_Sal_forest_in_Dehradun.jpg"))
             .SalFlower => out.push(("A sal tree in full flower, a photograph", "https://commons.wikimedia.org/wiki/File:Shala_Tree_in_full_bloom.jpg"))
             .SacredPond => out.push(("The sacred pond at Lumbini, a photograph", "https://commons.wikimedia.org/wiki/File:Mayadevi_temple_and_puskarini_kunda.jpg"))
+            .Burmese => out.push(("King Suddhodana's court, a Burmese painting", "https://wellcomecollection.org/search/images?query=L0026536"))
             .Kandyan => out.push(("Kandyan temple painting at Dambulla, a photograph", "https://commons.wikimedia.org/wiki/File:Dambulla_15.jpg"))
         }
     }
@@ -106,11 +133,13 @@ pub fn Location.sources(l: Location) -> Vec<(str, str)> {
 
 /// A photograph or a painting a location was drawn from.
 @derive(Copy, Eq, Show)
-priv enum Seen { None, SalForest, SalFlower, SacredPond, Kandyan }
+priv enum Seen { None, SalForest, SalFlower, SacredPond, Kandyan, Burmese }
 
 priv fn Location.drawn_from(l: Location) -> [Seen; 3] {
     match l {
+        .Ages | .LineOnWater | .Jambudipa | .MiddleCountry | .TwoFamilies | .FivePrecepts => [.None, .None, .None]
         .Mansion | .Assembly | .Nandana => [.None, .None, .None]
+        .City => [.Burmese, .None, .None]
         .Chamber => [.Kandyan, .None, .None]
         .Road => [.Kandyan, .SalForest, .None]
         .SalGrove => [.SalForest, .SalFlower, .Kandyan]
@@ -119,48 +148,39 @@ priv fn Location.drawn_from(l: Location) -> [Seen; 3] {
     }
 }
 
-pub fn Location.path(l: Location) -> str { "/design/backgrounds/${l.place().slug()}/${l.slug()}" }
-
-/// Everything that lies behind the characters. `time` moves clouds, petals and water.
-pub fn back<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32) { back_with(mut v, l, time, 0.0) }
-
-/// Whether people live there, who can be others at each visit.
-pub fn Location.peopled(l: Location) -> bool { l.place() == .Tusita }
-
-/// The same, with the people that the whole number `crowd` makes. A story always meets the same ones, crowd 0.
-priv fn back_with<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32, crowd: f32) {
-    match l {
-        .Mansion => aarya.backgrounds.tusita.mansion(mut v, time, crowd)
-        .Assembly => aarya.backgrounds.tusita.assembly(mut v, time, crowd)
-        .Nandana => aarya.backgrounds.tusita.nandana(mut v, time, crowd)
-        .Chamber => aarya.backgrounds.kapilavatthu.chamber(mut v, time)
-        .Road => aarya.backgrounds.kapilavatthu.road(mut v, time)
-        .SalGrove => aarya.backgrounds.lumbini.sal_grove(mut v, time)
-        .Pond => aarya.backgrounds.lumbini.pond(mut v, time)
-        .Meadow => aarya.backgrounds.lumbini.meadow(mut v, time)
-    }
+pub fn Location.from_slug(slug: str) -> Option<Location> {
+    for l in LOCATIONS { if l.slug() == slug { return .Some(l) } }
+    .None
 }
 
-/// Everything that passes before the characters' feet.
-pub fn front<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32) {
-    if l.place() == .Tusita { aarya.backgrounds.tusita.near_clouds(mut v, time) }
-    if l == .Chamber { aarya.backgrounds.kapilavatthu.couch(mut v) }
-}
+/// The address of its picture on the site.
+pub fn Location.file(l: Location) -> str { "/pictures/${l.slug()}.svg" }
 
-/// A location by itself, before any story comes to it.
-pub fn picture<Msg: std.Storable>(mut v: web.View<Msg>, l: Location) { picture_at(mut v, l, 0.0, 0.0) }
-
-/// The same at a moment, with the people that `crowd` makes.
-pub fn picture_at<Msg: std.Storable>(mut v: web.View<Msg>, l: Location, time: f32, crowd: f32) {
+/// Draws a location by itself, as one whole SVG.
+pub fn picture<Msg: std.Storable>(mut v: web.View<Msg>, l: Location) {
     let _ = v.open_svg("svg")
-    v.attr("viewBox", FRAME)
-    // In a frame of another shape the ground stays and the sky is cut.
-    v.attr("preserveAspectRatio", "xMidYMax slice")
+    v.attr("xmlns", "http://www.w3.org/2000/svg")
+    v.attr("viewBox", if l == .City { "-180 -107 360 213.5" } else { "-290 -284 580 344" })
     v.attr("stroke-linecap", "round")
     v.attr("stroke-linejoin", "round")
-    v.role("img")
-    v.aria_label("${l.name()}: ${l.about()}")
-    back_with(mut v, l, time, crowd)
-    front(mut v, l, time)
+    match l {
+        .Ages => aarya.backgrounds.ideas.ages(mut v)
+        .LineOnWater => aarya.backgrounds.ideas.line_on_water(mut v)
+        .Jambudipa => aarya.backgrounds.ideas.jambudipa(mut v)
+        .MiddleCountry => aarya.backgrounds.ideas.middle_country(mut v)
+        .TwoFamilies => aarya.backgrounds.ideas.two_families(mut v)
+        .FivePrecepts => aarya.backgrounds.ideas.five_precepts(mut v)
+        .Mansion => aarya.backgrounds.tusita.mansion(mut v, 0.0, 0.0)
+        .Assembly => aarya.backgrounds.tusita.assembly(mut v, 0.0, 0.0)
+        .Nandana => aarya.backgrounds.tusita.nandana(mut v, 0.0, 0.0)
+        .City => aarya.backgrounds.kapilavatthu.city_view(mut v, 0.0)
+        .Chamber => aarya.backgrounds.kapilavatthu.chamber(mut v, 0.0)
+        .Road => aarya.backgrounds.kapilavatthu.road(mut v, 0.0)
+        .SalGrove => aarya.backgrounds.lumbini.sal_grove(mut v, 0.0)
+        .Pond => aarya.backgrounds.lumbini.pond(mut v, 0.0)
+        .Meadow => aarya.backgrounds.lumbini.meadow(mut v, 0.0)
+    }
+    if l.place() == .Tusita { aarya.backgrounds.tusita.near_clouds(mut v, 0.0) }
+    if l == .Chamber { aarya.backgrounds.kapilavatthu.couch(mut v) }
     v.close()
 }

@@ -1,5 +1,4 @@
-/// The places of the story and what each location in them looks like. No story happens here, so any scene can
-/// stand on any of them. Only the devas who live in Tusita are part of their places.
+/// The places of the story, drawn as pictures. Only the devas who live in Tusita are part of their places.
 Package {
     name: "aarya.backgrounds"
     version: "0.1.0"

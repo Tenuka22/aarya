@@ -1,5 +1,5 @@
 /// The context sidebar on every /design page. Every link comes from the same registries that
-/// generate the pages, so adding a character, location or scene adds it here too.
+/// generate the pages, so adding a character adds it here too.
 namespace aarya.web.build
 
 /// A collapsible context. Shared `name` makes the contexts an accordion without any script.
@@ -17,17 +17,6 @@ priv fn context(mut v: web.View<web.NoMsg>, label: str, current: bool, open: boo
         body(mut v)
     }
     v.close()
-}
-
-priv fn place_group(mut v: web.View<web.NoMsg>, label: str, open: bool, body: (mut web.View<web.NoMsg>) -> ()) {
-    v.li { v =>
-        v.details { v =>
-            v.class("place-group")
-            v.bool_attr("open", open)
-            v.summary { v => v.text(label) }
-            v.ul { v => body(mut v) }
-        }
-    }
 }
 
 priv fn nav_item(mut v: web.View<web.NoMsg>, path: str, label: str, here: str) {
@@ -63,7 +52,9 @@ pub fn sidebar(mut v: web.View<web.NoMsg>, here: str) {
         v.nav { v =>
             v.aria_label("Design contexts")
             context(mut v, "Design system", here == "/design", here == "/design") { v =>
-                v.ul { v => nav_item(mut v, "/design", "Overview and components", here) }
+                v.ul { v =>
+                    nav_item(mut v, "/design", "Overview and components", here)
+                }
             }
             context(mut v, "Characters", here.starts_with("/design/characters"), here.starts_with("/design/characters")) { v =>
                 v.ul { v =>
@@ -71,30 +62,11 @@ pub fn sidebar(mut v: web.View<web.NoMsg>, here: str) {
                     for m in aarya.characters.MODELS { nav_item(mut v, m.path(), m.name(), here) }
                 }
             }
-            context(mut v, "Backgrounds", here.starts_with("/design/backgrounds"), here.starts_with("/design/backgrounds")) { v =>
-                v.ul { v =>
-                    nav_item(mut v, "/design/backgrounds", "All backgrounds", here)
-                    for p in aarya.backgrounds.PLACES {
-                        place_group(mut v, p.name(), here.starts_with("/design/backgrounds/${p.slug()}")) { v =>
-                            for l in aarya.backgrounds.LOCATIONS {
-                                if l.place() == p { nav_item(mut v, l.path(), l.name(), here) }
-                            }
-                        }
-                    }
-                }
+            context(mut v, "Pictures", here == "/design/pictures", here == "/design/pictures") { v =>
+                v.ul { v => nav_item(mut v, "/design/pictures", "All pictures", here) }
             }
-            context(mut v, "Scenes", here.starts_with("/design/scenes"), here.starts_with("/design/scenes")) { v =>
-                v.ul { v =>
-                    nav_item(mut v, "/design/scenes", "All scenes", here)
-                    for p in aarya.backgrounds.PLACES {
-                        place_group(mut v, p.name(), here.starts_with("/design/scenes/${p.slug()}")) { v =>
-                            nav_item(mut v, aarya.scenes.scenes_of(p), "All scenes in ${p.name()}", here)
-                            for s in aarya.scenes.SCENES {
-                                if s.place() == p { nav_item(mut v, s.path(), s.name(), here) }
-                            }
-                        }
-                    }
-                }
+            context(mut v, "Sounds", here == "/design/sounds", here == "/design/sounds") { v =>
+                v.ul { v => nav_item(mut v, "/design/sounds", "All sounds", here) }
             }
         }
     }
